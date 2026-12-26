@@ -1,8 +1,8 @@
 # Top Pop Ville: design doc della prima versione
 
-Data: 26 dicembre 2026. Stato: **bozza, da approvare**. Task: TOP-4, epica TOP-1.
+Data: 26 dicembre 2026. Stato: **approvato da Mara il 26 dicembre 2026**, comprese tutte le proposte [P]. Task: TOP-4, epica TOP-1.
 
-Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, valida solo quando Mara approva questo documento.
+Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, approvata da Mara con questo documento il 26 dicembre 2026.
 
 ## 1. In breve
 
@@ -308,4 +308,4 @@ Qualità richiesta: controllo dei tipi, ESLint e build puliti; test automatici p
 
 ## 9. Domande aperte per Mara
 
-Nessuna domanda blocca l'approvazione. Resta una cosa da chiedere al momento giusto: il **modello esatto del Pocophone**, all'inizio della prova di velocità.
+Il documento è approvato e non ci sono domande in sospeso. Resta una cosa da chiedere al momento giusto: il **modello esatto del Pocophone**, all'inizio della prova di velocità.

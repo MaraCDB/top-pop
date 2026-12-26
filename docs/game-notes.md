@@ -1,6 +1,6 @@
 # Appunti di progetto
 
-Aggiornati al 26 dicembre 2026. Il design doc è scritto ma non ancora approvato: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`.
+Aggiornati al 26 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`.
 
 ## Deciso
 
@@ -36,7 +36,7 @@ Aggiornati al 26 dicembre 2026. Il design doc è scritto ma non ancora approvato
 
 ## Proposte ancora da approvare
 
-Le proposte per la prima versione e per la scuola sono nel design doc, segnate **[P]**. Valgono quando Mara lo approva. Qui restano solo quelle per dopo:
+Le proposte per la prima versione e per la scuola sono nel design doc, segnate **[P]**, e sono approvate. Qui restano solo quelle per dopo:
 
 - **Edifici speciali futuri:** walkman = discoteca, carillon = luna park, macchina fotografica = capitali.
 - **Pet:** attività aperte, nessuna punizione per l'assenza.
@@ -50,6 +50,5 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 
 ## Prossimi passi
 
-1. Mara legge e approva il design doc (TOP-4).
-2. Scrivere il piano di sviluppo (TOP-5). Il primo passo del piano è la prova di velocità del mockup sul Pocophone.
-3. Scrivere il codice del gioco.
+1. Scrivere il piano di sviluppo (TOP-5) e farlo approvare da Mara. Il primo passo del piano è la prova di velocità del mockup sul Pocophone.
+2. Scrivere il codice del gioco, solo dopo l'approvazione del piano.
