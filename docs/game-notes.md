@@ -41,6 +41,7 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 
 - **Edifici speciali futuri:** walkman = discoteca, carillon = luna park, macchina fotografica = capitali.
 - **Pet:** attività aperte, nessuna punizione per l'assenza.
+- **Idee per allargare il mondo** (27 dicembre 2026): luoghi, storie, giochi, pet, giornate e un filo comune, in `docs/content/world-ideas.md`. Niente è ancora approvato.
 
 ## Stato del mockup
 
