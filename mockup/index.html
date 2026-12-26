@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mockup: mondo tascabile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Lexend:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body data-view="console">
+<main class="device">
+  <div class="side left" aria-hidden="true">
+    <div class="pad">
+      <button data-key="ArrowUp" class="up" tabindex="-1"></button><button data-key="ArrowLeft" class="lf" tabindex="-1"></button>
+      <button data-key="ArrowRight" class="rt" tabindex="-1"></button><button data-key="ArrowDown" class="dn" tabindex="-1"></button><i></i>
+    </div>
+  </div>
+  <section class="screen">
+    <canvas aria-label="Mondo di gioco in 3D"></canvas>
+    <header id="top"></header>
+    <div id="hint" role="status"></div>
+    <aside id="panel" hidden></aside>
+    <div id="talk" hidden></div>
+    <nav id="nav"></nav>
+  </section>
+  <div class="side right" aria-hidden="true">
+    <div class="ab"><button data-key="Escape" class="b" tabindex="-1">B</button><button data-key="Enter" class="a" tabindex="-1">A</button></div>
+    <div class="grill"><i></i><i></i><i></i><i></i></div>
+  </div>
+</main>
+<footer class="mockbar">
+  <fieldset id="styles"><legend>Stile</legend>
+    <button data-style="plastica">Plastica lucida</button><button data-style="plastilina">Plastilina</button><button data-style="cartoon">Cartone animato</button></fieldset>
+  <fieldset id="views"><legend>Dispositivo</legend>
+    <button data-view="console">Console PC</button><button data-view="phone">Telefono</button></fieldset>
+</footer>
+<script type="module" src="main.js"></script>
+</body>
+</html>
