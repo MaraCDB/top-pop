@@ -20,8 +20,9 @@ Aggiornati al 26 dicembre 2026. Il design doc è stato approvato da Mara il 26 d
 - Giorno e notte: cambiano con la storia e il giocatore può impostarli con un orologio. Alcuni personaggi possono esserci solo di giorno o solo di notte (26 dicembre 2026).
 - Giornate speciali: nessun elenco fisso. Il calendario delle giornate mondiali (amicizia, pizza, spazio...) dà gli spunti per i contenuti nuovi nel tempo (26 dicembre 2026).
 - Capitali: un'altra espansione dopo l'uscita, con l'aeroporto (26 dicembre 2026).
-- Telefono di prova: il Pocophone di Mara, Android di fascia media. Modello esatto da chiedere al momento della prova (26 dicembre 2026).
+- Telefono di prova: il Pocophone di Mara, Android di fascia media. POCO M4 Pro, Android 13, Chrome 159; variante 4G o 5G da confermare (26 dicembre 2026).
 - iPhone: per ora si sviluppa per Android e si pubblica sul web senza aspettare. La prova su iPhone è l'ultima cosa da fare e serve per un'eventuale uscita sugli store (26 dicembre 2026).
+- Tutto il lavoro si fa su `main`, senza il ramo `feat/first-version` previsto dal piano. Il mockup si pubblica subito su https://lab.maramelchiori.it/top-pop/ per provarlo dal telefono (`publish.json`, cartella `mockup`) (26 dicembre 2026).
 - Tutto il lavoro va tracciato anche su Workspace: il design doc sta nel repository e in copia completa nella documentazione del progetto TOP (26 dicembre 2026).
 - Stile visivo: cartone animato.
 - La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).
