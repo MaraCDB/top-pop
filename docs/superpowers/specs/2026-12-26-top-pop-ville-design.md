@@ -196,8 +196,8 @@ L'anteprima gira sul PC di Mara e si apre anche dal telefono, sulla stessa rete 
 
 - Sito statico, senza server. Three.js e caratteri sono inclusi nel gioco: nessuna richiesta a siti esterni.
 - Dopo la prima apertura si gioca anche senza rete. Un aggiornamento si scarica in sottofondo e vale dall'apertura successiva.
-- Indirizzo chiesto da Mara: `https://lab.maramelchiori.it/TopPopVille`. **[M]**
-- **Vincolo:** il Lab pubblica da solo i repository GitHub pubblici con argomento `lab`, all'indirizzo `/<nome del repository in minuscolo>/`, circa 2 minuti dopo ogni push su `main`. Esegue lui la build, descritta in `publish.json` (`build` e `output: dist`), e passa il percorso in `PUBLISH_BASE_PATH`: i file costruiti non vanno nel repository. Con il repository `top-pop` l'indirizzo sarebbe `/top-pop/`. Vedi la domanda aperta 3. Va deciso prima di pubblicare: cambiarlo dopo rompe le installazioni sulla schermata Home e cambia dove stanno i salvataggi.
+- Indirizzo: `https://lab.maramelchiori.it/top-pop/`. **[M]** Non cambia dopo l'uscita: cambiarlo romperebbe le installazioni sulla schermata Home e l'accesso ai salvataggi.
+- Il Lab pubblica da solo i repository GitHub pubblici con argomento `lab`, all'indirizzo `/<nome del repository in minuscolo>/`, circa 2 minuti dopo ogni push su `main`. Esegue lui la build, descritta in `publish.json` (`build` e `output: dist`), e passa il percorso in `PUBLISH_BASE_PATH`: i file costruiti non vanno nel repository. Il repository resta `top-pop`.
 - Di conseguenza `main` riceve solo versioni pronte. Il lavoro sta sui rami e si pubblica con il sì di Mara.
 - Prima di pubblicare: controllare il nome su Google Play e nei registri dei marchi (UIBM, EUIPO). **[M]**
 
@@ -228,6 +228,5 @@ Qualità richiesta: controllo dei tipi, ESLint e build puliti; test automatici p
 
 ## 9. Domande aperte per Mara
 
-1. **Srotolamenti.** Oltre all'apertura, la prima versione ne ha uno solo, il bosco. Proposta: un secondo pezzo piccolo, la piazzetta del cinema all'aperto, premio della storia di Ines e luogo del finale comune.
-2. **Telefoni.** Con quali telefoni si prova il gioco.
-3. **Indirizzo.** Il Lab usa il nome del repository in minuscolo. Rinominandolo `TopPopVille` si ottiene `/toppopville/`. Per avere le maiuscole serve una modifica al sistema di pubblicazione.
+1. **Secondo pezzo.** Mara vuole due pezzi nella prima versione **[M]** e propone la spiaggia, con porticciolo per pesca e viaggi alle isole, giochi ed eventi. Da decidere che cosa entra subito e che cosa dopo.
+2. **Telefoni.** Con quali telefoni si prova il gioco. Serve per la prova di velocità, primo passo dello sviluppo.

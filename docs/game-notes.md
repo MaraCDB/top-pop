@@ -12,7 +12,8 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 - Pet sbloccabile a un certo livello, con missioni speciali e bisogni (giocare, mangiare, riposare) mai ripetitivi.
 - Storie con un vero finale, più sorprese ogni giorno o settimana. Le giornate mondiali (gatto, sole, luce, pizza) fanno da spunto. Luoghi speciali o stagionali nel tempo, come il luna park con minigiochi.
 - Gioco per mobile, giocabile anche da PC in una finestra che simula una console.
-- Uscita sul web, all'indirizzo https://lab.maramelchiori.it/TopPopVille. Lavoro tracciato su Workspace nel progetto TOP ("Lab: TopPop"), epica TOP-1.
+- Uscita sul web, all'indirizzo https://lab.maramelchiori.it/top-pop/: il Lab pubblica con il nome del repository in minuscolo. Lavoro tracciato su Workspace nel progetto TOP ("Lab: TopPop"), epica TOP-1.
+- Prima versione con due pezzi di tappeto da srotolare. Idea di Mara: la spiaggia, con porticciolo per pesca e viaggi alle isole, giochi ed eventi (26 dicembre 2026).
 - Stile visivo: cartone animato.
 - La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).
 - Tecnologia: Three.js. Ogni pezzo di città è una scheda (file di dati). Un editor visuale può arrivare dopo e leggerà le stesse schede. Scartati Godot e Unity (26 dicembre 2026).
