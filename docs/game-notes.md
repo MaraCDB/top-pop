@@ -1,6 +1,6 @@
 # Appunti di progetto
 
-Aggiornati al 26 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`.
+Aggiornati al 26 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Il piano di sviluppo è scritto, in attesa di approvazione: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`.
 
 ## Deciso
 
@@ -50,5 +50,6 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 
 ## Prossimi passi
 
-1. Scrivere il piano di sviluppo (TOP-5) e farlo approvare da Mara. Il primo passo del piano è la prova di velocità del mockup sul Pocophone.
-2. Scrivere il codice del gioco, solo dopo l'approvazione del piano.
+1. Mara approva il piano di sviluppo (TOP-5), scritto il 26 dicembre 2026 e in attesa di approvazione. Le scelte tecniche del piano sono proposte finché non dice sì.
+2. Creare le storie di codice sotto TOP-1, una per fase, solo dopo l'approvazione.
+3. Fase F0: prova di velocità del mockup sul Pocophone. Poi il codice del gioco, una fase alla volta.
