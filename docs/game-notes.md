@@ -14,6 +14,8 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 - Gioco per mobile, giocabile anche da PC in una finestra che simula una console.
 - Uscita sul web, all'indirizzo https://lab.maramelchiori.it/TopPopVille. Lavoro tracciato su Workspace nel progetto TOP ("Lab: TopPop"), epica TOP-1.
 - Stile visivo: cartone animato.
+- La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).
+- Mockup della città visto e approvato (26 dicembre 2026). Da tenere: lo srotolamento dopo lo sblocco e gli hint delle missioni.
 - I luoghi stanno su una città di strade, come un tappeto delle macchinine: prati verdi, strade grigie con tratteggio bianco, rotonde, strisce pedonali, parcheggi, edifici piccoli con insegne colorate.
 
 ## Difetti da evitare
