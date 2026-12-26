@@ -34,13 +34,13 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 
 ## Stato del mockup
 
-- Funziona: mensola con 5 oggetti (capitali bloccate), tre stili, vista console e telefono, personaggio, calendario, monopattino, missione di Nilo.
+- Funziona: città-tappeto in stile cartone con strade, rotonda, traffico e 6 negozi con insegna in italiano; 4 luoghi che si aprono e da cui si torna in città; mappa; guida con tastiera e tocco, in monopattino o a piedi; missione di Nilo; zona arrotolata che si srotola dopo la missione e mostra Le capitali, ancora chiuse; personaggio; calendario; vista console e telefono.
 - È finto: minigiochi, arredamento, eventi del calendario.
-- Da verificare: tocco su un NPC che apre il dialogo, camminata con tastiera e croce direzionale, velocità su un telefono vero.
+- Provato il 26 dicembre 2026 solo in Chrome su PC, anche con schermo e tocco da telefono simulati: nessun errore in console, circa 60 fps.
+- Da verificare: velocità e comandi su un telefono vero (`node mockup/serve.mjs --lan`), altri browser.
 
 ## Prossimi passi
 
-1. Nel mockup, sostituire la mensola con la città-tappeto in stile cartone: strade percorribili in monopattino, i 4 luoghi apribili dalla mappa, qualche casetta con insegna in italiano, una zona arrotolata da sbloccare. È finito quando si guida da un luogo all'altro con tastiera e tocco, si apre un luogo e si torna in città, un tocco su Nilo apre il dialogo, la vista telefono funziona e la console del browser non ha errori.
-2. Confermare la tecnologia.
-3. Scrivere il design doc con la sezione Approaches, farlo controllare da un subagent e approvarlo.
-4. Scrivere il piano di sviluppo, poi il codice del gioco.
+1. Confermare la tecnologia, dopo aver visto la città-tappeto.
+2. Scrivere il design doc con la sezione Approaches, farlo controllare da un subagent e approvarlo.
+3. Scrivere il piano di sviluppo, poi il codice del gioco.

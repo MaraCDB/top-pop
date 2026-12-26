@@ -1,142 +1,31 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bake, ball, box, extrude, group, live, material, outlineWidth, part, ring, roundedShape, slab, star, ticks, tube } from './kit.js';
+import { createCity } from './city.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('canvas');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#bfe6ee');
-const roomLight = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(32, 1.6, 0.5, 400);
+const camera = new THREE.PerspectiveCamera(32, 1.6, 2, 900);
 const hemisphere = new THREE.HemisphereLight('#ffffff', '#b9a9d8', 1.7);
 const sun = new THREE.DirectionalLight('#fff4dc', 1.9);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.normalBias = 0.05;
-Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 100 });
 scene.add(hemisphere, sun, sun.target);
-
-/* ---------- materials: three looks for the same models ---------- */
-let style = 'plastica';
-const materials = new Map();
-const toonSteps = new THREE.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, THREE.RedFormat);
-toonSteps.needsUpdate = true;
-const clayBump = (() => {
-  const size = 128;
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const a = (x / size) * Math.PI * 2, b = (y / size) * Math.PI * 2;
-    const value = 128 + 50 * Math.sin(3 * a + 2 * Math.sin(2 * b)) * Math.cos(4 * b + Math.sin(3 * a)) + Math.random() * 26;
-    data.fill(value, (y * size + x) * 4, (y * size + x) * 4 + 4);
-  }
-  const texture = new THREE.DataTexture(data, size, size);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.LinearFilter;
-  texture.repeat.set(0.31, 0.23);
-  texture.needsUpdate = true;
-  return texture;
-})();
-const outlineMaterial = new THREE.MeshBasicMaterial({ color: '#23264d', side: THREE.BackSide });
-outlineMaterial.onBeforeCompile = (shader) => {
-  shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * 0.06;');
-};
-function material(color, glow = 0) {
-  const key = `${style}|${color}|${glow}`;
-  if (!materials.has(key)) {
-    const base = new THREE.Color(color);
-    const emissive = { emissive: base, emissiveIntensity: glow };
-    materials.set(key, style === 'plastica'
-      ? new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.12, envMap: roomLight, envMapIntensity: 0.45, ...emissive })
-      : style === 'plastilina'
-        ? new THREE.MeshStandardMaterial({ color: base.clone().lerp(new THREE.Color('#fff1e6'), 0.2), roughness: 1, bumpMap: clayBump, bumpScale: 1.1, ...emissive })
-        : new THREE.MeshToonMaterial({ color: base, gradientMap: toonSteps, ...emissive }));
-  }
-  return materials.get(key);
-}
-const outlineGeometries = new WeakMap();
-function outlineGeometry(geometry) {
-  if (!outlineGeometries.has(geometry)) {
-    let copy = geometry.clone();
-    copy.deleteAttribute('normal');
-    copy.deleteAttribute('uv');
-    copy = mergeVertices(copy, 0.001);
-    copy.computeVertexNormals();
-    outlineGeometries.set(geometry, copy);
-  }
-  return outlineGeometries.get(geometry);
-}
-function restyle(root) {
-  const meshes = [];
-  root.traverse((node) => node.userData.color && meshes.push(node));
-  for (const node of meshes) {
-    node.material = material(node.userData.color, node.userData.glow);
-    if (style === 'cartoon' && !node.userData.outline && !node.userData.flat) {
-      node.userData.outline = new THREE.Mesh(outlineGeometry(node.geometry), outlineMaterial);
-      node.add(node.userData.outline);
-    }
-    if (node.userData.outline) node.userData.outline.visible = style === 'cartoon';
-  }
-}
-
-/* ---------- modelling helpers ---------- */
-function part(geometry, color, position = [0, 0, 0], parent, options = {}) {
-  const node = new THREE.Mesh(geometry, material(color, options.glow));
-  node.userData = { color, glow: options.glow ?? 0, flat: options.flat };
-  node.position.set(...position);
-  if (options.rotation) node.rotation.set(...options.rotation);
-  if (options.scale) node.scale.set(...options.scale);
-  node.castShadow = !options.flat;
-  node.receiveShadow = true;
-  parent?.add(node);
-  return node;
-}
-const box = (w, h, d, r = 0.15) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
-const ball = (r) => new THREE.SphereGeometry(r, 24, 18);
-const tube = (top, bottom, h, sides = 28) => new THREE.CylinderGeometry(top, bottom, h, sides);
-const ring = (r, thickness, arc = Math.PI * 2) => new THREE.TorusGeometry(r, thickness, 10, 36, arc);
-function roundedShape(w, h, r) {
-  const shape = new THREE.Shape(), x = -w / 2, y = -h / 2;
-  shape.moveTo(x + r, y).lineTo(x + w - r, y);
-  shape.absarc(x + w - r, y + r, r, -Math.PI / 2, 0).lineTo(x + w, y + h - r);
-  shape.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2).lineTo(x + r, y + h);
-  shape.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI).lineTo(x, y + r);
-  shape.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
-  return shape;
-}
-function extrude(shape, depth) {
-  const bevel = Math.min(0.16, depth * 0.3);
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: depth - bevel * 2, bevelSize: bevel, bevelOffset: -bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 10 });
-  return geometry.translate(0, 0, -(depth - bevel * 2) / 2);
-}
-const slab = (w, h, d, r) => extrude(roundedShape(w, h, r), d);
-function star(radius, depth, points = 5) {
-  const shape = new THREE.Shape();
-  for (let i = 0; i <= points * 2; i++) {
-    const r = i % 2 ? radius * 0.52 : radius, a = (i / points) * Math.PI + Math.PI / 2;
-    shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
-  }
-  return extrude(shape, depth);
-}
-const group = (parent, x = 0, y = 0, z = 0) => {
-  const node = new THREE.Group();
-  node.position.set(x, y, z);
-  parent?.add(node);
-  return node;
-};
-const ticks = [];
 
 /* ---------- toys: they stand closed, the front drops and becomes the ground ---------- */
 const WIDTH = 16, HEIGHT = 11, DEPTH = 4, FLOOR = 0.9, GAP = 22;
+const TOY_ROW = 600;
 const toys = [];
-function makeToy(info) {
-  const root = group(scene, toys.length * GAP, 0, 0);
+function buildShell(parent, info) {
+  const root = group(parent);
   const outer = roundedShape(WIDTH, HEIGHT + FLOOR, info.radius);
   outer.holes.push(roundedShape(WIDTH - 1.6, HEIGHT - 1, Math.max(0.4, info.radius - 0.8)));
   part(extrude(outer, DEPTH), info.shell, [0, (HEIGHT + FLOOR) / 2, 0], root);
@@ -144,14 +33,19 @@ function makeToy(info) {
   const hinge = group(root, 0, FLOOR, DEPTH / 2);
   part(slab(WIDTH - 0.3, HEIGHT - 0.2, 0.8, info.radius), info.front, [0, HEIGHT / 2, 0.42], hinge);
   part(slab(WIDTH - 1.2, HEIGHT - 1, 0.1, info.radius), info.ground, [0, HEIGHT / 2, 0.01], hinge, { flat: true });
-  const face = group(hinge, 0, HEIGHT / 2, 0.85);
+  info.outside(group(hinge, 0, HEIGHT / 2, 0.85), group(root));
+  return { root, hinge };
+}
+function makeToy(info) {
+  const { root, hinge } = buildShell(scene, info);
+  root.position.x = TOY_ROW + toys.length * GAP;
   const inside = group(root, 0, FLOOR, DEPTH / 2);
-  inside.visible = false;
-  const toy = { ...info, root, hinge, inside, open: 0, wanted: 0, blocks: [], spots: [], extras: group(root) };
-  root.traverse((node) => (node.userData.toy = toy));
-  info.outside(face, toy.extras);
+  const toy = { ...info, root, hinge, inside, open: 0, wanted: 0, blocks: [], spots: [] };
   info.build?.(inside, toy);
-  root.traverse((node) => (node.userData.toy = toy));
+  toy.spots.forEach((spot) => bake(live(spot.node)));
+  for (const node of [hinge, inside]) bake(live(node));
+  bake(root);
+  root.visible = inside.visible = false;
   toys.push(toy);
 }
 
@@ -213,6 +107,7 @@ function person(parent, choice) {
     part(new THREE.SphereGeometry(0.98, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), '#2f6fd0', [0, 0.2, 0], head);
     part(tube(0.6, 0.6, 0.1), '#2f6fd0', [0, 0.47, 0.8], head, { scale: [1, 1, 0.8] });
   }
+  [...legs, ...arms, head, body].forEach((node) => bake(live(node)));
   return { body, legs, arms, head };
 }
 const avatar = group(scene);
@@ -222,26 +117,26 @@ part(box(0.7, 0.14, 1.9, 0.07), '#16918d', [0, 0.3, 0.1], scooter);
 part(tube(0.06, 0.06, 1.5), '#ffffff', [0, 1, 0.98], scooter, { rotation: [-0.12, 0, 0] });
 part(box(1, 0.13, 0.13, 0.06), '#ef4f3c', [0, 1.72, 0.9], scooter);
 for (const z of [-0.75, 1.05]) part(tube(0.22, 0.22, 0.16), '#23264d', [0, 0.22, z], scooter, { rotation: [0, 0, Math.PI / 2] });
-scooter.visible = false;
+bake(live(scooter));
 function rebuildAvatar() {
   if (rig) avatar.remove(rig.body);
   rig = person(avatar, look);
   rig.body.position.y = scooter.visible ? 0.36 : 0;
-  restyle(avatar);
 }
 const pet = group(scene);
 {
   part(ball(0.52), '#7fd0c0', [0, 0.52, 0], pet, { scale: [1, 0.92, 1.05] });
   part(ball(0.33), '#fff3d6', [0, 0.42, 0.26], pet, { scale: [1, 1, 0.85] });
   for (const side of [-1, 1]) {
-    part(new THREE.CapsuleGeometry(0.13, 0.4, 6, 12), '#7fd0c0', [side * 0.26, 1.1, -0.03], pet, { rotation: [0, 0, side * -0.35] });
+    part(ball(0.2), '#7fd0c0', [side * 0.36, 0.92, 0], pet, { scale: [1, 1, 0.7] });
+    part(ball(0.12), '#fff3d6', [side * 0.36, 0.92, 0.09], pet, { scale: [1, 1, 0.6], flat: true });
     part(ball(0.075), '#23264d', [side * 0.18, 0.66, 0.49], pet, { scale: [1, 1.3, 0.6], flat: true });
     part(ball(0.15), '#4aa896', [side * 0.26, 0.1, 0.22], pet, { scale: [1, 0.6, 1.4] });
   }
   part(ball(0.06), '#ef4f3c', [0, 0.55, 0.57], pet, { flat: true });
   part(star(0.27, 0.12), '#ffc629', [0, 0.55, -0.66], pet);
 }
-pet.traverse((node) => (node.userData.spot = 'pet'));
+bake(pet);
 
 /* ---------- small scenery ---------- */
 function tree(parent, x, z, size = 1, color = '#2fa66a') {
@@ -299,7 +194,7 @@ makeToy({
 
 /* ---------- lunch box: park ---------- */
 makeToy({
-  id: 'parco', name: 'Cestino della merenda', place: 'Il parco', radius: 1.2, shell: '#d23c2b', front: '#ef4f3c', ground: '#7cc96b', backdrop: '#8fd3e8', sky: '#c9ecf4',
+  id: 'parco', name: 'Cestino della merenda', place: 'Il parco', radius: 1.2, shell: '#d23c2b', front: '#ef4f3c', ground: '#7cc96b', backdrop: '#8fd3e8', sky: '#c9ecf4', start: { x: -2.2, z: 8 },
   outside(face, extras) {
     part(slab(11.4, 7.4, 0.3, 1), '#ffc629', [0, -0.4, 0.05], face);
     part(ball(2), '#ffffff', [0, -0.4, 0.2], face, { scale: [1, 1, 0.25] });
@@ -319,10 +214,12 @@ makeToy({
     for (const x of [-1.3, 1.3]) part(tube(0.08, 0.08, 1.8), '#ffffff', [x, 2.4, 0], kiosk);
     for (let i = 0; i < 6; i++) part(box(0.56, 0.24, 2.2, 0.1), i % 2 ? '#ffffff' : '#ef4f3c', [-1.4 + i * 0.56, 3.35, 0], kiosk, { rotation: [0.12, 0, 0] });
     part(new THREE.ConeGeometry(0.5, 1.4, 18), '#e7a765', [0, 4.1, 0], kiosk, { rotation: [Math.PI, 0, 0] });
-    flavours.normal = part(ball(0.62), '#fff3d6', [0, 5.05, 0], kiosk);
+    flavours.normal = live(part(ball(0.62), '#fff3d6', [0, 5.05, 0], kiosk));
     flavours.secret = group(kiosk, 0, 5.05, 0);
     ['#6a48b8', '#16918d', '#ffc629'].forEach((color, i) => part(ball(0.72 - i * 0.12), color, [0, i * 0.75, 0], flavours.secret));
     part(star(0.4, 0.2), '#ef4f3c', [0, 2.45, 0], flavours.secret, { glow: 0.4 });
+    bake(live(flavours.secret));
+    flavours.secret.scale.setScalar(0.72);
     flavours.secret.visible = false;
     const nilo = group(place, 0.1, 0, 3);
     person(nilo, { skin: '#f0c19c', hair: '#b7512c', cut: 'spazzola', top: '#ffffff', bottom: '#ef4f3c', extra: 'occhiali' });
@@ -331,20 +228,20 @@ makeToy({
     part(tube(1.75, 1.9, 0.4), '#ffffff', [0, 0.2, 0], pond);
     part(tube(1.5, 1.5, 0.1), '#49b8dc', [0, 0.42, 0], pond);
     part(tube(0.28, 0.4, 1.3), '#ffffff', [0, 0.8, 0], pond);
-    const drops = Array.from({ length: 8 }, () => part(ball(0.13), '#8fd3e8', [0, 1.6, 0], pond));
+    const drops = Array.from({ length: 8 }, () => live(part(ball(0.13), '#8fd3e8', [0, 1.6, 0], pond)));
     const jar = group(place, 6.2, 0, 3.4);
     part(tube(0.34, 0.34, 0.7), '#c39bff', [0, 0.45, 0], jar, { glow: 0.5 });
     part(tube(0.38, 0.38, 0.18), '#ffc629', [0, 0.88, 0], jar);
     for (let i = 0; i < 16; i++) part(ball(0.13), ['#ef4f3c', '#ffc629', '#ffffff'][i % 3], [-6.6 + ((i * 3.7) % 5), 0.15, 5 + ((i * 1.9) % 5)], place);
     toy.blocks.push([-2.9, 2, 2], [3.7, 5.4, 2.3], [-6, 1.4, 0.7], [6.2, 8.4, 0.6]);
-    toy.spots.push({ id: 'nilo', node: nilo, x: 1.5, z: 4 }, { id: 'jar', node: jar, x: 6, z: 4.5 });
+    toy.spots.push({ id: 'nilo', node: nilo, x: 2.3, z: 3.2 }, { id: 'jar', node: jar, x: 6, z: 4.5 });
     jar.visible = false; toy.jar = jar; toy.mark = mark;
     ticks.push((time) => {
       drops.forEach((drop, i) => {
         const phase = (time * 0.7 + i / 8) % 1, a = i * 0.785;
         drop.position.set(Math.cos(a) * phase * 1.2, 1.45 + Math.sin(phase * Math.PI) * 0.8 - phase, Math.sin(a) * phase * 1.2);
       });
-      mark.rotation.y = time * 2;
+      mark.rotation.y = Math.sin(time * 2) * 0.6;
       jar.position.y = 0.15 + Math.sin(time * 3) * 0.12;
     });
   },
@@ -362,6 +259,7 @@ makeToy({
       const reel = group(face, x, 0, 0.4);
       part(tube(1, 1, 0.3), '#ffffff', [0, 0, 0], reel, { rotation: [Math.PI / 2, 0, 0] });
       for (let i = 0; i < 3; i++) part(box(0.24, 1.6, 0.16, 0.05), '#23264d', [0, 0, 0.18], reel, { rotation: [0, 0, i * 1.047] });
+      bake(live(reel));
       return reel;
     });
     ticks.push((time) => reels.forEach((reel) => (reel.rotation.z = -time)));
@@ -429,6 +327,7 @@ makeToy({
     part(tube(0.24, 0.24, 1.4), '#ffffff', [0.5, 0, 0], crank, { rotation: [0, 0, Math.PI / 2] });
     part(box(0.35, 2.4, 0.4), '#ffffff', [1.2, 1, 0], crank);
     part(ball(0.55), '#ef4f3c', [1.7, 2.1, 0], crank);
+    bake(live(crank));
     ticks.push((time) => (crank.rotation.x = time * 1.5));
   },
   build(place, toy) {
@@ -440,8 +339,10 @@ makeToy({
       if (i < 4) part(box(0.13, 6, 0.13, 0.05), '#ffffff', [0, 0, 0], wheel, { rotation: [0, 0, a] });
       const cabin = group(wheel, Math.cos(a) * 3, Math.sin(a) * 3, 0.2);
       part(box(0.95, 0.75, 0.95, 0.25), ['#ffc629', '#16918d', '#c39bff', '#ff9d2e'][i % 4], [0, -0.45, 0], cabin);
+      bake(live(cabin));
       return cabin;
     });
+    bake(live(wheel));
     for (const side of [-1, 1]) part(tube(0.14, 0.2, 4.6), '#ffffff', [-3.7 + side * 1.1, 2.05, 0.3], place, { rotation: [0, 0, side * 0.5] });
     const carousel = group(place, 3.6, 0, 3.2);
     part(tube(2.5, 2.6, 0.35), '#16918d', [0, 0.18, 0], carousel);
@@ -456,8 +357,10 @@ makeToy({
       part(tube(0.05, 0.05, 3.4), '#ffffff', [0, 1, 0], ride);
       part(new THREE.CapsuleGeometry(0.28, 0.55, 6, 12), ['#c39bff', '#ff9d2e', '#7fd0c0', '#ffffff', '#ffc629'][i], [0, 0, 0], ride, { rotation: [Math.PI / 2, 0, 0] });
       part(ball(0.28), '#ffffff', [0, 0.35, 0.5], ride);
+      bake(live(ride));
       return ride;
     });
+    bake(live(spin));
     const stand = group(place, -4.6, 0, 7.4);
     part(box(2.6, 1.2, 1.3, 0.2), '#6a48b8', [0, 0.6, 0], stand);
     for (let i = 0; i < 6; i++) part(tube(0.24, 0.24, 0.55), ['#ef4f3c', '#ffffff'][i % 2], [i < 3 ? -0.6 + i * 0.6 : i < 5 ? -0.3 + (i - 3) * 0.6 : 0, 1.48 + (i > 2) * 0.56 + (i > 4) * 0.56, 0], stand);
@@ -492,18 +395,30 @@ makeToy({
   },
 });
 
-part(box(260, 2, 60, 0.6), '#3f59b5', [44, -1.01, 12], scene, { flat: true });
-const studio = group(scene, -160, 0, 0);
+part(box(260, 2, 60, 0.6), '#3f59b5', [TOY_ROW + 44, -1.01, 12], scene, { flat: true });
+const studio = group(scene, -260, 0, 0);
 part(tube(2.2, 2.4, 0.5), '#ef4f3c', [0, 0.25, 0], studio);
 part(tube(2, 2, 0.1), '#ffc629', [0, 0.52, 0], studio);
 part(box(60, 1, 40), '#3f59b5', [0, -0.5, 0], studio, { flat: true });
 
+const toyOf = (id) => toys.find((toy) => toy.id === id);
+const city = createCity(scene, (parent, id) => buildShell(parent, toyOf(id)));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(500, 400), new THREE.ShadowMaterial({ color: '#23264d', opacity: 0.22 }));
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -2;
+floor.receiveShadow = true;
+city.root.add(floor);
+
 /* ---------- game state ---------- */
-let mode = 'shelf', selected = 1, current = null, quest = 0, dancing = 0, goal = null, pending = null, shake = 0;
+const CITY_SCALE = 0.72;
+let mode = 'city', current = null, quest = 0, dancing = 0, goal = null, pending = null, route = [], near = null, riding = true, kioskView = 0;
+let curtain = 0, afterCurtain = null;
 const keys = new Set();
-const place = { x: 0, z: 7 };
-const petPlace = { x: -1.4, z: 7.4 };
+const cityPlace = { x: -22, z: 0.6 }, roomPlace = { x: 0, z: 7 };
+const petPlace = { x: -24, z: 1 };
 const skyColor = new THREE.Color('#bfe6ee');
+const outdoors = () => mode === 'city' || mode === 'map';
+const placeNow = () => (mode === 'world' ? roomPlace : cityPlace);
 
 const button = (label, action, kind = '') => {
   const node = document.createElement('button');
@@ -514,7 +429,7 @@ const button = (label, action, kind = '') => {
 };
 function heading(title, text, action) {
   const words = document.createElement('div');
-  words.className = action ? 'plate' : '';
+  words.className = 'plate';
   words.append(Object.assign(document.createElement('h1'), { textContent: title }), Object.assign(document.createElement('p'), { textContent: text }));
   $('#top').replaceChildren(words, ...(action ? [action] : []));
 }
@@ -524,57 +439,112 @@ function talk(name, text, choices) {
   row.append(...choices.map(([label, action], i) => button(label, () => { closeTalk(); action?.(); }, i ? '' : 'main')));
   $('#talk').replaceChildren(Object.assign(document.createElement('h2'), { textContent: name }), Object.assign(document.createElement('p'), { textContent: text }), row);
   $('#talk').hidden = false;
-  $('#nav').hidden = $('#hint').hidden = true;
+  $('#nav').hidden = $('#hint').hidden = $('#pins').hidden = true;
 }
 function closeTalk() {
   $('#talk').hidden = true;
-  $('#nav').hidden = $('#hint').hidden = false;
+  $('#nav').hidden = $('#hint').hidden = $('#pins').hidden = false;
 }
-function showShelf() {
-  if (current) current.wanted = 0;
-  current = null; mode = 'shelf'; goal = pending = null;
-  closeTalk(); $('#panel').hidden = true;
-  $('#nav').replaceChildren(button('Indietro', () => pick(-1)), button('Apri', openSelected, 'main'), button('Avanti', () => pick(1)), button('Personaggio', showCreator), button('Calendario', showCalendar));
-  pick(0);
+const stop = () => { goal = pending = null; route = []; };
+function behindCurtain(action) {
+  if (calm) return action();
+  if (!afterCurtain) afterCurtain = action;
 }
-function pick(step) {
-  selected = (selected + step + toys.length) % toys.length;
-  const toy = toys[selected];
-  heading(toy.name, toy.locked ? `Dentro: ${toy.place.toLowerCase()}. Ancora chiuso.` : `Dentro: ${toy.place.toLowerCase()}`);
-  hint('');
+function setRiding(value) {
+  scooter.visible = value;
+  rig.body.position.y = value ? 0.36 : 0;
 }
-function openSelected() {
-  const toy = toys[selected];
-  if (toy.locked) {
-    shake = 0.6;
-    return talk('Serve ancora un po’', 'La macchina fotografica si apre al livello 8, quando tu e Nilo siete grandi amici. Il primo viaggio sarà a Parigi.', [['Va bene']]);
-  }
-  current = toy; toy.wanted = 1; mode = 'world';
-  Object.assign(place, { x: 1, z: 7.2 }); Object.assign(petPlace, { x: -0.7, z: 7.6 });
-  avatar.rotation.y = pet.rotation.y = 0;
-  heading(toy.place, '', button('Chiudi', showShelf));
-  const ride = button(scooter.visible ? 'A piedi' : 'Monopattino', () => {
-    scooter.visible = !scooter.visible;
-    rig.body.position.y = scooter.visible ? 0.36 : 0;
-    ride.textContent = scooter.visible ? 'A piedi' : 'Monopattino';
+const rideButton = () => {
+  const node = button(scooter.visible ? 'A piedi' : 'Monopattino', () => {
+    setRiding(!scooter.visible);
+    if (mode === 'city') riding = scooter.visible;
+    node.textContent = scooter.visible ? 'A piedi' : 'Monopattino';
   });
-  $('#nav').replaceChildren(ride);
-  hint({ casa: 'Tocca il juke-box o il telescopio', parco: quest === 3 ? 'Il chiosco adesso è cambiato' : 'Tocca Nilo, ha perso qualcosa', disco: 'Tocca Vera alla consolle', luna: 'Tocca il banco dei barattoli' }[toy.id]);
+  return node;
+};
+
+/* ---------- city ---------- */
+const spotAction = { place: (spot) => `Entra: ${spot.name}`, shop: (spot) => `Guarda: ${spot.name}`, roll: () => 'Guarda il rotolo' };
+function showCityNav() {
+  $('#nav').replaceChildren(...(near ? [button(spotAction[near.kind](near), () => arrive(near), 'main')] : []), button('Mappa', showMap), rideButton());
 }
+function showCity() {
+  if (current) { current.wanted = current.open = 0; current.root.visible = false; }
+  current = null; mode = 'city'; near = null;
+  stop(); closeTalk(); setRiding(riding);
+  $('#panel').hidden = true;
+  $('#pins').replaceChildren();
+  heading('Top Pop Ville', '');
+  hint(quest === 3 && !city.open ? 'Il rotolo in fondo alla strada si può aprire' : 'Tocca un luogo per andarci, o guida con le frecce');
+  showCityNav();
+}
+function showMap() {
+  mode = 'map'; stop();
+  heading('Mappa', 'Scegli dove andare', button('Chiudi', showCity));
+  hint('');
+  $('#nav').replaceChildren(button('Personaggio', showCreator), button('Calendario', showCalendar));
+  $('#pins').replaceChildren(...city.spots.filter((spot) => spot.kind !== 'shop').map((spot) => {
+    const node = button(spot.name, () => { showCity(); driveTo(spot); }, 'pin');
+    node.spot = spot;
+    return node;
+  }));
+}
+function driveTo(spot) {
+  route = city.route(cityPlace, spot);
+  goal = route.shift();
+  pending = spot.kind ? spot : null;
+}
+function arrive(spot) {
+  stop();
+  if (spot.kind === 'shop') return talk(spot.name, spot.text, [['Va bene']]);
+  if (spot.kind === 'roll') return visitRoll();
+  const toy = toyOf(spot.id);
+  if (toy.locked) return talk('Le capitali del mondo', 'La macchina fotografica è pronta per il primo viaggio, a Parigi. Nel mockup il viaggio non c’è ancora.', [['Va bene']]);
+  behindCurtain(() => enter(toy));
+}
+function visitRoll() {
+  if (quest === 3) {
+    return talk('Zona arrotolata', 'Nilo ti ha lasciato il nastro da sciogliere. Pronti a vedere che cosa c’è sotto?', [['Srotola', () => { city.unroll(); dancing = 4; hint('Un pezzo di città nuovo, da adesso per sempre'); }], ['Più tardi']]);
+  }
+  talk('Zona arrotolata', 'Questo pezzo di città è ancora chiuso. Si srotola quando aiuti Nilo a ritrovare il gusto segreto.', [['Portami da Nilo', () => driveTo(city.spots.find((spot) => spot.id === 'parco'))], ['Più tardi']]);
+}
+function enter(toy) {
+  current = toy; mode = 'world'; near = null; kioskView = 0;
+  toy.root.visible = true; toy.wanted = 1;
+  stop(); setRiding(false);
+  $('#pins').replaceChildren();
+  Object.assign(roomPlace, toy.start ?? { x: 1, z: 7.2 });
+  avatar.rotation.y = pet.rotation.y = 0;
+  heading(toy.place, '', button('Città', leave));
+  $('#nav').replaceChildren(rideButton());
+  hint({ casa: 'Tocca il juke-box o il telescopio', parco: quest === 3 ? 'Il chiosco adesso è cambiato' : 'Tocca Nilo, ha perso qualcosa', disco: 'Tocca Vera alla consolle', luna: 'Tocca il banco dei barattoli' }[toy.id]);
+  Object.assign(petPlace, { x: roomPlace.x - 1.7, z: roomPlace.z + 0.4 });
+}
+function leave() {
+  behindCurtain(() => {
+    Object.assign(petPlace, { x: cityPlace.x - 1.6, z: cityPlace.z + 0.6 });
+    avatar.rotation.y = 0;
+    showCity();
+  });
+}
+
+/* ---------- stories ---------- */
 function use(id) {
+  const park = toyOf('parco');
+  const search = ['Lo cerco io', () => { quest = 1; park.jar.visible = true; hint('Cerca vicino alla fontana'); }];
   const story = {
     nilo() {
-      if (quest === 0) return talk('Nilo, gelataio', 'Il gusto segreto è scappato! Era in un barattolo viola. Ho sentito uno splash e poi più niente.', [['Lo cerco io', () => { quest = 1; toys[1].jar.visible = true; hint('Cerca vicino alla fontana'); }], ['Che gusto era?', () => talk('Nilo, gelataio', 'Se te lo dico non è più segreto. Però sa di sabato mattina.', [['Lo cerco io', () => { quest = 1; toys[1].jar.visible = true; hint('Cerca vicino alla fontana'); }]])]]);
+      if (quest === 0) return talk('Nilo, gelataio', 'Il gusto segreto è scappato! Era in un barattolo viola. Ho sentito uno splash e poi più niente.', [search, ['Che gusto era?', () => talk('Nilo, gelataio', 'Se te lo dico non è più segreto. Però sa di sabato mattina.', [search])]]);
       if (quest === 1) return talk('Nilo, gelataio', 'Niente ancora? Prova dietro la fontana.', [['Vado']]);
       if (quest === 2) return talk('Nilo, gelataio', 'È lui! Allora da oggi il chiosco cambia. Guarda in alto.', [['Guarda il chiosco', () => {
-        quest = 3; flavours.normal.visible = false; flavours.secret.visible = true; dancing = 4; toys[1].mark.visible = false;
-        hint('Il gusto Sabato Mattina resta nel parco per sempre');
+        quest = 3; kioskView = 5; flavours.normal.visible = false; flavours.secret.visible = true; dancing = 4; park.mark.visible = false;
+        hint('Il gusto Sabato Mattina resta nel parco per sempre. In città ora si può aprire il rotolo');
       }]]);
-      talk('Nilo, gelataio', 'Con il chiosco che va così bene, sto pensando di fare un viaggio. Mi servirà qualcuno con una macchina fotografica.', [['A presto']]);
+      talk('Nilo, gelataio', 'Con il chiosco che va così bene, sto pensando di fare un viaggio. Hai già aperto il rotolo in fondo alla strada?', [['A presto']]);
     },
     jar() {
       if (quest !== 1) return hint('Un barattolo viola. Di chi sarà?');
-      quest = 2; toys[1].jar.visible = false; hint('Trovato! Riportalo a Nilo');
+      quest = 2; park.jar.visible = false; hint('Trovato! Riportalo a Nilo');
     },
     pet() {
       talk('Briciola', 'La mia pancia fa un rumore strano. Inventiamo una ricetta?', [
@@ -583,7 +553,7 @@ function use(id) {
       ]);
     },
     jukebox() { dancing = 6; hint('Con la musica giusta arriva un ospite a sorpresa'); },
-    telescope() { talk('Telescopio', 'C’è una luce che lampeggia sopra il parco. Di notte potresti andare a vedere cos’è.', [['Segna sulla mappa']]); },
+    telescope() { talk('Telescopio', 'C’è una luce che lampeggia sopra il parco. Di notte potresti andare a vedere cos’è.', [['Andrò a vedere']]); },
     vera() { dancing = 6; talk('Vera, DJ', 'Mi manca un suono per finire la canzone. Qualcosa che nessuno ha mai registrato. Hai idee?', [['Il verso di Briciola'], ['La fontana del parco']]); },
     stand() { talk('Tiro ai barattoli', 'Nel gioco finito qui parte il minigioco. In palio c’è una lampada a forma di ruota panoramica per casa tua.', [['Ho capito']]); },
   };
@@ -591,23 +561,24 @@ function use(id) {
 }
 function goTo(spot) {
   goal = { x: spot.x, z: spot.z };
-  pending = spot.id;
+  pending = spot;
 }
 function interactNearest() {
   if (!$('#talk').hidden) return $('#talk button')?.click();
-  if (mode === 'shelf') return openSelected();
+  if (mode === 'city') return near && arrive(near);
   if (mode !== 'world') return;
-  const near = [...current.spots, { id: 'pet', ...petPlace }].filter((spot) => spot.id !== 'jar' || toys[1].jar.visible)
-    .map((spot) => ({ spot, distance: Math.hypot(spot.x - place.x, spot.z - place.z) })).sort((a, b) => a.distance - b.distance);
-  const found = near.find((item) => item.spot.id !== 'pet' && item.distance < 2) ?? near.find((item) => item.distance < 2.6);
+  const nearby = [...current.spots, { id: 'pet', ...petPlace }].filter((spot) => spot.id !== 'jar' || spot.node.visible)
+    .map((spot) => ({ spot, distance: Math.hypot(spot.x - roomPlace.x, spot.z - roomPlace.z) })).sort((a, b) => a.distance - b.distance);
+  const found = nearby.find((item) => item.spot.id !== 'pet' && item.distance < 2) ?? nearby.find((item) => item.distance < 2.6);
   if (found) use(found.spot.id);
 }
 
 /* ---------- panels ---------- */
 function openPanel(title, ...content) {
-  $('#panel').replaceChildren(Object.assign(document.createElement('h2'), { textContent: title }), ...content, button('Fatto', showShelf, 'main close'));
+  $('#panel').replaceChildren(Object.assign(document.createElement('h2'), { textContent: title }), ...content, button('Fatto', showCity, 'main close'));
   $('#panel').hidden = false;
-  $('#top').replaceChildren(); $('#nav').replaceChildren(); hint('');
+  $('#panel').scrollTop = 0;
+  $('#top').replaceChildren(); $('#nav').replaceChildren(); $('#pins').replaceChildren(); hint('');
 }
 function option(title, key, values) {
   const block = document.createElement('div');
@@ -627,6 +598,7 @@ function option(title, key, values) {
 }
 function showCreator() {
   mode = 'creator';
+  setRiding(false);
   const paints = [['#ffc629', 'Giallo'], ['#ef4f3c', 'Rosso'], ['#16918d', 'Verde acqua'], ['#2f6fd0', 'Blu'], ['#6a48b8', 'Viola'], ['#ffffff', 'Bianco']];
   openPanel('Il tuo personaggio',
     option('Pelle', 'skin', [['#f6d3b8', 'Molto chiara'], ['#f0c19c', 'Chiara'], ['#c98a5e', 'Ambrata'], ['#9a6240', 'Bruna'], ['#6b3f2a', 'Scura']]),
@@ -636,7 +608,6 @@ function showCreator() {
     option('Accessorio', 'extra', [['cuffie', 'Cuffie'], ['occhiali', 'Occhiali'], ['cappellino', 'Cappellino'], ['niente', 'Niente']]));
 }
 function showCalendar() {
-  mode = 'calendar';
   const list = Object.assign(document.createElement('ul'), { className: 'days' });
   for (const [day, month, title, text] of [
     ['17', 'gennaio', 'Giornata della pizza', 'Il pizzaiolo sfida il quartiere al gusto più assurdo.'],
@@ -654,48 +625,50 @@ function showCalendar() {
 /* ---------- input ---------- */
 const raycaster = new THREE.Raycaster();
 canvas.addEventListener('pointerdown', (event) => {
+  if (!$('#talk').hidden || !$('#panel').hidden || afterCurtain) return;
   const area = canvas.getBoundingClientRect();
   raycaster.setFromCamera(new THREE.Vector2(((event.clientX - area.left) / area.width) * 2 - 1, 1 - ((event.clientY - area.top) / area.height) * 2), camera);
-  if (mode === 'shelf' && $('#talk').hidden) {
-    const toy = raycaster.intersectObjects(toys.map((item) => item.root))[0]?.object.userData.toy;
-    if (!toy) return;
-    const same = toys[selected] === toy;
-    selected = toys.indexOf(toy); pick(0);
-    if (same) openSelected();
+  const ground = (y) => raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+  if (outdoors()) {
+    const touched = city.spots.map((spot) => ({ spot, hit: raycaster.intersectObject(spot.node)[0] })).filter((item) => item.hit).sort((a, b) => a.hit.distance - b.hit.distance)[0];
+    const target = touched?.spot ?? ground(0);
+    if (mode === 'map') showCity();
+    if (target) driveTo(target);
+    return;
   }
-  if (mode !== 'world' || !$('#talk').hidden) return;
-  if (raycaster.intersectObject(pet)[0]) return goTo({ id: 'pet', x: place.x, z: place.z });
+  if (mode !== 'world' || current.open < 1) return;
+  if (raycaster.intersectObject(pet)[0]) return goTo({ id: 'pet', x: roomPlace.x, z: roomPlace.z });
   for (const spot of current.spots) if (spot.node.visible && raycaster.intersectObject(spot.node)[0]) return goTo(spot);
-  const point = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR), new THREE.Vector3());
+  const point = ground(FLOOR);
   if (point) { goal = { x: point.x - current.root.position.x, z: point.z - DEPTH / 2 }; pending = null; }
 });
 function press(key) {
+  if (afterCurtain) return;
   if (key === 'Enter') return interactNearest();
-  if (key === 'Escape') return $('#talk').hidden ? mode !== 'shelf' && showShelf() : closeTalk();
-  if (mode === 'shelf' && $('#talk').hidden && (key === 'ArrowLeft' || key === 'ArrowRight')) return pick(key === 'ArrowLeft' ? -1 : 1);
+  if (key === 'Escape') {
+    if (!$('#talk').hidden) return closeTalk();
+    return mode === 'world' ? leave() : mode !== 'city' && showCity();
+  }
   keys.add(key);
 }
 addEventListener('keydown', (event) => {
   if (event.target.closest?.('button') && event.key === 'Enter') return;
-  if (/^Arrow|^Enter$|^Escape$/.test(event.key) && !event.repeat) { event.preventDefault(); press(event.key); }
+  if (!/^Arrow|^Enter$|^Escape$/.test(event.key)) return;
+  event.preventDefault();
+  if (!event.repeat) press(event.key);
 });
 addEventListener('keyup', (event) => keys.delete(event.key));
+addEventListener('blur', () => keys.clear());
 document.querySelectorAll('[data-key]').forEach((node) => {
   node.addEventListener('pointerdown', () => press(node.dataset.key));
   for (const name of ['pointerup', 'pointerleave', 'pointercancel']) node.addEventListener(name, () => keys.delete(node.dataset.key));
 });
-$('#styles').addEventListener('click', ({ target }) => target.dataset.style && setStyle(target.dataset.style));
 $('#views').addEventListener('click', ({ target }) => {
   if (!target.dataset.view) return;
   document.body.dataset.view = target.dataset.view;
   markViews();
 });
 const markViews = () => document.querySelectorAll('#views button').forEach((node) => node.setAttribute('aria-pressed', node.dataset.view === document.body.dataset.view));
-function setStyle(name) {
-  style = name;
-  restyle(scene);
-  document.querySelectorAll('#styles button').forEach((node) => node.setAttribute('aria-pressed', node.dataset.style === name));
-}
 
 /* ---------- loop ---------- */
 new ResizeObserver(() => {
@@ -706,42 +679,101 @@ new ResizeObserver(() => {
   camera.updateProjectionMatrix();
 }).observe(canvas);
 
+const BACK_WALL = 0.6;
+function stayInRoom(spot, step, before) {
+  spot.x = THREE.MathUtils.clamp(spot.x, -6.8, 6.8);
+  spot.z = THREE.MathUtils.clamp(spot.z, BACK_WALL, 9.8);
+  const moveX = spot.x - before.x, moveZ = spot.z - before.z;
+  for (const [x, z, radius] of current.blocks) {
+    const dx = spot.x - x, dz = spot.z - z, distance = Math.hypot(dx, dz) || 0.01;
+    if (distance >= radius) continue;
+    const deadEnd = z - radius < BACK_WALL && dz < 0;
+    const side = (deadEnd ? dx < 0 : dx * moveZ < dz * moveX) ? -1 : 1, slide = (side * step * 0.7) / distance;
+    spot.x = x + (dx / distance) * radius - dz * slide;
+    spot.z = z + (dz / distance) * radius + dx * slide;
+  }
+}
+const progress = { goal: null, time: 0, x: 0, z: 0, nearest: 0, idle: 0 };
+function isStalled(spot, speed, dt) {
+  const distance = Math.hypot(goal.x - spot.x, goal.z - spot.z);
+  if (progress.goal !== goal) Object.assign(progress, { goal, time: 0, x: spot.x, z: spot.z, nearest: distance, idle: 0 });
+  progress.time += dt;
+  progress.idle += dt;
+  if (distance < progress.nearest - 0.05) Object.assign(progress, { nearest: distance, idle: 0 });
+  if (progress.idle > 1) return true;
+  if (progress.time < 0.3) return false;
+  const stalled = Math.hypot(spot.x - progress.x, spot.z - progress.z) < progress.time * speed * 0.15;
+  Object.assign(progress, { time: 0, x: spot.x, z: spot.z });
+  return stalled;
+}
 function walk(dt, time) {
+  const spot = placeNow(), inCity = mode === 'city';
   const direction = { x: keys.has('ArrowRight') - keys.has('ArrowLeft'), z: keys.has('ArrowDown') - keys.has('ArrowUp') };
-  if (direction.x || direction.z) goal = pending = null;
+  if (direction.x || direction.z) stop();
   else if (goal) {
-    direction.x = goal.x - place.x; direction.z = goal.z - place.z;
+    if (route.length && Math.hypot(goal.x - spot.x, goal.z - spot.z) < 1.5) goal = route.shift();
+    direction.x = goal.x - spot.x; direction.z = goal.z - spot.z;
   }
   const length = Math.hypot(direction.x, direction.z);
-  const talking = !$('#talk').hidden;
-  let moving = length > 0.15 && !talking;
+  const moving = length > 0.15 && $('#talk').hidden && !afterCurtain;
   if (moving) {
-    const step = Math.min(length, dt * (scooter.visible ? 8.5 : 4.5));
-    const before = { ...place };
-    place.x = THREE.MathUtils.clamp(place.x + (direction.x / length) * step, -6.8, 6.8);
-    place.z = THREE.MathUtils.clamp(place.z + (direction.z / length) * step, 0.6, 9.8);
-    for (const [x, z, r] of current.blocks) {
-      const dx = place.x - x, dz = place.z - z, distance = Math.hypot(dx, dz) || 0.01;
-      if (distance < r) {
-        place.x = x + (dx / distance) * r - (dz / distance) * step * 0.7;
-        place.z = z + (dz / distance) * r + (dx / distance) * step * 0.7;
-      }
-    }
-    if (goal && Math.hypot(place.x - before.x, place.z - before.z) < step * 0.1) goal = null;
+    const speed = inCity ? (scooter.visible ? 13 : 7) : scooter.visible ? 8.5 : 4.5;
+    const step = goal ? Math.min(length, dt * speed) : dt * speed;
+    const before = { ...spot };
+    spot.x += (direction.x / length) * step;
+    spot.z += (direction.z / length) * step;
+    if (inCity) city.collide(spot, before); else stayInRoom(spot, step, before);
+    if (goal && (Math.hypot(spot.x - before.x, spot.z - before.z) < step * 0.1 || isStalled(spot, speed, dt))) { goal = null; route = []; }
     const angle = Math.atan2(direction.x, direction.z);
     avatar.rotation.y += Math.atan2(Math.sin(angle - avatar.rotation.y), Math.cos(angle - avatar.rotation.y)) * Math.min(1, dt * 12);
-  } else if (goal) goal = null;
-  if (!goal && pending && !moving) { const id = pending; pending = null; use(id); }
-  const gap = Math.hypot(place.x - petPlace.x, place.z - petPlace.z);
-  if (gap > 1.7) {
-    petPlace.x += ((place.x - petPlace.x) / gap) * dt * Math.min(9, gap * 2.6);
-    petPlace.z += ((place.z - petPlace.z) / gap) * dt * Math.min(9, gap * 2.6);
-    pet.rotation.y = Math.atan2(place.x - petPlace.x, place.z - petPlace.z);
+  } else if (goal && $('#talk').hidden) goal = null;
+  if (!goal && pending && !moving) {
+    const reached = pending;
+    pending = null;
+    if (!inCity) use(reached.id);
+    else if (Math.hypot(reached.x - spot.x, reached.z - spot.z) < 3) arrive(reached);
   }
-  const offset = current.root.position.x;
-  avatar.position.set(offset + place.x, FLOOR + 0.06, DEPTH / 2 + place.z);
-  pet.position.set(offset + petPlace.x, FLOOR + 0.06 + (gap > 1.7 || dancing > 0 ? Math.abs(Math.sin(time * 9)) * 0.35 : 0), DEPTH / 2 + petPlace.z);
+  const gap = Math.hypot(spot.x - petPlace.x, spot.z - petPlace.z);
+  if (gap > 1.7) {
+    const pace = (dt * Math.min(inCity ? 16 : 9, gap * 2.6)) / gap;
+    petPlace.x += (spot.x - petPlace.x) * pace;
+    petPlace.z += (spot.z - petPlace.z) * pace;
+    pet.rotation.y = Math.atan2(spot.x - petPlace.x, spot.z - petPlace.z);
+  }
+  const hop = gap > 1.7 || dancing > 0 ? Math.abs(Math.sin(time * 9)) * 0.35 : 0;
+  const x = inCity ? 0 : current.root.position.x, y = inCity ? 0.1 : FLOOR + 0.06, z = inCity ? 0 : DEPTH / 2;
+  avatar.position.set(x + spot.x, y, z + spot.z);
+  pet.position.set(x + petPlace.x, y + hop, z + petPlace.z);
   return moving;
+}
+function lookForSpot() {
+  const found = city.spots.map((spot) => ({ spot, distance: Math.hypot(spot.x - cityPlace.x, spot.z - cityPlace.z) })).filter((item) => item.distance < 3.4).sort((a, b) => a.distance - b.distance)[0]?.spot ?? null;
+  if (found === near) return;
+  near = found;
+  showCityNav();
+}
+const pinPoint = new THREE.Vector3();
+function placePins() {
+  const { clientWidth, clientHeight } = canvas;
+  for (const node of $('#pins').children) {
+    pinPoint.set(...((camera.aspect < 1 && node.spot.narrowPin) || node.spot.pin)).project(camera);
+    const margin = node.offsetWidth / 2 + 16;
+    node.style.left = `${THREE.MathUtils.clamp((pinPoint.x * 0.5 + 0.5) * clientWidth, margin, clientWidth - margin)}px`;
+    node.style.top = `${(0.5 - pinPoint.y * 0.5) * clientHeight}px`;
+  }
+}
+let shadowArea = '';
+function aimSun(aim) {
+  const area = outdoors() ? 'city' : 'room', half = outdoors() ? 78 : 26;
+  if (area !== shadowArea) {
+    shadowArea = area;
+    Object.assign(sun.shadow.camera, { left: -half, right: half, top: half * 0.8, bottom: -half * 0.8, near: 1, far: half * 4 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = half * 0.002;
+  }
+  const x = outdoors() ? 14 : aim.x, z = outdoors() ? 0 : 4, reach = half / 26;
+  sun.target.position.set(x, 0, z);
+  sun.position.set(x - 14 * reach, 34 * reach, z + 24 * reach);
 }
 const eye = new THREE.Vector3(), aim = new THREE.Vector3(), wantedEye = new THREE.Vector3(), wantedAim = new THREE.Vector3();
 let started = false, elapsed = 0;
@@ -749,23 +781,32 @@ const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
-  dancing = Math.max(0, dancing - dt); shake = Math.max(0, shake - dt);
+  dancing = Math.max(0, dancing - dt);
+  kioskView = Math.max(0, kioskView - dt);
+  if (afterCurtain) {
+    curtain = Math.min(1, curtain + dt * 2.6);
+    if (curtain === 1) { const action = afterCurtain; afterCurtain = null; action(); }
+  } else curtain = Math.max(0, curtain - dt * 2.2);
+  $('#curtain').hidden = curtain === 0;
+  $('#curtain').style.setProperty('--hole', `${(1 - curtain) * 72}%`);
   if (!calm) ticks.forEach((tick) => tick(elapsed));
-  toys.forEach((toy, i) => {
-    toy.open = calm ? toy.wanted : THREE.MathUtils.clamp(toy.open + Math.sign(toy.wanted - toy.open) * dt * 0.9, 0, 1);
-    const fall = Math.min(1, toy.open / 0.65);
-    toy.hinge.rotation.x = (fall * fall * (3 - 2 * fall) * Math.PI) / 2;
-    const rise = Math.max(0, (toy.open - 0.6) / 0.4);
-    toy.inside.visible = rise > 0;
-    toy.inside.scale.y = Math.max(0.001, 1 + 2.2 * (rise - 1) ** 3 + 1.2 * (rise - 1) ** 2);
-    toy.root.rotation.z = i === selected && shake > 0 ? Math.sin(shake * 50) * 0.03 : 0;
-  });
-  const inWorld = mode === 'world' && current.open > 0.9;
-  avatar.visible = inWorld || mode === 'creator';
-  pet.visible = inWorld;
-  let moving = false;
-  if (inWorld) moving = walk(dt, elapsed);
-  if (mode === 'creator') { avatar.position.set(-160, 0.58, 0); avatar.rotation.y = calm ? 0 : Math.sin(elapsed * 0.7) * 0.5; }
+  if (current) {
+    current.open = calm ? current.wanted : THREE.MathUtils.clamp(current.open + Math.sign(current.wanted - current.open) * dt * 0.9, 0, 1);
+    const fall = Math.min(1, current.open / 0.65), rise = Math.max(0, (current.open - 0.6) / 0.4);
+    current.hinge.rotation.x = (fall * fall * (3 - 2 * fall) * Math.PI) / 2;
+    current.inside.visible = rise > 0;
+    current.inside.scale.y = Math.max(0.001, 1 + 2.2 * (rise - 1) ** 3 + 1.2 * (rise - 1) ** 2);
+  }
+  const inRoom = mode === 'world' && current.open > 0.9;
+  city.root.visible = outdoors();
+  if (outdoors()) city.update(calm ? Math.min(dt, 0.02) : dt, cityPlace);
+  avatar.visible = inRoom || outdoors() || mode === 'creator';
+  pet.visible = inRoom || outdoors();
+  avatar.scale.setScalar(outdoors() ? CITY_SCALE : 1);
+  pet.scale.setScalar(outdoors() ? CITY_SCALE : 1);
+  const moving = (inRoom || mode === 'city') && walk(dt, elapsed);
+  if (mode === 'city') lookForSpot();
+  if (mode === 'creator') { avatar.position.set(studio.position.x, 0.58, 0); avatar.rotation.y = calm ? 0 : Math.sin(elapsed * 0.7) * 0.5; }
   const swing = moving && !scooter.visible ? Math.sin(elapsed * 11) * 0.75 : 0;
   rig.legs.forEach((leg, i) => (leg.rotation.x = i ? swing : -swing));
   rig.arms.forEach((arm, i) => {
@@ -777,22 +818,26 @@ function frame() {
   const aspect = camera.aspect, tangent = Math.tan((camera.fov * Math.PI) / 360), narrow = aspect < 1;
   const fit = (halfWidth, halfHeight) => Math.max(halfWidth / (tangent * aspect), halfHeight / tangent);
   if (mode === 'world') {
-    const x = current.root.position.x + (narrow ? THREE.MathUtils.clamp(place.x, -3, 3) : 0);
+    const x = current.root.position.x + (narrow ? (kioskView > 0 ? -2.4 : THREE.MathUtils.clamp(roomPlace.x, -3, 3)) : 0);
     wantedAim.set(x, narrow ? 2.6 : 3.1, DEPTH / 2 + 3.6);
     wantedEye.set(0, 0.62, 1).normalize().multiplyScalar(fit(narrow ? 5.6 : 9.6, 8.2)).add(wantedAim);
   } else if (mode === 'creator') {
-    wantedAim.set(-160 + (narrow ? 0 : 1.6), narrow ? 0.4 : 2, 0);
+    wantedAim.set(studio.position.x + (narrow ? 0 : 1.6), narrow ? 0.4 : 2, 0);
     wantedEye.set(0, 0.16, 1).normalize().multiplyScalar(fit(narrow ? 1.9 : 3.4, narrow ? 4 : 2.6)).add(wantedAim);
+  } else if (mode === 'map') {
+    wantedAim.set(city.open ? 13 : 2.5, 0, 0);
+    wantedEye.set(0, narrow ? 2.2 : 1.25, 1).normalize().multiplyScalar(fit(city.open ? 76 : 59, 37)).add(wantedAim);
   } else {
-    wantedAim.set(selected * GAP, narrow ? 6 : 6.6, 0);
-    wantedEye.set(0, 0.3, 1).normalize().multiplyScalar(fit(narrow ? 10.5 : 17, 11.5)).add(wantedAim);
+    wantedAim.set(city.unrolling ? 62 : cityPlace.x, 1.5, city.unrolling ? 0 : cityPlace.z - 2);
+    wantedEye.set(0, 0.95, 1).normalize().multiplyScalar(fit(narrow ? 9 : 19, city.unrolling ? 17 : 11.5)).add(wantedAim);
   }
-  const far = Math.abs(wantedAim.x - aim.x) > 90;
+  const far = Math.abs(wantedAim.x - aim.x) > 150;
   const ease = !started || calm || far ? 1 : 1 - Math.exp(-dt * 4);
   started = true;
   eye.lerp(wantedEye, ease); aim.lerp(wantedAim, ease);
   camera.position.copy(eye); camera.lookAt(aim);
-  sun.target.position.set(aim.x, 0, 4); sun.position.set(aim.x - 14, 34, 28);
+  outlineWidth.value = outdoors() ? THREE.MathUtils.clamp(eye.distanceTo(aim) * 0.0016, 0.06, 0.16) : 0.06;
+  aimSun(aim);
   skyColor.set(mode === 'world' ? current.sky : mode === 'creator' ? '#cdeae6' : '#bfe6ee');
   scene.background.lerp(skyColor, ease);
   const dark = mode === 'world' && current.dark;
@@ -800,11 +845,11 @@ function frame() {
   sun.intensity += ((dark ? 0.7 : 1.9) - sun.intensity) * ease;
   discoLights.forEach((light) => (light.intensity = dark && current.open > 0.9 ? 16 : 0));
   renderer.render(scene, camera);
+  if (mode === 'map') placePins();
 }
 rebuildAvatar();
-setStyle('plastica');
 markViews();
-showShelf();
+showCity();
 renderer.setAnimationLoop(frame);
 
-window.mockup = { renderer, scene, camera, frame, toys, place, use };
+window.mockup = { renderer, scene, camera, frame, toys, city, use, arrive, driveTo, get mode() { return mode; }, get quest() { return quest; }, get place() { return placeNow(); } };
