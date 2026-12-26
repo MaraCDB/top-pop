@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { bake, ball, box, extrude, group, live, material, outlineWidth, part, ring, roundedShape, slab, star, ticks, tube } from './kit.js';
 import { createCity } from './city.js';
+import { query, watchFrames } from './fps.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('canvas');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, query.get('dpr') === '1' ? 1 : 2));
 renderer.localClippingEnabled = true;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = query.get('shadows') !== 'off';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -851,5 +852,6 @@ rebuildAvatar();
 markViews();
 showCity();
 renderer.setAnimationLoop(frame);
+watchFrames(renderer);
 
 window.mockup = { renderer, scene, camera, frame, toys, city, use, arrive, driveTo, get mode() { return mode; }, get quest() { return quest; }, get place() { return placeNow(); } };

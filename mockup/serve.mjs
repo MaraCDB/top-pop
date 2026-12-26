@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 const root = new URL('./', import.meta.url);
-const files = { '/': ['index.html', 'text/html'], '/main.js': ['main.js', 'text/javascript'], '/kit.js': ['kit.js', 'text/javascript'], '/city.js': ['city.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const files = { '/': ['index.html', 'text/html'], '/main.js': ['main.js', 'text/javascript'], '/kit.js': ['kit.js', 'text/javascript'], '/city.js': ['city.js', 'text/javascript'], '/fps.js': ['fps.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
 createServer(async (request, response) => {
   const entry = files[request.url.split('?')[0]];
   if (!entry) return response.writeHead(404).end();

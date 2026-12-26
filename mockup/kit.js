@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { query } from './fps.js';
 
 /* ---------- cartoon materials ---------- */
 const toonSteps = new THREE.DataTexture(new Uint8Array([135, 205, 255]), 3, 1, THREE.RedFormat);
@@ -15,6 +16,7 @@ function createOutlineMaterial(clippingPlanes = null) {
   return result;
 }
 const outlineMaterial = createOutlineMaterial();
+const outlined = query.get('outlines') !== 'off';
 const bakedMaterial = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonSteps });
 const materials = new Map();
 export function material(color, glow = 0) {
@@ -50,7 +52,7 @@ export function part(geometry, color, position = [0, 0, 0], parent, options = {}
   if (options.scale) node.scale.set(...options.scale);
   node.castShadow = !options.flat;
   node.receiveShadow = true;
-  if (!options.flat) node.add(new THREE.Mesh(outlineGeometry(geometry), outlineMaterial));
+  if (!options.flat && outlined) node.add(new THREE.Mesh(outlineGeometry(geometry), outlineMaterial));
   parent?.add(node);
   return node;
 }
@@ -112,7 +114,7 @@ export function bake(root, clippingPlanes = null) {
       solid.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     }
     solids.push(solid.applyMatrix4(matrix));
-    if (!node.userData.flat) outlines.push(outlineGeometry(node.geometry).clone().applyMatrix4(matrix));
+    if (!node.userData.flat && outlined) outlines.push(outlineGeometry(node.geometry).clone().applyMatrix4(matrix));
     node.removeFromParent();
   }
   const clipped = clippingPlanes && new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonSteps, clippingPlanes, clipShadows: true });

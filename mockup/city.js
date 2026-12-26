@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { bake, ball, blob, box, extrude, group, live, part, ring, roundedShape, sign, star, ticks, tube } from './kit.js';
+import { query } from './fps.js';
 
 const GRASS = '#7ccf4f', GRASS_DARK = '#5fb53f', ASPHALT = '#5a5f73', KERB = '#d9dde6', WHITE = '#ffffff', SAND = '#f0d9a4';
 const RED = '#e5342b', BLUE = '#2f7fd6', YELLOW = '#ffc629', GREEN = '#2f9e4f', INK = '#23264d', WOOD = '#a8663a';
@@ -232,7 +233,7 @@ export function createCity(scene, buildMini) {
     return inside;
   };
   const planted = [];
-  for (let attempt = 0; attempt < 900 && planted.length < 95; attempt++) {
+  for (let attempt = 0; attempt < 900 && planted.length < Number(query.get('trees') ?? 95); attempt++) {
     const spot = { x: random() * 100 - 50, z: random() * 68 - 34 };
     const crowded = !insideBase(spot.x, spot.z, 0.95) || roadPoints.some((point) => distanceTo(point, spot) < 4.3)
       || boxes.some((item) => Math.abs(item.x - spot.x) < item.halfWidth + 1.4 && Math.abs(item.z - spot.z) < item.halfDepth + 1.6)
