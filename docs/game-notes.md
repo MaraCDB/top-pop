@@ -15,6 +15,7 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 - Uscita sul web, all'indirizzo https://lab.maramelchiori.it/TopPopVille. Lavoro tracciato su Workspace nel progetto TOP ("Lab: TopPop"), epica TOP-1.
 - Stile visivo: cartone animato.
 - La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).
+- Tecnologia: Three.js. Ogni pezzo di città è una scheda (file di dati). Un editor visuale può arrivare dopo e leggerà le stesse schede. Scartati Godot e Unity (26 dicembre 2026).
 - Mockup della città visto e approvato (26 dicembre 2026). Da tenere: lo srotolamento dopo lo sblocco e gli hint delle missioni.
 - I luoghi stanno su una città di strade, come un tappeto delle macchinine: prati verdi, strade grigie con tratteggio bianco, rotonde, strisce pedonali, parcheggi, edifici piccoli con insegne colorate.
 
@@ -25,7 +26,6 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 
 ## Proposte ancora da approvare
 
-- **Tecnologia:** Three.js, perché lo stesso gioco gira nel browser su telefono e PC. Alternative: Godot, Unity.
 - **Aspetto della città:** come nel logo, con base verde stondata, casette dai tetti rossi e blu e colori primari.
 - **Edifici speciali:** oggetti anni 90 che si aprono (cestino della merenda = parco, walkman = discoteca, carillon = luna park, macchina fotografica = capitali). Gli altri edifici sono casette da cartone.
 - **Zone nuove:** altri pezzi di tappeto che si srotolano con livelli e relazioni.
@@ -44,6 +44,6 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 
 ## Prossimi passi
 
-1. Confermare la tecnologia, dopo aver visto la città-tappeto.
-2. Scrivere il design doc con la sezione Approaches, farlo controllare da un subagent e approvarlo.
+1. Provare il mockup su un telefono vero.
+2. Scrivere il design doc con la sezione Approaches in `docs/superpowers/specs/`, farlo controllare da un subagent e approvarlo.
 3. Scrivere il piano di sviluppo, poi il codice del gioco.
