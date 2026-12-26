@@ -4,6 +4,7 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 
 ## Deciso
 
+- Nome del gioco: **Top Pop Ville**. Il progetto si chiama `top-pop`. Nel logo (`assets/logo-TopPop.png`) "ville" è in corsivo sotto "TOP POP". Google Play e registri dei marchi (UIBM, EUIPO) da controllare prima di pubblicare.
 - Gioco 3D originale con lo spirito dei mondi tascabili anni 90, unisex, per bambini dai 7 anni che sanno leggere e per adulti nostalgici.
 - Personaggio personalizzabile, NPC con missioni, edifici e zone che si aprono con livelli e relazioni.
 - Mezzi per spostarsi tra case, luoghi comuni e luoghi esterni (bosco, spiaggia, montagna, capitali del mondo).
@@ -22,6 +23,7 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 ## Proposte ancora da approvare
 
 - **Tecnologia:** Three.js, perché lo stesso gioco gira nel browser su telefono e PC. Alternative: Godot, Unity.
+- **Aspetto della città:** come nel logo, con base verde stondata, casette dai tetti rossi e blu e colori primari.
 - **Edifici speciali:** oggetti anni 90 che si aprono (cestino della merenda = parco, walkman = discoteca, carillon = luna park, macchina fotografica = capitali). Gli altri edifici sono casette da cartone.
 - **Zone nuove:** altri pezzi di tappeto che si srotolano con livelli e relazioni.
 - **Missioni:** piccole storie che cambiano il mondo per sempre. Ogni NPC ha una storia a capitoli.
