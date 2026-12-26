@@ -10,6 +10,8 @@ Top Pop Ville è una piccola città 3D appoggiata su un tappeto di strade, come 
 
 Il gioco esce piccolo e poi cresce. Cambia anche con le stagioni e con le giornate speciali.
 
+La prima versione ha la città di partenza, due pezzi di tappeto da srotolare (bosco e spiaggia), tre storie e un finale comune: il cinema all'aperto sulla sabbia. Il primo aggiornamento dopo l'uscita è la scuola. **[M]**
+
 ```
 un abitante ha un problema → hint → lo risolvi
         ↑                              ↓
@@ -34,14 +36,18 @@ nuovi abitanti ← si srotola un pezzo ← il luogo cambia per sempre
 3. Chi gioca non perde mai i progressi per un aggiornamento.
 4. Si gioca bene su un telefono di fascia media.
 
-**Fuori dalla prima versione [P]**
+**Fuori dalla prima versione**
 
-- Pet, luna park, discoteca visitabile, capitali, spiaggia e montagna. Arrivano dopo, uno alla volta.
-- Minigiochi, altri mezzi oltre al monopattino, editor visuale, altre lingue, app sugli store.
+- Scuola visitabile: è il primo aggiornamento dopo l'uscita. **[M]**
+- Viaggi in barca, isole, giochi da spiaggia ed eventi estivi. La spiaggia c'è, con il porticciolo e la pesca semplice. **[M]**
+- Pet, luna park, discoteca visitabile, capitali e montagna. Arrivano dopo, uno alla volta. **[P]**
+- Altri minigiochi oltre alla pesca, altri mezzi oltre al monopattino, editor visuale, altre lingue, app sugli store. **[P]**
+
+Che cosa si sa già degli aggiornamenti è nella sezione 5.11.
 
 **Da non fare mai [P]**
 
-- Soldi veri, pubblicità, attese a tempo.
+- Soldi veri, pubblicità, attese a tempo: nessuna storia si ferma per far aspettare. La sorpresa del giorno è un di più.
 - Account, tracciamento, chat o contatti tra giocatori.
 - Punizioni per chi non gioca: niente serie di giorni da mantenere, niente premi che scadono.
 - Missioni ripetibili o generate a caso. Unica eccezione: rigiocare dall'album una giornata speciale, che dà il suo oggetto una volta sola.
@@ -71,10 +77,16 @@ Il codice del mockup è usa e getta. Il gioco si riscrive pulito e dal mockup pr
 - Aspetto come nel mockup approvato: base verde stondata, casette dai tetti rossi e blu, strade grigie, rotonda, traffico leggero, insegne in italiano. **[M]**
 - Gli edifici speciali sono oggetti anni 90 che si aprono; gli altri sono casette da cartone. **[P]**
 - Luoghi in cui si entra: **casa** (televisore), **parco** (cestino della merenda), **videoteca** (videocassetta gigante). **[P]**
-- Il **bosco** è un pezzo di tappeto all'aperto, che si percorre come la città. La torretta è una scena a parte, con la vista dall'alto. Prende il posto delle capitali, che nel mockup stavano sotto il rotolo. **[P]**
-- Scuola, pizzeria, edicola, forno e fioraio restano negozi da guardare: un tocco mostra una frase. Le frasi cambiano con il giorno, la stagione e le storie finite. I negozianti compaiono sulla porta quando una storia ne ha bisogno, come nel capitolo 2 di Nilo. **[P]**
+- **Bosco e spiaggia** sono i due pezzi di tappeto della prima versione **[M]**. Stanno all'aperto e si percorrono come la città. **[P]**
+- **Bosco:** la torretta è una scena a parte, con la vista dall'alto. La vista mostra la città com'è in quel momento: prima un rotolo in fondo alla strada, poi il mare. Il bosco prende il posto delle capitali, che nel mockup stavano sotto il rotolo. **[P]**
+- **Spiaggia:** sabbia, mare e un porticciolo dove si pesca. La barca si vede ma è in riparazione. **[M]** Un tocco sulla barca mostra una frase. **[P]**
+- **Piazza piccola** al centro della città di partenza, con la bacheca. Fa parte della città: non è un terzo pezzo di tappeto. **[M]** Che cosa mostra la bacheca è nella sezione 5.6.
+- **Scuola:** l'edificio si vede ma è chiuso. Un tocco mostra una frase che dice che aprirà, senza una data. **[P]**
+- Pizzeria, edicola, forno e fioraio restano negozi da guardare: un tocco mostra una frase. Le frasi cambiano con il giorno, la stagione e le storie finite. I negozianti compaiono sulla porta quando una storia ne ha bisogno, come nel capitolo 2 di Nilo. **[P]**
 - Discoteca e luna park del mockup non ci sono ancora. Al loro posto, prati. Torneranno come pezzi nuovi. **[P]**
-- Mappa con i luoghi da toccare per andarci. **[M]**
+- Mappa con i luoghi da toccare per andarci. **[M]** Il personaggio ci va da solo lungo le strade, come nel mockup. **[P]**
+
+**Pesca [P]:** un tocco lancia la lenza, il galleggiante affonda dopo pochi secondi, un altro tocco tira su. Chi tocca tardi riprova subito. Si pescano 12 cose diverse, tra pesci e oggetti buffi anni 90: la prima volta ognuna entra in una pagina dell'album, poi si ributta in mare. Non dà monete né oggetti per la casa. Si apre con la spiaggia e resta dopo il finale **[M]**.
 
 ### 5.3 Come ci si muove
 
@@ -91,33 +103,59 @@ Regole **[P]**:
 - Le azioni di un capitolo sono: parlare, cercare un oggetto, portarlo a qualcuno, scegliere una risposta, usare un oggetto del luogo, mettere cose nell'ordine giusto.
 - Le scelte cambiano battute e dettagli visibili, non bloccano mai la storia. Non si può perdere.
 
-Traccia delle tre storie **[P]**. I testi completi si scrivono durante lo sviluppo e Mara li approva prima dell'uscita.
+Traccia delle tre storie **[P]**. Sono decisi da Mara **[M]**: il bosco come premio di Nilo, la spiaggia come premio di Ines, la cassetta girata dalla torretta che mostra il mare, il finale comune sulla sabbia. I testi completi si scrivono durante lo sviluppo e Mara li approva prima dell'uscita.
 
 | Abitante | Problema | Capitoli | Finale |
 |---|---|---|---|
 | **Nilo**, gelataio, parco | Il gusto segreto è scappato | 1. ritrovare il barattolo viola; 2. scoprire di che cosa sa il "sabato mattina" chiedendo ai negozianti; 3. la festa del gusto nuovo | Il chiosco cambia per sempre e **si srotola il bosco** |
-| **Ines**, videoteca | Una cassetta senza etichetta mostra la città vista dall'alto | 1. rimettere in ordine i pezzi del nastro; 2. trovare i punti ripresi; 3. capire da dove è stata girata | La cassetta va in onda sulla tele di casa e in videoteca si apre l'angolo cinema |
-| **Teo**, guardiano del bosco | Una luce lampeggia di notte tra gli alberi | 1. seguire le tracce; 2. riparare la vecchia lanterna; 3. salire sulla torretta | La lanterna illumina il bosco. Dalla torretta era stata girata la cassetta di Ines |
+| **Ines**, videoteca | Una cassetta senza etichetta mostra la città vista dall'alto e un mare che oggi non c'è | 1. rimettere in ordine i pezzi del nastro; 2. trovare i punti ripresi: ci sono tutti, tranne il mare; 3. salire sulla torretta con la cassetta e capire che il mare è sotto il rotolo in fondo alla strada | La cassetta va in onda sulla tele di casa, in videoteca si apre l'angolo cinema e **si srotola la spiaggia** |
+| **Teo**, guardiano del bosco | Una luce lampeggia di notte tra gli alberi | 1. seguire le tracce; 2. riparare la vecchia lanterna; 3. salire sulla torretta | La lanterna illumina il bosco e la torretta resta aperta. Lassù c'è una custodia vuota di videocassetta: è quella di Ines, ma lo si scopre nel suo capitolo 3 |
 
-Ordine: Nilo è il primo. La videoteca di Ines apre dopo il primo capitolo di Nilo. Teo si incontra quando il bosco è aperto. Il terzo capitolo di Ines chiede la storia di Teo finita, perché la risposta è la sua torretta. Finite le tre storie c'è il finale comune: una serata di proiezione con tutti gli abitanti.
+Ordine:
 
-**Sera [P]:** non c'è un ciclo giorno e notte, e l'ora del dispositivo non conta. La sera è una luce che si accende quando la storia la chiede. Finita la storia di Teo, il giocatore accende e spegne la sera nel bosco dalla lanterna, quando vuole.
+1. Nilo è il primo. La videoteca di Ines apre dopo il suo primo capitolo.
+2. Finita la storia di Nilo si srotola il bosco, e lì si incontra Teo.
+3. Il terzo capitolo di Ines chiede la storia di Teo finita, perché la risposta è la sua torretta. Finché manca, il segno di Ines non si vede. Il biglietto della missione indica l'abitante che si può aiutare subito: Nilo se il bosco è chiuso, poi Teo.
+4. Finita la storia di Ines si srotola la spiaggia: è sempre l'ultimo pezzo ad aprirsi.
+5. A quel punto si può giocare il **finale comune**. È un capitolo in più di circa 5 minuti, guidato da Ines: si preparano schermo e sedie sulla sabbia, poi i tre abitanti e i negozianti guardano la cassetta davanti al mare vero. Comincia quando il giocatore tocca il suo segno, uno schermo sopra la spiaggia. Non conta per stelle e livello della città.
+
+I primi due capitoli di Ines si giocano prima, durante o dopo la storia di Teo. Per questo la storia di Teo non nomina la cassetta come se il giocatore la conoscesse già.
+
+**Sera [P]:** non c'è un ciclo giorno e notte, e l'ora del dispositivo non conta. La sera è una luce che si accende quando la storia la chiede. Finita la storia di Teo, il giocatore accende e spegne la sera nel bosco dalla lanterna, quando vuole. Dopo il finale comune fa lo stesso sulla spiaggia, dallo schermo che resta sulla sabbia. La luce cambia su tutta la scena, non su un pezzo solo: uscendo dal pezzo torna il giorno.
 
 ### 5.5 Livelli, relazioni e srotolamento
 
 - Edifici e zone si aprono con livelli e relazioni. **[M]**
 - **Relazione** = capitoli finiti con un abitante, da 0 a 3 stelle. **Livello della città** = totale dei capitoli finiti. Non esistono punti da accumulare ripetendo azioni. **[P]**
-- Ogni edificio o zona ha nella scheda la sua condizione: un livello della città, una relazione, o entrambi. Nella prima versione: videoteca al livello 1, bosco con 3 stelle di Nilo. **[P]**
+- Ogni edificio o zona ha nella scheda la sua condizione: un livello della città, una relazione, o entrambi. Nella prima versione: videoteca al livello 1, bosco con 3 stelle di Nilo, spiaggia con 3 stelle di Ines. **[P]**
 - Un pezzo di tappeto si srotola sempre come premio di una storia finita. Lo scioglie il giocatore, con un tocco sul nastro. **[P]**
-- Ogni pezzo ha una sorpresa propria mentre si apre. Per il bosco: gli alberi saltano su uno dopo l'altro e parte uno stormo di uccelli. **[P]**
-- Quando non ci sono altri pezzi, in fondo alla strada c'è un rotolo con il cartello "Il prossimo pezzo è ancora in lavorazione". Nessuna data promessa. **[P]**
+- I due rotoli si vedono dall'inizio, in fondo a due strade diverse. Prima del momento giusto, un tocco mostra una frase. **[P]**
+- Ogni pezzo ha una sorpresa propria mentre si apre. Per il bosco: gli alberi saltano su uno dopo l'altro e parte uno stormo di uccelli. Per la spiaggia: gli ombrelloni si aprono uno dopo l'altro, poi arriva la prima onda. In inverno, al posto degli ombrelloni, si alzano in volo i gabbiani. **[P]**
+- Quando non ci sono altri pezzi da aprire, in fondo a una strada c'è un rotolo con il cartello "Il prossimo pezzo è ancora in lavorazione". Nessuna data promessa. **[P]**
 
-### 5.6 Hint
+### 5.6 Trovare le storie: segno, hint, bacheca
+
+**Segno [M]:** un fumetto con l'oggetto della storia sopra la casa giusta. È la guida principale.
+
+- Oggetti: barattolo viola per Nilo, videocassetta per Ines, lanterna per Teo. **[P]**
+- Compare in città e sulla mappa quando un abitante ha un capitolo da cominciare o aspetta il giocatore. Se l'abitante non ha una casa, sta sopra di lui. **[P]**
+- Se le storie aperte sono più d'una, ognuna ha il suo segno. Quello della storia seguita dall'hint si muove. **[P]**
+- Non indica mai dove si trova un oggetto da cercare: quello è compito degli hint. **[P]**
+
+**Hint**
 
 - Un hint è una frase breve che dice dove guardare, non la soluzione. **[P]**
-- Tre gradini **[P]**: il primo arriva con la missione; il secondo, più chiaro, dopo circa 60 secondi di gioco senza progressi; il terzo è il pulsante "Portami lì" sul biglietto.
+- Tre gradini **[P]**: il primo arriva con la missione; il secondo, più chiaro, dopo circa 60 secondi di gioco senza progressi; il terzo è il pulsante "Portami lì" sul biglietto. Se c'è un oggetto da cercare, porta vicino, non sull'oggetto.
 - **Biglietto della missione [P]:** sempre apribile, mostra a che punto è ogni storia aperta. Nel mockup l'hint spariva cambiando luogo.
 - Se le storie aperte sono più d'una, l'hint segue l'ultima toccata. Dal biglietto se ne sceglie un'altra.
+
+**Bacheca [M]:** sta nella piazza piccola al centro della città di partenza.
+
+- Mostra i biglietti degli abitanti, la sorpresa del giorno, le feste e le aperture in arrivo.
+- Un tocco su un biglietto mostra il posto sulla mappa.
+- Non è mai obbligatoria: nessuna storia chiede di leggerla.
+- C'è dall'inizio del gioco. Le feste sono le giornate speciali. Le aperture in arrivo, come la scuola e la barca, non hanno mai una data. **[P]**
+- Non sostituisce il biglietto della missione, che il giocatore ha sempre con sé. **[P]**
 
 ### 5.7 Casa e decorazioni
 
@@ -130,17 +168,17 @@ Ordine: Nilo è il primo. La videoteca di Ines apre dopo il primo capitolo di Ni
 
 La città cambia con le stagioni e gli eventi **[M]**. Come funziona **[P]**:
 
-- **Stagioni:** seguono la data del dispositivo, emisfero nord, e cambiano il 21 marzo, il 21 giugno, il 23 settembre e il 21 dicembre. Cambiano colori del prato, chiome degli alberi, particelle (petali, foglie, neve), vetrine e frasi dei negozi. Valgono per tutti i pezzi, anche futuri.
-- **Giornate speciali della prima versione:** pizza (17 gennaio), gatto (17 febbraio), sole (3 maggio), luce (16 maggio). Ognuna veste la città a tema e ha una piccola storia di circa 5 minuti con un oggetto per la casa.
+- **Stagioni:** seguono la data del dispositivo, emisfero nord, e cambiano il 21 marzo, il 21 giugno, il 23 settembre e il 21 dicembre. Cambiano colori del prato, chiome degli alberi, particelle (petali, foglie, neve), vetrine e frasi dei negozi. Valgono per tutti i pezzi, anche futuri: in inverno la spiaggia ha la neve e gli ombrelloni chiusi. La pesca funziona in ogni stagione.
+- **Giornate speciali della prima versione:** pizza (17 gennaio), gatto (17 febbraio), sole (3 maggio), luce (16 maggio). Ognuna veste la città a tema e ha una piccola storia di circa 5 minuti con un oggetto per la casa. La storia ha un capitolo solo, con segno e hint come le altre, e usa abitanti e negozianti che ci sono già. La festa torna ogni anno nella sua data: chi ha già finito la storia vede la città a tema e può rigiocarla, senza un secondo oggetto.
 - **Album:** ogni giornata resta giocabile per sempre dall'album. Nella scheda c'è la data della prima uscita: da quel giorno la giornata è nell'album di tutti, anche di chi comincia dopo. Quelle passate prima della pubblicazione ci sono da subito. Giocarne una dall'album veste la città a tema finché non la si chiude.
-- **Sorpresa del giorno:** una cosa piccola da trovare in città (un oggetto fuori posto, un passante buffo, una vetrina strana). Ognuna lascia una figurina nell'album; 11 danno anche un oggetto per la casa. Se ne prepara una riserva di 40, senza ripetizioni finché non è finita. Poi tornano solo come scenette, senza premio, finché non se ne aggiungono di nuove. Saltare un giorno non ne fa perdere nessuna: la riserva aspetta.
+- **Sorpresa del giorno:** una cosa piccola da trovare nei pezzi già aperti (un oggetto fuori posto, un passante buffo, una vetrina strana). La si incontra girando, oppure si guarda la bacheca. Ognuna lascia una figurina nell'album; 11 danno anche un oggetto per la casa. Se ne prepara una riserva di 40, senza ripetizioni finché non è finita. Poi tornano solo come scenette, senza premio, finché non se ne aggiungono di nuove. Saltare un giorno non ne fa perdere nessuna: la riserva aspetta.
 - Spostare la data del dispositivo non rompe nulla. Permette di avere prima sorprese e giornate, e va bene così: non c'è una gara.
 
 ### 5.9 Schermi
 
 - **Telefono [M]:** verticale e orizzontale, comandi a tocco.
 - **PC [M]:** stessa pagina, dentro una finestra che simula una console, con croce direzionale e pulsanti A e B cliccabili oltre alla tastiera.
-- Schermate: titolo, città, luogo, mappa, biglietto, personaggio, casa in modalità arredo, album, impostazioni.
+- Schermate: titolo, città, luogo, mappa, biglietto della missione, bacheca, personaggio, casa in modalità arredo, album, impostazioni.
 - Impostazioni **[P]:** volume, movimento ridotto, testo più grande, copia dei progressi, ricomincia da capo (con doppia conferma).
 
 ### 5.10 Testi, suoni, accessibilità [P]
@@ -148,6 +186,20 @@ La città cambia con le stagioni e gli eventi **[M]**. Come funziona **[P]**:
 - Solo italiano. Frasi corte, parole comuni, massimo circa 140 caratteri per battuta. I testi stanno nelle schede, non nel codice.
 - Suoni: effetti brevi e una musica di sottofondo per luogo. Solo materiale originale o con licenza che permette l'uso, elencato in una pagina crediti. Il suono parte dopo il primo tocco e si spegne con un pulsante. Nessuna informazione arriva solo dal suono o solo dal colore.
 - Si rispetta l'impostazione di sistema "riduci movimento".
+
+### 5.11 Dopo l'uscita
+
+Non fa parte della prima versione. Serve a chi costruisce per non chiudersi la strada.
+
+**Scuola, primo aggiornamento [M].** Classi di matematica, italiano, scienze, storia e altre, con piccoli giochi e qualche personaggio. Come funziona **[P]**:
+
+- Apre una classe alla volta. Ogni classe ha un insegnante con una sua storia e 2 o 3 giochi brevi legati alla città.
+- I giochi si scrivono nelle schede, con più livelli di difficoltà.
+- Nessun voto. Chi sbaglia riprova. I premi sono oggetti per la casa.
+
+**Spiaggia [M].** La barca viene riparata e porta alle isole: ogni isola è un piccolo tappeto nuovo. Arrivano anche i giochi da spiaggia e gli eventi estivi.
+
+**Poi, uno alla volta [P]:** pet, luna park, discoteca, capitali, montagna. L'ordine si decide più avanti.
 
 ## 6. Come è fatto
 
@@ -158,26 +210,30 @@ Il gioco è un motore che legge schede. Tipi di scheda:
 | Scheda | Contiene |
 |---|---|
 | **Pezzo** | forma della base, strade e punti di aggancio, edifici, alberi, luoghi, sorpresa dello srotolamento, condizione di apertura |
-| **Luogo** | oggetto anni 90, interno, ostacoli, punti toccabili |
-| **Abitante** | aspetto, posizione, frasi per relazione, stagione e giornata |
-| **Storia** | capitoli, passi, testi, tre gradini di hint, cambiamenti permanenti, premi |
+| **Luogo** | oggetto anni 90, interno, ostacoli, punti toccabili, frasi, stato (aperto, chiuso, in arrivo), condizione di apertura, biglietto per la bacheca se è in arrivo |
+| **Abitante** | aspetto, posizione, frasi per relazione, stagione, giornata e storie finite, biglietti per la bacheca |
+| **Storia** | abitante che la guida, oggetto del segno, capitoli con le loro condizioni, passi, testi, tre gradini di hint, luce della sera, cambiamenti permanenti, premi |
 | **Stagione** | tavolozza, tipo di chiome, particelle, vetrine |
-| **Giornata** | data, decorazioni, piccola storia, premio |
+| **Giornata** | data, decorazioni, piccola storia, premio, biglietto per la bacheca |
+| **Sorpresa** | posto, scenetta, figurina, eventuale oggetto, biglietto per la bacheca |
+| **Pesca** | cose che si pescano, con forma e testo per l'album |
 | **Oggetto** | forma, ingombro, come si guadagna |
 
 Regole:
 
+- La bacheca non ha una scheda sua: raccoglie i biglietti dalle altre schede.
+- Il finale comune e le storie delle giornate sono schede Storia con un capitolo solo. Negozi, scuola e barca sono schede Luogo.
 - Ogni elemento ha un identificativo stabile che non cambia mai dopo l'uscita: i salvataggi lo usano.
 - Le forme 3D si costruiscono con il codice, da una raccolta di forme base come nel mockup. Una forma nuova (per esempio un faro) è codice; usarla in un pezzo è scheda.
-- L'aspetto finale è base + stagione + giornata + cambiamenti permanenti, in quest'ordine. Vince l'ultimo.
-- Un controllo automatico blocca la pubblicazione se una scheda è sbagliata: identificativi mancanti o doppi, strade scollegate, luogo irraggiungibile, storia che non può finire, hint mancante.
+- L'aspetto finale è base + stagione + giornata + cambiamenti permanenti + luce della sera, in quest'ordine. Vince l'ultimo.
+- Un controllo automatico blocca la pubblicazione se una scheda è sbagliata: identificativi mancanti o doppi, strade scollegate, luogo irraggiungibile, storia che non può finire, segno o hint mancante.
 
 ### 6.2 Aggiungere un pezzo dopo l'uscita
 
 1. Mara descrive il pezzo: luogo, abitante, problema, finale.
 2. Si scrive la scheda e, se servono, le forme nuove.
 3. Il controllo automatico passa e Mara prova il pezzo in anteprima, da tutte le stagioni.
-4. Si pubblica. Chi ha già finito tutto trova il rotolo pronto.
+4. Si pubblica. Chi ha già finito tutto trova il rotolo pronto, o l'edificio aperto se la novità è un luogo della città, come la scuola.
 
 L'anteprima gira sul PC di Mara e si apre anche dal telefono, sulla stessa rete Wi-Fi. Permette di scegliere data, stagione, luce della sera e punto della storia. Non esiste nel gioco pubblicato.
 
@@ -186,7 +242,7 @@ L'anteprima gira sul PC di Mara e si apre anche dal telefono, sulla stessa rete 
 - Tutto resta sul dispositivo, senza account. **[P]**
 - Salvataggio automatico dopo ogni passo di storia e ogni modifica alla casa.
 - **Rischio:** Safari può cancellare i dati di un sito dopo 7 giorni d'uso del browser senza visite a quel sito. Rimedi:
-  1. gioco installabile sulla schermata Home, con un invito a farlo dopo il primo capitolo;
+  1. gioco installabile sulla schermata Home, con un invito a farlo dopo il primo capitolo. Su iPhone l'invito arriva prima di cominciare, perché il gioco installato potrebbe non vedere i progressi fatti in Safari (da verificare nella prova su iPhone). Chi installa più tardi riceve lì il codice dei progressi da copiare;
   2. richiesta al browser di conservare i dati;
   3. **copia dei progressi**: un codice da copiare e incollare, nelle impostazioni, che serve anche per passare a un altro dispositivo.
 - Il salvataggio ha un numero di versione. Ogni versione nuova del gioco sa leggere tutte quelle vecchie. Un codice rovinato viene rifiutato con un messaggio chiaro, senza toccare i progressi presenti.
@@ -204,29 +260,36 @@ L'anteprima gira sul PC di Mara e si apre anche dal telefono, sulla stessa rete 
 ### 6.5 Velocità
 
 - Obiettivo **[P]:** almeno 30 fotogrammi al secondo stabili su un telefono di fascia media, 60 dove possibile. Prima apertura sotto i 5 MB scaricati.
+- Telefono di prova: il Pocophone di Mara, Android di fascia media. **[M]** Il modello esatto si annota al momento della prova.
 - La velocità su un telefono vero **non è ancora misurata**. È il primo passo dello sviluppo: si prova il mockup con `node mockup/serve.mjs --lan`.
-- Se è lento, in ordine: ombre più semplici o disegnate, meno pixel, meno alberi, contorni solo sugli oggetti vicini. Se non basta, si semplifica ancora l'aspetto e lo si mostra a Mara prima di andare avanti.
+- Il mockup non ha né bosco né spiaggia. La prova si ripete sul gioco vero quando i due pezzi sono aperti insieme.
+- iPhone: non c'è un telefono di prova. Prima dell'uscita si fa una prova su Safari iOS con un iPhone in prestito: gioco completo, salvataggi, installazione sulla schermata Home. Se l'iPhone non si trova, decide Mara se uscire lo stesso. **[P]**
+- Se è lento, in ordine: mare come disegno piatto, ombre più semplici o disegnate, meno pixel, meno alberi, contorni solo sugli oggetti vicini. Se non basta, si semplifica ancora l'aspetto e lo si mostra a Mara prima di andare avanti.
 
 ## 7. Quando la prima versione è riuscita
 
-- Le tre storie e il finale comune si giocano dall'inizio alla fine su un telefono vero, senza blocchi.
+- Le tre storie e il finale comune si giocano dall'inizio alla fine sul Pocophone di Mara, senza blocchi, in qualunque ordine permesso.
+- La stessa prova passa su Safari iOS, con un iPhone in prestito, salvo la decisione di Mara prevista nella sezione 6.5.
 - Un bambino di 7 anni che non ha mai visto il gioco finisce il primo capitolo di Nilo senza aiuto di un adulto.
+- Le tre storie si trovano e si finiscono senza mai aprire la bacheca.
 - Si aggiunge un pezzo di prova con le sole schede, senza toccare il motore, e un salvataggio precedente continua a funzionare.
 - Le quattro stagioni e le quattro giornate si vedono in anteprima su tutti i pezzi.
-- Dopo il finale restano cose da fare: casa, album, sorprese del giorno.
+- Dopo il finale restano cose da fare: casa, album, pesca, sorprese del giorno.
 
 Nessuna data di uscita fissata. La giornata della pizza del 17 gennaio non è una scadenza: chi arriva dopo la trova nell'album.
 
 ## 8. Lasciato a chi costruisce
 
 - Struttura del codice, strumenti, formato esatto delle schede.
-- Aspetto di dettaglio della videoteca e del bosco, nello stile del mockup. Mara li vede in anteprima.
-- Elenco dei 25 oggetti e delle 40 sorprese: proposta di chi costruisce, approvazione di Mara.
-- Ordine dei lavori, con un vincolo: prima la prova di velocità su telefono, poi una storia completa con il suo srotolamento, poi il resto.
+- Aspetto di dettaglio di videoteca, bosco, spiaggia e piazza con la bacheca, nello stile del mockup. Mara li vede in anteprima.
+- Elenco dei 25 oggetti, delle 40 sorprese e delle 12 cose da pescare, e trama delle quattro storie delle giornate: proposta di chi costruisce, approvazione di Mara.
+- Ordine dei lavori, con un vincolo: prima la prova di velocità sul Pocophone, poi una storia completa con il suo srotolamento, poi il resto.
 
 Qualità richiesta: controllo dei tipi, ESLint e build puliti; test automatici per storie, salvataggi, percorsi, date e controllo delle schede.
 
 ## 9. Domande aperte per Mara
 
-1. **Secondo pezzo.** Mara vuole due pezzi nella prima versione **[M]** e propone la spiaggia, con porticciolo per pesca e viaggi alle isole, giochi ed eventi. Da decidere che cosa entra subito e che cosa dopo.
-2. **Telefoni.** Con quali telefoni si prova il gioco. Serve per la prova di velocità, primo passo dello sviluppo.
+Nessuna domanda blocca l'approvazione. Restano due cose da chiedere al momento giusto:
+
+1. **Modello esatto del Pocophone**, all'inizio della prova di velocità.
+2. **iPhone in prestito**, prima dell'uscita.

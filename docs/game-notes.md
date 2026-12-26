@@ -1,6 +1,6 @@
 # Appunti di progetto
 
-Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scrivere e approvare.
+Aggiornati al 26 dicembre 2026. Il design doc è scritto ma non ancora approvato: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`.
 
 ## Deciso
 
@@ -13,7 +13,11 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 - Storie con un vero finale, più sorprese ogni giorno o settimana. Le giornate mondiali (gatto, sole, luce, pizza) fanno da spunto. Luoghi speciali o stagionali nel tempo, come il luna park con minigiochi.
 - Gioco per mobile, giocabile anche da PC in una finestra che simula una console.
 - Uscita sul web, all'indirizzo https://lab.maramelchiori.it/top-pop/: il Lab pubblica con il nome del repository in minuscolo. Lavoro tracciato su Workspace nel progetto TOP ("Lab: TopPop"), epica TOP-1.
-- Prima versione con due pezzi di tappeto da srotolare. Idea di Mara: la spiaggia, con porticciolo per pesca e viaggi alle isole, giochi ed eventi (26 dicembre 2026).
+- Prima versione con due pezzi di tappeto da srotolare: il bosco (storia di Nilo) e la spiaggia (storia di Ines). La cassetta di Ines, girata dalla torretta del bosco, mostra il mare. Finale comune: cinema all'aperto sulla sabbia (26 dicembre 2026).
+- Spiaggia nella prima versione: porticciolo con pesca semplice, che resta dopo il finale, e barca visibile ma in riparazione. Dopo: viaggi in barca, con ogni isola come piccolo tappeto nuovo, giochi da spiaggia ed eventi estivi (26 dicembre 2026).
+- Scuola: primo aggiornamento dopo l'uscita, con classi di matematica, italiano, scienze, storia e altre, piccoli giochi e qualche personaggio (26 dicembre 2026).
+- Trovare le storie: un segno sulla casa giusta (fumetto con l'oggetto della storia) fa da guida. In più c'è una bacheca in una piazza piccola al centro della città di partenza, mai obbligatoria: biglietti degli abitanti, sorpresa del giorno, feste e aperture in arrivo. Un tocco sul biglietto mostra il posto sulla mappa (26 dicembre 2026).
+- Telefono di prova: il Pocophone di Mara, Android di fascia media. Modello esatto da chiedere al momento della prova (26 dicembre 2026).
 - Stile visivo: cartone animato.
 - La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).
 - Tecnologia: Three.js. Ogni pezzo di città è una scheda (file di dati). Un editor visuale può arrivare dopo e leggerà le stesse schede. Scartati Godot e Unity (26 dicembre 2026).
@@ -27,14 +31,10 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 
 ## Proposte ancora da approvare
 
-- **Aspetto della città:** come nel logo, con base verde stondata, casette dai tetti rossi e blu e colori primari.
-- **Edifici speciali:** oggetti anni 90 che si aprono (cestino della merenda = parco, walkman = discoteca, carillon = luna park, macchina fotografica = capitali). Gli altri edifici sono casette da cartone.
-- **Zone nuove:** altri pezzi di tappeto che si srotolano con livelli e relazioni.
-- **Missioni:** piccole storie che cambiano il mondo per sempre. Ogni NPC ha una storia a capitoli.
-- **Giornate perse:** restano in un album e si possono rigiocare.
+Le proposte per la prima versione e per la scuola sono nel design doc, segnate **[P]**. Valgono quando Mara lo approva. Qui restano solo quelle per dopo:
+
+- **Edifici speciali futuri:** walkman = discoteca, carillon = luna park, macchina fotografica = capitali.
 - **Pet:** attività aperte, nessuna punizione per l'assenza.
-- **Niente soldi veri, pubblicità o attese a tempo.** Salvataggi sul dispositivo, nessun account.
-- **Prima fetta:** personaggio, un quartiere, 3 NPC con storia completa, una casa da arredare, un mezzo, una zona da sbloccare, alcune giornate speciali. Pet, luna park e capitali arrivano dopo, uno alla volta.
 
 ## Stato del mockup
 
@@ -45,6 +45,6 @@ Aggiornati al 26 dicembre 2026. Non sono il design doc, che è ancora da scriver
 
 ## Prossimi passi
 
-1. Provare il mockup su un telefono vero.
-2. Scrivere il design doc con la sezione Approaches in `docs/superpowers/specs/`, farlo controllare da un subagent e approvarlo.
-3. Scrivere il piano di sviluppo, poi il codice del gioco.
+1. Mara legge e approva il design doc (TOP-4).
+2. Scrivere il piano di sviluppo (TOP-5). Il primo passo del piano è la prova di velocità del mockup sul Pocophone.
+3. Scrivere il codice del gioco.
