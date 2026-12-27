@@ -1,6 +1,6 @@
 # Appunti di progetto
 
-Aggiornati al 27 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1. Alla chiusura della F1 sono cambiati di nuovo: le aggiunte, segnate nel design doc, vanno riviste prima della F2.
+Aggiornati al 27 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1. Alla chiusura della F1 sono cambiati di nuovo: le aggiunte, segnate **[P nuova]** nel design doc, aspettano ancora la revisione di Mara. La sera stessa Mara ha dato il sì alla F2.
 
 ## Deciso
 
@@ -54,11 +54,12 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 - **Idee per allargare il mondo** (27 dicembre 2026): storie, personaggi, giochi, pet, giornate e ordine delle uscite, in `docs/content/world-ideas.md`. Quello che è già deciso è nell'elenco in cima a quel file. Le ultime tre idee di Mara, il parcheggio, l'incrocio dei fiori e il tiro a canestro, aspettano il suo sì.
 - **Forse, idea di Mara** (27 dicembre 2026): qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
 
-## Stato del gioco (fine della F1, 27 dicembre 2026)
+## Stato del gioco (inizio della F2, 27 dicembre 2026)
 
 - Online su https://lab.maramelchiori.it/top-pop/, commit `10feb3e`: la città vera al posto del mockup. Si gira in monopattino o a piedi con joystick, frecce o tocco; la posizione resta salvata; ci sono traffico, case degli amici chiuse e due rotoli chiusi con il lucchetto, per ora solo da vedere.
 - Provato: 753 test, lint, typecheck e build verdi; controllo nel browser su PC, anche con tocco simulato, 8 prove su 8.
-- Provato da Mara sul telefono la sera del 27 dicembre 2026: il joystick a destra va "sicuramente meglio". Mancano le frasi vicino agli edifici, che nel mockup c'erano: tornano con il Task 11.
+- Provato da Mara sul telefono la sera del 27 dicembre 2026: il joystick a destra va "sicuramente meglio". Mancavano le frasi vicino agli edifici, che nel mockup c'erano: Mara le ha volute subito, con i testi del mockup.
+- Frasi alle porte chiuse: vicino a un edificio, a una casa degli amici o a un rotolo compare il pulsante "Guarda". Il pulsante, il tocco, Invio e A mostrano la frase. Scuola e videoteca hanno di nuovo il testo del mockup. Tre scelte di Claude, da confermare: il fioraio dice "mulino", perché il luna park del mockup nella città non c'è; casa e parco tengono la loro frase, perché nel mockup si aprivano; sul rotolo c'è solo la prima frase del mockup, finché Nilo non arriva.
 - Non provato: Safari, Firefox, iPhone.
 - Limiti accettati: la tenda dell'edicola si sovrappone di circa 0,65; nessun messaggio quando il dispositivo rifiuta il salvataggio; su tablet si vedono insieme croce e joystick fino al Task 22.
 - Da tenere d'occhio: in una sola prova su PC le frecce hanno spostato il personaggio più del dovuto. In quattro prove dopo non è successo e la causa non è nota.
@@ -96,5 +97,5 @@ Il piano è approvato e le storie sono su Workspace sotto TOP-1, una per fase: T
 
 1. TOP-6, fase F0: chiusa il 27 dicembre 2026 con il sì di Mara.
 2. TOP-7, fase F1: Task 2-7 fatti e pubblicati il 27 dicembre 2026. Mara l'ha provata sul telefono la sera stessa.
-3. La F2 (TOP-8) parte solo con un altro sì di Mara, dopo la revisione delle aggiunte a design doc e piano. Così ogni fase dopo.
-4. Dopo la F1: integrare Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) e mettere "Torna al Lab" nella Scatola dei giochi e in Top-Pet.
+3. TOP-8, fase F2: in corso dal 27 dicembre 2026, con il sì di Mara. Ordine dei task dopo la revisione del piano: 8, 10, 11, 9, 12, 13, 14. La F3 parte solo con un altro sì, e così ogni fase dopo.
+4. Dopo la F2: integrare Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) e mettere "Torna al Lab" nella Scatola dei giochi e in Top-Pet.
