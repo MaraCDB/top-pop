@@ -5,9 +5,17 @@ import { render } from 'preact';
 import { App } from './app/App';
 import { loadCatalog } from './app/catalog';
 import { prefersLessMotion } from './app/device';
-import { createGame } from './app/game';
+import { createGame, type Game } from './app/game';
 import { openStorage } from './save/storage';
 
-const game = createGame(loadCatalog(), openStorage(), () => new Date(), prefersLessMotion());
+function startGame(storage: Storage | null, now: () => Date): Game {
+  const game = createGame(loadCatalog(), storage, now, prefersLessMotion());
+  render(<App game={game} />, document.getElementById('app')!);
+  return game;
+}
 
-render(<App game={game} />, document.getElementById('app')!);
+if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview')) {
+  void import('./preview').then(({ openPreview, previewClock, previewStorage }) => openPreview(startGame(previewStorage(openStorage()), previewClock)));
+} else {
+  startGame(openStorage(), () => new Date());
+}

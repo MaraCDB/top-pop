@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc -b && npm run check:sheets && vite build",
+    "build": "tsc -b && npm run check:sheets && vite build && npm run check:dist",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "check:sheets": "tsx tools/check-sheets.ts"
+    "check:sheets": "tsx tools/check-sheets.ts",
+    "check:dist": "tsx tools/check-dist.ts"
   },
   "dependencies": {
     "@fontsource/bagel-fat-one": "6.0.0",
