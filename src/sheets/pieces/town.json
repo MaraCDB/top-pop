@@ -161,7 +161,9 @@
     { "id": "flower-18", "shape": "flower", "x": -24.39, "z": 5.8 },
     { "id": "tree-34", "shape": "tree", "x": -1.93, "z": 6.7, "scale": 0.92, "color": "leaves-light", "block": { "radius": 0.7 } },
     { "id": "tree-35", "shape": "tree", "x": 17.57, "z": -28.13, "scale": 0.97, "color": "leaves-light", "block": { "radius": 0.7 } },
-    { "id": "flower-19", "shape": "flower", "x": -35.68, "z": -24.82 }
+    { "id": "flower-19", "shape": "flower", "x": -35.68, "z": -24.82 },
+    { "id": "roll-east", "shape": "roll", "x": 52.6, "z": 0, "block": { "halfWidth": 2.6, "halfDepth": 13 } },
+    { "id": "roll-west", "shape": "roll", "x": -52.6, "z": 0, "block": { "halfWidth": 2.6, "halfDepth": 13 } }
   ],
   "opens": {},
   "lockedLine": "Questa parte della città è ancora arrotolata."

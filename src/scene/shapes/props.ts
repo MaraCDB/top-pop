@@ -1,9 +1,12 @@
 import type { SlotName } from '../../core/sheets';
+import { CARPET_THICKNESS } from '../ground';
 import { ball, box, gable, mat, part, ring, selectGroup, SIDES, slab, tube, TURNED_TO_FRONT, type Part, type ShapeBuilder, type Triple } from '../kit';
 
 export const WINDMILL_HUB: Triple = [0, 9, 0.6];
 
 const ROLL_RADIUS = 2.6;
+const ROLL_CENTRE = ROLL_RADIUS - CARPET_THICKNESS;
+const ROLL_TOP = ROLL_CENTRE + ROLL_RADIUS;
 const ROLL_LENGTH = 26;
 const ROAD_WIDTH = 5.4;
 const PARKING_LINES = 6;
@@ -75,21 +78,21 @@ export const noticeBoard: ShapeBuilder = ({ color = 'red' }) => {
 
 function rolledCarpet(): Part[] {
   const rollTube = (radius: number, length: number, slot: SlotName, flat: boolean) =>
-    part(tube(radius, radius, length, 36), slot, [0, ROLL_RADIUS, 0], { ...TURNED_TO_FRONT, flat });
+    part(tube(radius, radius, length, 36), slot, [0, ROLL_CENTRE, 0], { ...TURNED_TO_FRONT, flat });
   return [
     rollTube(ROLL_RADIUS, ROLL_LENGTH, 'grass', false),
     rollTube(ROLL_RADIUS + 0.04, ROAD_WIDTH + 0.9, 'kerb', true),
     rollTube(ROLL_RADIUS + 0.08, ROAD_WIDTH, 'asphalt', true),
     ...SIDES.flatMap((side) =>
-      [2, 1.35, 0.7].map((radius) => part(ring(radius, 0.12), 'grass-dark', [0, ROLL_RADIUS, (side * ROLL_LENGTH) / 2])),
+      [2, 1.35, 0.7].map((radius) => part(ring(radius, 0.12), 'grass-dark', [0, ROLL_CENTRE, (side * ROLL_LENGTH) / 2])),
     ),
   ];
 }
 
 function ribbon(slot: SlotName): Part[] {
-  const knotHeight = ROLL_RADIUS * 2 + 0.3;
+  const knotHeight = ROLL_TOP + 0.3;
   return [
-    ...[-8, 0, 8].map((z) => part(tube(ROLL_RADIUS + 0.15, ROLL_RADIUS + 0.15, 1, 36), slot, [0, ROLL_RADIUS, z], TURNED_TO_FRONT)),
+    ...[-8, 0, 8].map((z) => part(tube(ROLL_RADIUS + 0.15, ROLL_RADIUS + 0.15, 1, 36), slot, [0, ROLL_CENTRE, z], TURNED_TO_FRONT)),
     part(ball(0.4), slot, [0, knotHeight, 0]),
     ...SIDES.map((side) =>
       part(ring(0.6, 0.2), slot, [0, knotHeight + 0.3, side * 0.85], { rotation: [side * -0.35, Math.PI / 2, 0], scale: [1.3, 0.8, 1] }),
@@ -97,4 +100,14 @@ function ribbon(slot: SlotName): Part[] {
   ];
 }
 
-export const roll: ShapeBuilder = ({ color = 'red', variant }) => selectGroup({ carpet: rolledCarpet, ribbon: () => ribbon(color) }, variant);
+function padlock(): Part[] {
+  const [centre, front] = [ROLL_TOP + 1.2, 2.5];
+  return [
+    part(ring(0.75, 0.2, Math.PI), 'white', [0, centre + 0.6, front]),
+    part(box(2.2, 1.8, 0.8, 0.25), 'yellow', [0, centre - 0.2, front]),
+    part(tube(0.25, 0.25, 0.3), 'ink', [0, centre - 0.15, front + 0.36], TURNED_TO_FRONT),
+  ];
+}
+
+export const roll: ShapeBuilder = ({ color = 'red', variant }) =>
+  selectGroup({ carpet: rolledCarpet, ribbon: () => ribbon(color), lock: padlock }, variant);

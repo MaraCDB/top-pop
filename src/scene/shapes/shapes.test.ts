@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SHAPE_NAMES, SLOT_NAMES } from '../../core/names';
 import type { Crown, ShapeName, SlotName } from '../../core/sheets';
 import { bakeParts } from '../bake';
+import { CARPET_THICKNESS } from '../ground';
 import { LIGHT_SLOTS } from '../palette';
 import { shapes, type Part } from './index';
 import { HOUSE_STYLES } from './buildings';
@@ -13,7 +14,7 @@ const VARIANTS: Partial<Record<ShapeName, string[]>> = {
   'friend-house': ['closed', 'lived-in'],
   windmill: ['mast', 'blades'],
   'roundabout-star': ['base', 'star'],
-  roll: ['carpet', 'ribbon'],
+  roll: ['carpet', 'ribbon', 'lock'],
 };
 const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower'];
 const MAX_TRIANGLES = 6000;
@@ -61,9 +62,10 @@ describe('shapes', () => {
 
   it.each(SHAPE_NAMES)('stands %s on the ground, around its centre', (name) => {
     const { min, max } = boundsOf(shapes[name]({ crown: 'green', label: 'Prova' }));
+    const ground = name === 'roll' ? -CARPET_THICKNESS : 0;
 
-    expect(min.y).toBeGreaterThan(-MAX_DEPTH_UNDER_GROUND);
-    expect(min.y).toBeLessThan(0.05);
+    expect(min.y).toBeGreaterThan(ground - MAX_DEPTH_UNDER_GROUND);
+    expect(min.y).toBeLessThan(ground + 0.05);
     expect(Math.abs(min.x + max.x)).toBeLessThan(0.4);
   });
 
@@ -104,12 +106,22 @@ describe('shapes', () => {
     expect(slotsOf(shapes.tree({ crown: 'green' }))).toEqual(new Set(['wood', 'leaves']));
   });
 
-  it.each(['windmill', 'roundabout-star', 'roll'] as const)('splits %s into two groups that move apart', (name) => {
+  it.each(['windmill', 'roundabout-star', 'roll'] as const)('splits %s into groups that move apart', (name) => {
     const whole = shapes[name]({ crown: 'green' });
     const groups = VARIANTS[name]!.map((variant) => shapes[name]({ crown: 'green', variant }));
 
     expect(groups.flat()).toHaveLength(whole.length);
     expect(triangleCount(groups.flat())).toBe(triangleCount(whole));
+  });
+
+  it('puts the padlock of the roll on top of the carpet, clear of the bow and turned to the camera', () => {
+    const [carpet, ribbon, lock] = VARIANTS.roll!.map((variant) => boundsOf(shapes.roll({ crown: 'green', variant })));
+    const keyhole = boundsOf(shapes.roll({ crown: 'green', variant: 'lock' }).filter(({ slot }) => slot === 'ink'));
+
+    expect(Math.abs(lock.min.y - carpet.max.y)).toBeLessThan(0.1);
+    expect(lock.max.y).toBeGreaterThan(ribbon.max.y);
+    expect(lock.min.z).toBeGreaterThan(1.7);
+    expect(keyhole.max.z).toBe(lock.max.z);
   });
 
   it.each([

@@ -6,7 +6,7 @@ import { extrude, mat, part, type Part } from './kit';
 
 const STREET_WIDTH = 5.4;
 const KERB_WIDTH = STREET_WIDTH + 0.9;
-const CARPET_THICKNESS = 2;
+export const CARPET_THICKNESS = 2;
 const CARPET_BEVEL = 0.5;
 const STREET_SPACING = 0.5;
 const HEIGHTS = { path: 0.02, kerb: 0.03, asphalt: 0.07, marking: 0.11 };

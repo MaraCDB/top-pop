@@ -96,6 +96,18 @@ describe('the town', () => {
     expect(byShape('flower').some((flower) => gapBetween(lawn, { ...flower, block: { radius: 0 } }) <= 0)).toBe(true);
   });
 
+  it('ends the streets to the east and to the west against a closed roll, that shows no sentence', () => {
+    const rolls = byShape('roll');
+    const reach = Math.max(...edge.map(({ x }) => x));
+
+    expect(rolls.map(({ x, z }) => [x, z])).toEqual([
+      [52.6, 0],
+      [-52.6, 0],
+    ]);
+    expect(rolls.every(({ variant, lines }) => variant === undefined && lines === undefined)).toBe(true);
+    for (const { x, block } of withId(rolls.map(({ id }) => id))) expect(Math.abs(x) - sizeOf(block).halfWidth - reach).toBeLessThan(NARROWEST_GAP * 2);
+  });
+
   it('starts the game on the carpet, away from every obstacle', () => {
     const { x, z } = newGame().where;
 
