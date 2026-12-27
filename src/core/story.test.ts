@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'vitest';
+import { readState } from '../save/migrate';
+import { buildStep, threeStoriesCatalog } from '../test/three-stories';
+import { tinyCatalog } from '../test/tiny-catalog';
+import { playUntil } from './playthrough';
+import type { Catalog, Spot, Step } from './sheets';
+import { newGame, type GameState } from './state';
+import { activeChanges, advanceStory, currentStep, helpTarget, requiredTime, type StoryAction } from './story';
+
+const catalog = threeStoriesCatalog();
+const guide: Spot = { area: 'town', x: 0, z: 3 };
+const start = newGame();
+
+function play(state: GameState, sheets: Catalog, ...actions: StoryAction[]): GameState {
+  return actions.reduce((current, action) => advanceStory(current, sheets, action).state, state);
+}
+
+function expectNothing(state: GameState, sheets: Catalog, action: StoryAction) {
+  const result = advanceStory(state, sheets, action);
+  expect(result.state).toBe(state);
+  expect(result.events).toEqual([]);
+}
+
+function withNiloSteps(...steps: Step[]): Catalog {
+  const sheets = threeStoriesCatalog();
+  sheets.stories.nilo.chapters[0].steps = steps;
+  return sheets;
+}
+
+const talkToNilo = buildStep('ask', guide, { kind: 'talk', resident: 'nilo', lines: ['Ciao.'] });
+const talkToTeo = buildStep('ask-teo', guide, { kind: 'talk', resident: 'teo', lines: ['Ciao.'] });
+const midChapter = playUntil(tinyCatalog(), start, { story: 'nilo', chapter: 'nilo-1', step: 'search' });
+const atOrder = playUntil(catalog, start, { story: 'nilo', chapter: 'nilo-2', step: 'sort-morning' });
+const niloOnce = playUntil(catalog, start, { story: 'nilo', chapter: 'nilo-1' });
+
+describe('starting a chapter', () => {
+  it('sets the step, the followed story and the time', () => {
+    const { state, events } = advanceStory({ ...start, time: 'night' }, catalog, { type: 'start', story: 'nilo' });
+
+    expect(state.stories.nilo).toEqual({ done: [], step: 'talk-to-nilo', hint: 1, choices: {} });
+    expect(state.followed).toBe('nilo');
+    expect(state.time).toBe('day');
+    expect(events).toEqual([{ type: 'chapterStarted', story: 'nilo', id: 'nilo-1' }]);
+  });
+
+  it('does nothing for a chapter that waits, is in progress or does not exist', () => {
+    expectNothing(start, catalog, { type: 'start', story: 'ines' });
+    expectNothing(atOrder, catalog, { type: 'start', story: 'nilo' });
+    expectNothing(start, catalog, { type: 'start', story: 'nobody' });
+  });
+});
+
+describe('the step in progress', () => {
+  it('is null until the chapter starts, while the help already leads to the first step', () => {
+    expect(currentStep(start, catalog, 'nilo')).toBeNull();
+    expect(requiredTime(start, catalog, 'nilo')).toBe('day');
+    expect(helpTarget(start, catalog, 'nilo')).toEqual({ time: 'day', spot: guide });
+    expect(helpTarget(start, catalog, 'ines')).toBeNull();
+    expect(requiredTime(start, catalog, 'ines')).toBeNull();
+  });
+
+  it('survives a save', () => {
+    expect(currentStep(midChapter, tinyCatalog(), 'nilo')?.id).toBe('search');
+    expect(currentStep(readState(JSON.parse(JSON.stringify(midChapter)))!, tinyCatalog(), 'nilo')).toEqual(
+      currentStep(midChapter, tinyCatalog(), 'nilo'),
+    );
+  });
+
+  it('goes back to the first of the chapter when the saved one is gone', () => {
+    const stale = { ...midChapter, stories: { nilo: { ...midChapter.stories.nilo, step: 'removed' } } };
+
+    expect(currentStep(stale, tinyCatalog(), 'nilo')?.id).toBe('ask');
+    expect(play(stale, tinyCatalog(), { type: 'talk', resident: 'nilo' }).stories.nilo.step).toBe('search');
+  });
+});
+
+describe('the time of a step', () => {
+  const timeWith = (step: Step, chapterTime?: 'day' | 'night') => {
+    const sheets = withNiloSteps(step);
+    sheets.stories.nilo.chapters[0].time = chapterTime;
+    return requiredTime(start, sheets, 'nilo');
+  };
+
+  it('comes from the step, then from the chapter, then from the resident', () => {
+    expect(timeWith({ ...talkToTeo, time: 'day' }, 'night')).toBe('day');
+    expect(timeWith(talkToNilo, 'night')).toBe('night');
+    expect(timeWith(talkToTeo)).toBe('night');
+    expect(timeWith({ ...talkToTeo, resident: 'ines' } as Step)).toBeNull();
+    expect(timeWith(buildStep('look', guide, { kind: 'use', node: 'bench-1', line: 'Fatto.' }))).toBeNull();
+  });
+
+  it('is set when the step begins, and only then', () => {
+    const sheets = withNiloSteps(talkToNilo, talkToTeo, buildStep('look', guide, { kind: 'use', node: 'bench-1', line: 'Fatto.' }));
+    const atTeo = play(start, sheets, { type: 'start', story: 'nilo' }, { type: 'talk', resident: 'nilo' });
+    expect(atTeo.time).toBe('night');
+    expectNothing({ ...atTeo, time: 'day' }, sheets, { type: 'talk', resident: 'teo' });
+
+    const atBench = play(atTeo, sheets, { type: 'talk', resident: 'teo' });
+    expect(atBench.time).toBe('night');
+    expect(currentStep(atBench, sheets, 'nilo')?.id).toBe('look');
+  });
+});
+
+describe('playing a step', () => {
+  it('moves on only with the action that the step asks for', () => {
+    const inProgress = play(start, tinyCatalog(), { type: 'start', story: 'nilo' });
+    const others: StoryAction[] = [
+      { type: 'talk', resident: 'teo' },
+      { type: 'give', resident: 'nilo' },
+      { type: 'take', object: 'lost-flower' },
+      { type: 'use', node: 'bench-1' },
+      { type: 'choose', option: 'saturday' },
+      { type: 'order', pieces: [] },
+    ];
+    for (const action of others) expectNothing(inProgress, tinyCatalog(), action);
+    expectNothing(start, tinyCatalog(), { type: 'talk', resident: 'nilo' });
+
+    const { state, events } = advanceStory(inProgress, tinyCatalog(), { type: 'talk', resident: 'nilo' });
+    expect(currentStep(state, tinyCatalog(), 'nilo')?.id).toBe('search');
+    expect(events).toEqual([{ type: 'stepDone', story: 'nilo', id: 'ask' }]);
+  });
+
+  it('needs the resident only to talk, give and choose', () => {
+    const steps = {
+      talk: talkToNilo,
+      give: buildStep('give', guide, { kind: 'deliver', object: 'jar', resident: 'nilo', lines: ['Grazie.'] }),
+      choose: threeStoriesCatalog().stories.nilo.chapters[2].steps[0],
+      take: buildStep('take', guide, { kind: 'find', object: 'jar', shape: 'flower', at: guide, line: 'Eccolo.' }),
+      use: buildStep('use', guide, { kind: 'use', node: 'bench-1', line: 'Fatto.' }),
+      order: buildStep('order', guide, { kind: 'order', prompt: 'In ordine!', pieces: [{ id: 'milk', text: 'Latte' }] }),
+    };
+    const canPlayAtNight = (step: Step, action: StoryAction) => {
+      const sheets = withNiloSteps(step);
+      const atNight: GameState = { ...play(start, sheets, { type: 'start', story: 'nilo' }), time: 'night' };
+      return advanceStory(atNight, sheets, action).events.some(({ type }) => type === 'chapterDone');
+    };
+
+    expect(canPlayAtNight(steps.talk, { type: 'talk', resident: 'nilo' })).toBe(false);
+    expect(canPlayAtNight(steps.give, { type: 'give', resident: 'nilo' })).toBe(false);
+    expect(canPlayAtNight(steps.choose, { type: 'choose', option: 'sunday' })).toBe(false);
+    expect(canPlayAtNight(steps.take, { type: 'take', object: 'jar' })).toBe(true);
+    expect(canPlayAtNight(steps.use, { type: 'use', node: 'bench-1' })).toBe(true);
+    expect(canPlayAtNight(steps.order, { type: 'order', pieces: ['milk'] })).toBe(true);
+    expect(canPlayAtNight({ ...steps.talk, cast: [{ resident: 'nilo', at: guide }] }, { type: 'talk', resident: 'nilo' })).toBe(true);
+  });
+
+  it('gives an action to the followed story when more than one needs it, and follows the story that moves on', () => {
+    const sheets = threeStoriesCatalog();
+    sheets.stories.ines.chapters[0].condition = {};
+    sheets.stories.ines.chapters[0].steps = [talkToNilo, talkToTeo];
+    const both = play(start, sheets, { type: 'start', story: 'ines' }, { type: 'start', story: 'nilo' });
+    expect(both.followed).toBe('nilo');
+
+    const talk: StoryAction = { type: 'talk', resident: 'nilo' };
+    const afterNilo = play(both, sheets, talk);
+    expect(afterNilo.stories.nilo.done).toEqual(['nilo-1']);
+    expect(afterNilo.stories.ines.step).toBe('ask');
+
+    const afterInes = play(afterNilo, sheets, talk);
+    expect(afterInes.stories.ines.step).toBe('ask-teo');
+    expect(afterInes.followed).toBe('ines');
+    expect(play(both, sheets, { type: 'follow', story: 'ines' }, talk).stories.ines.step).toBe('ask-teo');
+  });
+});
+
+describe('an order step', () => {
+  it('answers a wrong order without changing anything, and takes the right one after it', () => {
+    for (const pieces of [['cartoon', 'milk', 'park'], ['milk', 'cartoon'], ['milk', 'cartoon', 'park', 'park'], []]) {
+      const wrong = advanceStory(atOrder, catalog, { type: 'order', pieces });
+      expect(wrong.state).toBe(atOrder);
+      expect(wrong.events).toEqual([{ type: 'wrongOrder', story: 'nilo' }]);
+    }
+    expectNothing(atOrder, catalog, { type: 'order', pieces: ['lens', 'glass'] });
+
+    const right = advanceStory(atOrder, catalog, { type: 'order', pieces: ['milk', 'cartoon', 'park'] });
+    expect(right.state.stories.nilo.done).toEqual(['nilo-1', 'nilo-2']);
+  });
+});
+
+describe('a choice', () => {
+  const atChoice = playUntil(catalog, start, { story: 'nilo', chapter: 'nilo-3', step: 'pick-name' });
+
+  it('goes on with every answer and remembers it', () => {
+    for (const option of ['saturday', 'sunday']) {
+      const { done, choices } = play(atChoice, catalog, { type: 'choose', option }).stories.nilo;
+      expect(done).toContain('nilo-3');
+      expect(choices).toEqual({ 'pick-name': option });
+    }
+    expectNothing(atChoice, catalog, { type: 'choose', option: 'monday' });
+  });
+});
+
+describe('the end of a chapter', () => {
+  const talk: StoryAction = { type: 'talk', resident: 'nilo' };
+  const begun = play(start, catalog, { type: 'start', story: 'nilo' }, { type: 'moreHelp', story: 'nilo' });
+
+  it('records the chapter and the reward, and clears step and hint', () => {
+    const { state, events } = advanceStory(begun, catalog, talk);
+
+    expect(state.stories.nilo).toEqual({ done: ['nilo-1'], step: null, hint: 1, choices: {} });
+    expect(state.items).toEqual(['ice-cream-lamp']);
+    expect(events).toEqual([
+      { type: 'stepDone', story: 'nilo', id: 'talk-to-nilo' },
+      { type: 'chapterDone', story: 'nilo', id: 'nilo-1' },
+      { type: 'reward', item: 'ice-cream-lamp' },
+    ]);
+  });
+
+  it('gives a reward only once', () => {
+    const replay = advanceStory({ ...begun, items: ['ice-cream-lamp'] }, catalog, talk);
+    const itemsAfterReplay = replay.state.items;
+
+    expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLength(1);
+    expect(replay.events.map(({ type }) => type)).toEqual(['stepDone', 'chapterDone']);
+  });
+
+  it('tells when the story is over and a roll is ready', () => {
+    const atLastStep = playUntil(catalog, start, { story: 'nilo', chapter: 'nilo-3', step: 'pick-name' });
+
+    expect(advanceStory(atLastStep, catalog, { type: 'choose', option: 'sunday' }).events).toEqual([
+      { type: 'stepDone', story: 'nilo', id: 'pick-name' },
+      { type: 'chapterDone', story: 'nilo', id: 'nilo-3' },
+      { type: 'storyDone', story: 'nilo', id: 'nilo' },
+      { type: 'rollReady', piece: 'wood' },
+    ]);
+  });
+});
+
+describe('help', () => {
+  it('gives the second hint once, and the first again at the next step', () => {
+    const tiny = tinyCatalog();
+    const helped = play(start, tiny, { type: 'start', story: 'nilo' }, { type: 'moreHelp', story: 'nilo' });
+    expect(helped.stories.nilo.hint).toBe(2);
+    expectNothing(helped, tiny, { type: 'moreHelp', story: 'nilo' });
+    expectNothing(start, tiny, { type: 'moreHelp', story: 'nilo' });
+    expect(play(helped, tiny, { type: 'talk', resident: 'nilo' }).stories.nilo.hint).toBe(1);
+  });
+
+  it('follows only a story that can be played, without touching the time', () => {
+    const following = play({ ...niloOnce, time: 'night' }, catalog, { type: 'follow', story: 'ines' });
+    expect(following.followed).toBe('ines');
+    expect(following.time).toBe('night');
+    expectNothing(following, catalog, { type: 'follow', story: 'ines' });
+    expectNothing(following, catalog, { type: 'follow', story: 'teo' });
+  });
+});
+
+describe('activeChanges', () => {
+  it('lists the finished chapters and the answers given, in the order of the story', () => {
+    expect(activeChanges(start, catalog)).toEqual([]);
+    expect(activeChanges(niloOnce, catalog)).toEqual([{ node: 'bench-1', variant: 'hidden' }]);
+
+    const niloDone = playUntil(catalog, start, { story: 'nilo', chapter: 'nilo-3' });
+    expect(activeChanges(niloDone, catalog)).toEqual([
+      { node: 'bench-1', variant: 'hidden' },
+      { node: 'bench-1', variant: 'saturday' },
+    ]);
+  });
+
+  it('shows an answer at once, before the chapter ends', () => {
+    const sheets = threeStoriesCatalog();
+    sheets.stories.nilo.chapters[2].steps.push(talkToNilo);
+    const answered = playUntil(sheets, start, { story: 'nilo', chapter: 'nilo-3', step: 'ask' });
+
+    expect(answered.stories.nilo.done).not.toContain('nilo-3');
+    expect(activeChanges(answered, sheets)).toContainEqual({ node: 'bench-1', variant: 'saturday' });
+  });
+});

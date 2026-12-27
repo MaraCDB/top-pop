@@ -1,5 +1,6 @@
 import type { Catalog } from '../core/sheets';
 import type { GameState } from '../core/state';
+import { advanceStory, type GameEvent, type StoryAction } from '../core/story';
 import { loadGame, saveGame, type SaveStatus } from '../save/storage';
 
 const POSITION_SAVE_DELAY = 5000;
@@ -11,8 +12,10 @@ export interface Game {
   readonly isCalm: boolean;
   now(): Date;
   change(update: (state: GameState) => GameState): void;
+  story(action: StoryAction): void;
   continueHere(): void;
   subscribe(listener: () => void): () => void;
+  onEvent(listener: (event: GameEvent) => void): () => void;
 }
 
 function isOnlyMoved(before: GameState, after: GameState): boolean {
@@ -24,6 +27,7 @@ function isOnlyMoved(before: GameState, after: GameState): boolean {
  * `isCalm` is the choice of the player or, until there is one, `asksForLessMotion`, which comes from the device.
  * A change of position alone is written within 5 seconds, or as soon as the page is hidden.
  * `continueHere` takes the progress on the device after another tab has saved it.
+ * `story` applies an action of the player to the stories; the listeners of `onEvent` hear its events after the save.
  * It listens to the page for as long as the page lives: create it once.
  */
 export function createGame(catalog: Catalog, storage: Storage | null, now: () => Date, asksForLessMotion = false): Game {
@@ -33,6 +37,7 @@ export function createGame(catalog: Catalog, storage: Storage | null, now: () =>
   let hasUnsavedChanges = false;
   let positionTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
+  const eventListeners = new Set<(event: GameEvent) => void>();
 
   function notify(): void {
     listeners.forEach((listener) => listener());
@@ -57,6 +62,17 @@ export function createGame(catalog: Catalog, storage: Storage | null, now: () =>
     if (saveStatus !== statusBefore) notify();
   }
 
+  function change(update: (state: GameState) => GameState): void {
+    const updated = update(state);
+    if (updated === state) return;
+    const before = state;
+    state = { ...updated, revision: before.revision };
+    hasUnsavedChanges = true;
+    if (isOnlyMoved(before, state)) positionTimer ??= setTimeout(saveInBackground, POSITION_SAVE_DELAY);
+    else save();
+    notify();
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && hasUnsavedChanges) saveInBackground();
   });
@@ -73,15 +89,11 @@ export function createGame(catalog: Catalog, storage: Storage | null, now: () =>
       return state.settings.calm ?? asksForLessMotion;
     },
     now,
-    change(update) {
-      const updated = update(state);
-      if (updated === state) return;
-      const before = state;
-      state = { ...updated, revision: before.revision };
-      hasUnsavedChanges = true;
-      if (isOnlyMoved(before, state)) positionTimer ??= setTimeout(saveInBackground, POSITION_SAVE_DELAY);
-      else save();
-      notify();
+    change,
+    story(action) {
+      const { state: advanced, events } = advanceStory(state, catalog, action);
+      change(() => advanced);
+      events.forEach((event) => eventListeners.forEach((listener) => listener(event)));
     },
     continueHere() {
       const onDevice = loadGame(storage);
@@ -97,6 +109,12 @@ export function createGame(catalog: Catalog, storage: Storage | null, now: () =>
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
+      };
+    },
+    onEvent(listener) {
+      eventListeners.add(listener);
+      return () => {
+        eventListeners.delete(listener);
       };
     },
   };

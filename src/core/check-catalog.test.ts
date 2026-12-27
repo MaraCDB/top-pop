@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
 import { checkCatalog } from './check-catalog';
@@ -401,6 +402,30 @@ describe('checkCatalog', () => {
 
     expect(checkCatalog(withWood(20))).toEqual([]);
     expect(checkCatalog(withWood(60))).toHaveLength(2);
+  });
+
+  it('checks the residents and the spots in the cast of a step', () => {
+    const errorsWithCast = (resident: string, area: string, x: number) =>
+      checkCatalog(changed((catalog) => void (talkStep(catalog).cast = [{ resident, at: { area, x, z: 3 } }])));
+
+    expect(errorsWithCast('nilo', 'town', 5)).toEqual([]);
+    expect(errorsWithCast('nobody', 'moon', 5)).toEqual([
+      'stories/nilo.json, campo chapters.0.steps.0.cast.0.resident: l\'abitante "nobody" non esiste',
+      'stories/nilo.json, campo chapters.0.steps.0.cast.0.at.area: l\'area "moon" non esiste',
+    ]);
+    expect(errorsWithCast('nilo', 'town', 40)).toEqual(['stories/nilo.json, campo chapters.0.steps.0.cast.0.at: abitante irraggiungibile']);
+  });
+
+  it('names the story and the step where an order stops', () => {
+    const catalog = threeStoriesCatalog();
+    expect(checkCatalog(catalog)).toEqual([]);
+
+    catalog.stories.teo.chapters[2].time = 'day';
+    expect(checkCatalog(catalog)).toEqual([
+      expect.stringMatching(/^stories\/teo\.json, campo chapters\.2\.steps\.0: la storia "teo" si blocca al passo "thank-teo"/),
+      expect.stringMatching(/^stories\/finale\.json, campo chapters\.0\.condition: la storia "finale" si blocca prima del passo "watch"/),
+      expect.stringMatching(/^stories\/ines\.json, campo chapters\.2\.condition: la storia "ines" si blocca prima del passo "talk-to-ines"/),
+    ]);
   });
 
   it('skips the walks when home is missing', () => {

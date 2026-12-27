@@ -1,6 +1,7 @@
 import { toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, SPEEDS } from './movement';
 import { SHAPE_NAMES, SLOT_NAMES } from './names';
+import { findBlockedSteps } from './playthrough';
 import type { Catalog, Condition, Line, LookLayer, SceneNode, SheetFolder, Spot, Step, StorySheet } from './sheets';
 import { buildStreetGraph, findDetachedStreets, findRoute } from './streets';
 import { simulateTrip } from './trips';
@@ -127,6 +128,10 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     if (step.hints?.length === 2) checkTextList(file, `${field}.hints`, step.hints);
     else report(file, `${field}.hints`, 'ogni passo vuole due hint');
     checkSpot(file, `${field}.guide`, step.guide);
+    step.cast?.forEach(({ resident, at }, index) => {
+      checkSheetReference(file, `${field}.cast.${index}.resident`, "l'abitante", 'residents', resident);
+      checkSpot(file, `${field}.cast.${index}.at`, at);
+    });
     switch (step.kind) {
       case 'talk':
       case 'deliver':
@@ -328,8 +333,25 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
         const field = `chapters.${chapterIndex}.steps.${index}`;
         checkReach(file, `${field}.guide`, 'guida', step.guide);
         if (step.kind === 'find') checkReach(file, `${field}.at`, 'oggetto', step.at);
+        step.cast?.forEach(({ at }, castIndex) => checkReach(file, `${field}.cast.${castIndex}.at`, 'abitante', at));
       }),
     );
+  }
+
+  if (errors.length === 0) {
+    for (const { story, chapter, step, isStarted } of findBlockedSteps(catalog)) {
+      const { chapters } = catalog.stories[story];
+      const chapterIndex = chapters.findIndex(({ id }) => id === chapter);
+      const field = `chapters.${chapterIndex}`;
+      const file = `stories/${story}.json`;
+      if (isStarted) {
+        const stepIndex = chapters[chapterIndex].steps.findIndex(({ id }) => id === step);
+        const reason = "il luogo è ancora chiuso o l'abitante non c'è a quell'ora";
+        report(file, `${field}.steps.${stepIndex}`, `la storia "${story}" si blocca al passo "${step}": ${reason}`);
+      } else {
+        report(file, `${field}.condition`, `la storia "${story}" si blocca prima del passo "${step}": la condizione non si avvera mai`);
+      }
+    }
   }
 
   for (const releasedId of releasedIds) {

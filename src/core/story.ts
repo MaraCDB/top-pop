@@ -1,0 +1,207 @@
+import { availableChapter, nextChapter, progressOf, rollStatus } from './rules';
+import type { Catalog, Change, Chapter, Spot, Step, Time } from './sheets';
+import type { GameState, StoryProgress } from './state';
+
+export type StoryAction =
+  | { type: 'start' | 'follow' | 'moreHelp'; story: string }
+  | { type: 'talk' | 'give'; resident: string }
+  | { type: 'take'; object: string }
+  | { type: 'use'; node: string }
+  | { type: 'choose'; option: string }
+  | { type: 'order'; pieces: string[] };
+
+export type GameEvent =
+  | { type: 'chapterStarted' | 'stepDone' | 'chapterDone' | 'storyDone'; story: string; id: string }
+  | { type: 'reward'; item: string }
+  | { type: 'wrongOrder'; story: string }
+  | { type: 'rollReady'; piece: string };
+
+type StepAction = Exclude<StoryAction, { story: string }>;
+
+interface StoryResult {
+  state: GameState;
+  events: GameEvent[];
+}
+
+interface Scene {
+  story: string;
+  chapter: Chapter;
+  step: Step;
+  isStarted: boolean;
+}
+
+function sceneOf(state: GameState, catalog: Catalog, story: string): Scene | null {
+  const chapter = availableChapter(state, catalog, story);
+  if (!chapter || chapter.steps.length === 0) return null;
+  const { step: savedStep } = progressOf(state, story);
+  const step = chapter.steps.find(({ id }) => id === savedStep) ?? chapter.steps[0];
+  return { story, chapter, step, isStarted: savedStep !== null };
+}
+
+/**
+ * Returns the only time of day when a resident is around, or null when they always are.
+ */
+export function residentTime(catalog: Catalog, resident: string): Time | null {
+  const presence = catalog.residents[resident]?.presence ?? 'always';
+  return presence === 'always' ? null : presence;
+}
+
+function sceneTime(catalog: Catalog, { chapter, step }: Pick<Scene, 'chapter' | 'step'>): Time | null {
+  return step.time ?? chapter.time ?? ('resident' in step ? residentTime(catalog, step.resident) : null);
+}
+
+/**
+ * Returns the step in progress, or null when no chapter of the story is in progress. When the saved step is no longer in the sheet the chapter starts again from its first step.
+ */
+export function currentStep(state: GameState, catalog: Catalog, story: string): Step | null {
+  const scene = sceneOf(state, catalog, story);
+  return scene?.isStarted ? scene.step : null;
+}
+
+/**
+ * Returns the time of day that the story needs now, or null when any will do: the one of the step, then of the chapter, then the one when the resident of the step is around.
+ * Before an available chapter starts it looks at its first step.
+ */
+export function requiredTime(state: GameState, catalog: Catalog, story: string): Time | null {
+  const scene = sceneOf(state, catalog, story);
+  return scene && sceneTime(catalog, scene);
+}
+
+/**
+ * Returns where "take me there" leads and the time of day it needs, or null when the story has nothing to play now. Before an available chapter starts it leads to its first step.
+ */
+export function helpTarget(state: GameState, catalog: Catalog, story: string): { time: Time | null; spot: Spot } | null {
+  const scene = sceneOf(state, catalog, story);
+  return scene && { time: sceneTime(catalog, scene), spot: scene.step.guide };
+}
+
+function isPresent(state: GameState, catalog: Catalog, { chapter, step }: Scene, resident: string): boolean {
+  const time = residentTime(catalog, resident);
+  const isInCast = chapter.cast?.includes(resident) || step.cast?.some((member) => member.resident === resident);
+  return isInCast || time === null || time === state.time;
+}
+
+function isServedBy(state: GameState, catalog: Catalog, scene: Scene, action: StepAction): boolean {
+  const { step } = scene;
+  switch (step.kind) {
+    case 'talk':
+      return action.type === 'talk' && action.resident === step.resident && isPresent(state, catalog, scene, step.resident);
+    case 'deliver':
+      return action.type === 'give' && action.resident === step.resident && isPresent(state, catalog, scene, step.resident);
+    case 'find':
+      return action.type === 'take' && action.object === step.object;
+    case 'use':
+      return action.type === 'use' && action.node === step.node;
+    case 'choose':
+      return action.type === 'choose' && step.options.some(({ id }) => id === action.option) && isPresent(state, catalog, scene, step.resident);
+    case 'order':
+      return action.type === 'order' && action.pieces.every((piece) => step.pieces.some(({ id }) => id === piece));
+  }
+}
+
+function isWrongOrder(step: Step, action: StepAction): boolean {
+  return (
+    step.kind === 'order' &&
+    action.type === 'order' &&
+    (action.pieces.length !== step.pieces.length || step.pieces.some(({ id }, index) => id !== action.pieces[index]))
+  );
+}
+
+function withProgress(state: GameState, story: string, change: Partial<StoryProgress>): GameState {
+  return { ...state, followed: story, stories: { ...state.stories, [story]: { ...progressOf(state, story), hint: 1, ...change } } };
+}
+
+function enterStep(state: GameState, catalog: Catalog, { story, chapter }: Scene, step: Step): GameState {
+  return { ...withProgress(state, story, { step: step.id }), time: sceneTime(catalog, { chapter, step }) ?? state.time };
+}
+
+function finishChapter(state: GameState, catalog: Catalog, { story, chapter }: Scene): StoryResult {
+  const rewards = chapter.rewards.filter((item) => !state.items.includes(item));
+  const { done } = progressOf(state, story);
+  const finished = { ...withProgress(state, story, { step: null, done: [...done, chapter.id] }), items: [...state.items, ...rewards] };
+  const isStoryOver = nextChapter(finished, catalog, story) === undefined;
+  const readyPieces = Object.keys(catalog.pieces).filter(
+    (piece) => rollStatus(finished, catalog, piece) === 'ready' && rollStatus(state, catalog, piece) === 'locked',
+  );
+  return {
+    state: finished,
+    events: [
+      { type: 'chapterDone', story, id: chapter.id },
+      ...rewards.map((item): GameEvent => ({ type: 'reward', item })),
+      ...(isStoryOver ? [{ type: 'storyDone', story, id: story } as const] : []),
+      ...readyPieces.map((piece): GameEvent => ({ type: 'rollReady', piece })),
+    ],
+  };
+}
+
+function finishStep(state: GameState, catalog: Catalog, scene: Scene, action: StepAction): StoryResult {
+  const { story, chapter, step } = scene;
+  const stepDone: GameEvent = { type: 'stepDone', story, id: step.id };
+  const answered =
+    action.type === 'choose'
+      ? withProgress(state, story, { choices: { ...progressOf(state, story).choices, [step.id]: action.option } })
+      : state;
+  const followingStep = chapter.steps[chapter.steps.indexOf(step) + 1];
+  if (followingStep) return { state: enterStep(answered, catalog, scene, followingStep), events: [stepDone] };
+  const finished = finishChapter(answered, catalog, scene);
+  return { state: finished.state, events: [stepDone, ...finished.events] };
+}
+
+function playStepAction(state: GameState, catalog: Catalog, action: StepAction): StoryResult {
+  const followedFirst = state.followed === null ? Object.keys(catalog.stories) : [state.followed, ...Object.keys(catalog.stories)];
+  for (const story of followedFirst) {
+    const scene = sceneOf(state, catalog, story);
+    if (scene?.isStarted && isServedBy(state, catalog, scene, action)) {
+      return isWrongOrder(scene.step, action)
+        ? { state, events: [{ type: 'wrongOrder', story }] }
+        : finishStep(state, catalog, scene, action);
+    }
+  }
+  return { state, events: [] };
+}
+
+/**
+ * Applies what the player does to the stories and returns the new state with the events to show, in the order in which they happen.
+ * An action that no open story needs returns the same state and no events; when several stories need it, the followed one takes it. The story that moves on becomes the followed one.
+ * Entering a step sets the time of day it needs. Talking, giving and choosing need the resident to be around; taking, using and ordering work at any time.
+ * In an `order` step the order of `pieces` in the sheet is the solution: the interface must show them mixed. A wrong order returns the same state and `wrongOrder`, and the player tries again.
+ */
+export function advanceStory(state: GameState, catalog: Catalog, action: StoryAction): StoryResult {
+  const unchanged: StoryResult = { state, events: [] };
+  switch (action.type) {
+    case 'start': {
+      const scene = sceneOf(state, catalog, action.story);
+      if (!scene || scene.isStarted) return unchanged;
+      return {
+        state: enterStep(state, catalog, scene, scene.step),
+        events: [{ type: 'chapterStarted', story: scene.story, id: scene.chapter.id }],
+      };
+    }
+    case 'follow':
+      if (state.followed === action.story || !availableChapter(state, catalog, action.story)) return unchanged;
+      return { state: { ...state, followed: action.story }, events: [] };
+    case 'moreHelp': {
+      const { story } = action;
+      const progress = progressOf(state, story);
+      if (progress.hint === 2 || !currentStep(state, catalog, story)) return unchanged;
+      return { state: { ...state, stories: { ...state.stories, [story]: { ...progress, hint: 2 } } }, events: [] };
+    }
+    default:
+      return playStepAction(state, catalog, action);
+  }
+}
+
+/**
+ * Returns the permanent changes in force: the ones of the answers given, from the moment of the choice, and the ones of the finished chapters. When two touch the same node the last one wins.
+ */
+export function activeChanges(state: GameState, catalog: Catalog): Change[] {
+  return Object.values(catalog.stories).flatMap(({ id, chapters }) => {
+    const { done, choices } = progressOf(state, id);
+    return chapters.flatMap((chapter) => {
+      const chosen = chapter.steps.flatMap((step) =>
+        step.kind === 'choose' ? (step.options.find((option) => option.id === choices[step.id])?.change ?? []) : [],
+      );
+      return done.includes(chapter.id) ? [...chosen, ...chapter.changes] : chosen;
+    });
+  });
+}

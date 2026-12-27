@@ -84,6 +84,41 @@ describe('createGame', () => {
     expect(storage.writes).toEqual([]);
   });
 
+  it('plays the stories, saves them and tells their events after the save', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    const savedSteps: (string | null)[] = [];
+    const listener = vi.fn(() => void savedSteps.push(loadGame(storage).state.stories.nilo.step));
+    const unsubscribe = game.onEvent(listener);
+
+    game.story({ type: 'start', story: 'nilo' });
+    game.story({ type: 'talk', resident: 'nilo' });
+
+    expect(listener.mock.calls).toEqual([
+      [{ type: 'chapterStarted', story: 'nilo', id: 'nilo-1' }],
+      [{ type: 'stepDone', story: 'nilo', id: 'ask' }],
+    ]);
+    expect(savedSteps).toEqual(['ask', 'search']);
+
+    unsubscribe();
+    game.story({ type: 'take', object: 'lost-flower' });
+    expect(game.state.stories.nilo.done).toEqual(['nilo-1']);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('writes nothing for an action that no story needs', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    const listener = vi.fn();
+    game.subscribe(listener);
+    game.onEvent(listener);
+
+    game.story({ type: 'use', node: 'bench-1' });
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(storage.writes).toEqual([]);
+  });
+
   it('keeps its own revision when an update replaces the whole state', () => {
     const storage = new FakeStorage();
     const game = startGame(storage);
