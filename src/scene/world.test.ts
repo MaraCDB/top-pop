@@ -1,0 +1,299 @@
+import { Mesh, Texture, Vector3, type PerspectiveCamera, type Scene } from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadCatalog } from '../app/catalog';
+import { createGame, type Game } from '../app/game';
+import { distanceBetween } from '../core/geometry';
+import type { Spot } from '../core/sheets';
+import { FakeStorage } from '../test/fake-storage';
+import { startingQuality } from './quality';
+import { createSignTexture } from './sign-texture';
+import { createStage, type Stage } from './stage';
+import { createWorld, type World, type WorldEvent } from './world';
+
+vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
+vi.mock('./stage', async (importOriginal) => ({ ...(await importOriginal<typeof import('./stage')>()), createStage: vi.fn() }));
+
+const HOME: Spot = { area: 'town', x: -22, z: 0.6 };
+const FRAME = 16;
+const catalog = loadCatalog();
+const { school } = catalog.places;
+const schoolDoor: Spot = { area: 'town', ...school.door };
+
+describe('createWorld', () => {
+  let canvas: HTMLCanvasElement;
+  let game: Game;
+  let events: WorldEvent[];
+  let worlds: World[];
+  let camera: PerspectiveCamera;
+  let scene: Scene;
+  let framesPassed: number;
+  const progress: [number, number][] = [];
+  const stage = {
+    prepare: vi.fn(async () => {}),
+    draw: vi.fn((drawnScene, drawnCamera) => {
+      scene = drawnScene;
+      camera = drawnCamera as PerspectiveCamera;
+    }),
+    refreshShadows: vi.fn(),
+    resize: vi.fn(),
+    cost: { calls: 12, triangles: 3400 },
+    dispose: vi.fn(),
+  } satisfies Stage;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(createStage).mockReturnValue(stage);
+    vi.mocked(createSignTexture).mockImplementation(async () => new Texture() as Awaited<ReturnType<typeof createSignTexture>>);
+    framesPassed = 0;
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+      framesPassed++;
+      return setTimeout(() => run(performance.now()));
+    });
+    canvas = document.createElement('canvas');
+    Object.defineProperties(canvas, { clientWidth: { value: 1440 }, clientHeight: { value: 900 } });
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1440, 900));
+    game = createGame(catalog, new FakeStorage(), () => new Date(2026, 5, 1));
+    events = [];
+    worlds = [];
+    progress.length = 0;
+  });
+
+  afterEach(() => {
+    worlds.forEach((world) => world.dispose());
+    vi.unstubAllGlobals();
+  });
+
+  async function open({ movesOnRoadTap = true } = {}): Promise<World> {
+    const world = await createWorld(canvas, game, startingQuality(2), (done, total) => progress.push([done, total]), movesOnRoadTap);
+    worlds.push(world);
+    world.on((event) => events.push(event));
+    world.frame(FRAME);
+    return world;
+  }
+
+  function play(world: World, seconds: number, milliseconds = FRAME) {
+    for (let time = 0; time < seconds * 1000; time += milliseconds) world.frame(milliseconds);
+  }
+
+  function tap({ left, top }: { left: number; top: number }) {
+    for (const type of ['pointerdown', 'pointerup']) {
+      canvas.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: left, clientY: top }), { pointerId: 1 }));
+    }
+  }
+
+  const reachedTotal = () => progress.filter(([done, total]) => done === total);
+  const settle = () => vi.waitFor(() => expect(worlds[0].status.isReady).toBe(true), { timeout: 5000 });
+
+  it('lets a frame pass between the pieces and reaches the total once, after the first complete drawing', async () => {
+    let progressBeforeDrawing: [number, number] | undefined;
+    stage.prepare.mockImplementationOnce(async () => {
+      progressBeforeDrawing = progress.at(-1);
+    });
+
+    await open();
+
+    expect(framesPassed).toBeGreaterThanOrEqual(6);
+    expect(progress[0][0]).toBe(0);
+    expect(progressBeforeDrawing![0]).toBeLessThan(progressBeforeDrawing![1]);
+    expect(reachedTotal()).toHaveLength(1);
+    expect(progress.at(-1)).toEqual(reachedTotal()[0]);
+  });
+
+  it('fails when the device has no WebGL, and frees the canvas when the build breaks', async () => {
+    vi.mocked(createStage).mockImplementationOnce(() => {
+      throw new Error('no WebGL');
+    });
+    await expect(open()).rejects.toThrow('no WebGL');
+
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+    stage.prepare.mockRejectedValueOnce(new Error('broken'));
+    await expect(open()).rejects.toThrow('broken');
+    expect(stage.dispose).toHaveBeenCalledOnce();
+    expect(reachedTotal()).toHaveLength(0);
+    report.mockRestore();
+  });
+
+  it('goes to a door, saves the position on the way and announces the arrival once', async () => {
+    const world = await open();
+    world.goTo(schoolDoor);
+    play(world, 1);
+    const halfway = game.state.where;
+    play(world, 8);
+
+    expect(halfway).not.toEqual(HOME);
+    expect(distanceBetween(game.state.where, schoolDoor)).toBeLessThan(0.5);
+    expect(world.status.where).toBe(game.state.where);
+    expect(events).toEqual([{ type: 'arrived', target: { kind: 'place', id: 'school' } }]);
+  });
+
+  it('announces the arrival also when the player is already at the door', async () => {
+    const world = await open();
+    game.change((state) => ({ ...state, where: schoolDoor }));
+    world.goTo(schoolDoor);
+    play(world, 0.1);
+
+    expect(events).toEqual([{ type: 'arrived', target: { kind: 'place', id: 'school' } }]);
+  });
+
+  it('walks slower than it rides', async () => {
+    const world = await open();
+    const distanceIn = (riding: boolean) => {
+      game.change((state) => ({ ...state, riding, where: { ...HOME } }));
+      world.steer({ x: 1, z: 0 });
+      play(world, 0.5);
+      world.steer(null);
+      return distanceBetween(game.state.where, HOME);
+    };
+
+    expect(distanceIn(true) / distanceIn(false)).toBeCloseTo(13 / 7, 1);
+  });
+
+  it('follows the joystick, which cancels the trip, and stops when it is released', async () => {
+    const world = await open();
+    world.goTo(schoolDoor);
+    play(world, 0.2);
+    world.steer({ x: -1, z: 0 });
+    const { x } = game.state.where;
+    play(world, 0.3);
+    const steered = game.state.where;
+    world.steer(null);
+    play(world, 5);
+
+    expect(steered.x).toBeLessThan(x - 2);
+    expect(game.state.where).toBe(steered);
+    expect(events).toEqual([]);
+  });
+
+  it('sends the player to the building that was tapped', async () => {
+    const world = await open();
+    tap(world.project({ area: 'town', x: school.at.x, z: school.at.z }, 1));
+    expect(events).toEqual([{ type: 'tapped', target: { kind: 'place', id: 'school' } }]);
+
+    play(world, 9);
+    expect(events[1]).toEqual({ type: 'arrived', target: { kind: 'place', id: 'school' } });
+  });
+
+  it('moves on a tap on the road only when asked to', async () => {
+    const goal: Spot = { area: 'town', x: -16, z: 0.6 };
+    const mouse = await open();
+    tap(mouse.project(goal, 0));
+    play(mouse, 3);
+    expect(distanceBetween(game.state.where, goal)).toBeLessThan(0.5);
+    mouse.dispose();
+
+    const touch = await open({ movesOnRoadTap: false });
+    const { where } = game.state;
+    tap(touch.project(HOME, 0));
+    play(touch, 1);
+    expect(game.state.where).toBe(where);
+    expect(events).toEqual([]);
+  });
+
+  it('jumps to the position of a game continued from elsewhere, and to a safe spot when that is not walkable', async () => {
+    const world = await open();
+    const place = (where: Spot) => {
+      game.change((state) => ({ ...state, where }));
+      world.frame(FRAME);
+      return world.status.where;
+    };
+    const before = camera.position.x;
+
+    expect(place({ area: 'town', x: 20, z: 0.6 })).toMatchObject({ x: 20 });
+    expect(camera.position.x - before).toBeGreaterThan(30);
+    expect(place({ area: 'town', x: 500, z: 0 })).toEqual(HOME);
+    expect(place({ area: 'moon', x: 20, z: 0.6 })).toEqual(HOME);
+  });
+
+  it('projects a point of the city on the canvas and says when it is out of sight', async () => {
+    const world = await open();
+    const near = world.project(HOME, 1);
+    const above = world.project(HOME, 4);
+
+    expect(near.left).toBeCloseTo(720, 0);
+    expect(near.visible).toBe(true);
+    expect(above.top).toBeLessThan(near.top);
+    expect(world.project({ area: 'town', x: 50, z: 0 }, 1).visible).toBe(false);
+    expect(new Vector3(HOME.x, 1, HOME.z).project(camera).x).toBeCloseTo(0);
+  });
+
+  it('lowers the quality one step at a time when the frames are slow, and frees the ground of the hidden plants', async () => {
+    const world = await open();
+    const steps = [world.status.quality];
+    for (let count = 0; count < 5; count++) {
+      play(world, 3.3, 50);
+      steps.push(world.status.quality);
+    }
+
+    expect(steps.map(({ shadows, pixelRatio, trees, outlines }) => [shadows, pixelRatio, trees, outlines])).toEqual([
+      ['static', 2, 95, 'all'],
+      ['drawn', 2, 95, 'all'],
+      ['drawn', 1, 95, 'all'],
+      ['drawn', 1, 30, 'all'],
+      ['drawn', 1, 30, 'near'],
+      expect.anything(),
+    ]);
+    expect(stage.resize).toHaveBeenLastCalledWith(1440, 900, 1);
+    expect(stage.refreshShadows).toHaveBeenCalled();
+  });
+
+  it('starts again from the loading screen after a lost graphics context, with the player where it was', async () => {
+    const world = await open();
+    world.steer({ x: 1, z: 0 });
+    play(world, 0.5);
+    world.steer(null);
+    const { where } = world.status;
+    progress.length = 0;
+
+    const lost = new Event('webglcontextlost', { cancelable: true });
+    canvas.dispatchEvent(lost);
+    stage.draw.mockClear();
+    world.frame(FRAME);
+
+    expect(lost.defaultPrevented).toBe(true);
+    expect(world.status.isReady).toBe(false);
+    expect(progress).toEqual([[0, 1]]);
+    expect(stage.draw).not.toHaveBeenCalled();
+
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    await settle();
+    world.frame(FRAME);
+
+    expect(reachedTotal()).toHaveLength(1);
+    expect(stage.draw).toHaveBeenCalledOnce();
+    expect(world.status.where).toBe(where);
+  });
+
+  it('opens also when the context is lost while loading, even if the interrupted drawing never ends', async () => {
+    stage.prepare.mockImplementationOnce(() => {
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      setTimeout(() => canvas.dispatchEvent(new Event('webglcontextrestored')));
+      return new Promise(() => {});
+    });
+
+    const world = await open();
+
+    expect(world.status.isReady).toBe(true);
+    expect(reachedTotal()).toHaveLength(1);
+  });
+
+  it('frees everything and stops listening', async () => {
+    const world = await open();
+    const released = vi.fn();
+    scene.traverse((node) => {
+      if (node instanceof Mesh) node.geometry.addEventListener('dispose', released);
+    });
+    world.dispose();
+    worlds.length = 0;
+    const drawn = stage.draw.mock.calls.length;
+
+    tap({ left: 720, top: 450 });
+    world.frame(FRAME);
+    game.change((state) => ({ ...state, where: { ...HOME, x: 20 } }));
+
+    expect(released.mock.calls.length).toBeGreaterThan(30);
+    expect(scene.children).toHaveLength(0);
+    expect(stage.dispose).toHaveBeenCalledOnce();
+    expect(stage.draw).toHaveBeenCalledTimes(drawn);
+    expect(events).toEqual([]);
+  });
+});

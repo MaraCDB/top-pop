@@ -1,0 +1,78 @@
+import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import type { Point } from '../core/sheets';
+
+export type View = 'city';
+
+export interface Framing {
+  eye: Vector3;
+  aim: Vector3;
+}
+
+export interface FollowCamera {
+  camera: PerspectiveCamera;
+  readonly distance: number;
+  setView(view: View): void;
+  resize(aspect: number): void;
+  follow(at: Point, seconds: number, calm: boolean): void;
+  jump(): void;
+}
+
+const FIELD_OF_VIEW = 32;
+const EASE_PER_SECOND = 4;
+const HALF_HEIGHT_TANGENT = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
+
+const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; wide: number }; halfHeight: number; aimOf(at: Point): Vector3 }> = {
+  city: {
+    direction: new Vector3(0, 0.95, 1).normalize(),
+    halfWidth: { narrow: 9, wide: 19 },
+    halfHeight: 11.5,
+    aimOf: ({ x, z }) => new Vector3(x, 1.5, z - 2),
+  },
+};
+
+/**
+ * Returns where the camera stands and looks in a view, so that its half width and half height fit the shape of the screen.
+ */
+export function frameView(view: View, aspect: number, at: Point): Framing {
+  const { direction, halfWidth, halfHeight, aimOf } = FRAMINGS[view];
+  const width = aspect < 1 ? halfWidth.narrow : halfWidth.wide;
+  const distance = Math.max(width / (HALF_HEIGHT_TANGENT * aspect), halfHeight / HALF_HEIGHT_TANGENT);
+  const aim = aimOf(at);
+  return { aim, eye: direction.clone().multiplyScalar(distance).add(aim) };
+}
+
+/**
+ * Creates the camera that follows the player: gently, or without any delay when `calm` is on or after `jump`.
+ */
+export function createFollowCamera(): FollowCamera {
+  const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 2, 900);
+  const aim = new Vector3();
+  let view: View = 'city';
+  let isSettled = false;
+
+  return {
+    camera,
+    get distance() {
+      return camera.position.distanceTo(aim);
+    },
+    setView(next) {
+      view = next;
+    },
+    resize(aspect) {
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+    },
+    follow(at, seconds, calm) {
+      const wanted = frameView(view, camera.aspect, at);
+      const ease = calm || !isSettled ? 1 : 1 - Math.exp(-seconds * EASE_PER_SECOND);
+      isSettled = true;
+      camera.position.lerp(wanted.eye, ease);
+      aim.lerp(wanted.aim, ease);
+      camera.lookAt(aim);
+      camera.updateMatrixWorld();
+    },
+    jump() {
+      isSettled = false;
+    },
+  };
+}

@@ -49,6 +49,10 @@ export const DAY_COLORS: Record<SlotName, string> = {
 export const LIGHT_SLOTS: readonly SlotName[] = ['window', 'lamp', 'sign', 'sign-yellow', 'screen'];
 
 const NO_GLOW = Object.fromEntries(SLOT_NAMES.map((slot) => [slot, 0])) as Record<SlotName, number>;
+/**
+ * The own light of the slots by day: only the screen of the home shines a little.
+ */
+export const DAY_GLOW: Record<SlotName, number> = { ...NO_GLOW, screen: 0.25 };
 const OUTLINE_PER_DISTANCE = 0.0016;
 const MIN_OUTLINE = 0.06;
 const MAX_OUTLINE = 0.16;

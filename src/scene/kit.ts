@@ -100,7 +100,10 @@ function roundedShape(width: number, height: number, radius: number): Shape {
     .absarc(-right, -top, radius, Math.PI, Math.PI * 1.5);
 }
 
-function extrude(shape: Shape, depth: number, bevel = Math.min(0.16, depth * 0.3)): BufferGeometry {
+/**
+ * Gives a thickness to a shape along z, centred on the origin, with rounded edges.
+ */
+export function extrude(shape: Shape, depth: number, bevel = Math.min(0.16, depth * 0.3)): BufferGeometry {
   const innerDepth = depth - bevel * 2;
   return new ExtrudeGeometry(shape, {
     depth: innerDepth,
