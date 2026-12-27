@@ -59,6 +59,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `onProgress` reaches the total only when a complete drawing is on the screen; after a lost graphics context it starts again from 0.
  * When that second building fails, the listeners get `failed` and the world can only be disposed of.
  * `movesOnRoadTap` tells whether a tap on the ground moves the player, as on a PC; a tap on a building always does.
+ * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
  */
 export async function createWorld(
   canvas: HTMLCanvasElement,
@@ -188,8 +189,8 @@ export async function createWorld(
     const ray = rayThrough(follower.camera, point, { width: canvas.clientWidth, height: canvas.clientHeight });
     const tapped = findTarget(ray, actors.city.targets);
     if (tapped) {
-      emit({ type: 'tapped', target: tapped.target });
       goTo(tapped.front);
+      emit({ type: 'tapped', target: tapped.target });
       return;
     }
     const ground = movesOnRoadTap ? findGround(ray) : null;

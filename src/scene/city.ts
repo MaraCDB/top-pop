@@ -2,7 +2,7 @@ import { Box3, Group, Mesh, MeshBasicMaterial, Vector3, type BufferGeometry } fr
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { openPieces } from '../core/movement';
 import type { Catalog, PieceSheet, Point, SceneNode, ShapeName } from '../core/sheets';
-import { frontOf } from '../core/spots';
+import { visitNode, visitPlace, type Visitable } from '../core/spots';
 import { bakeParts } from './bake';
 import type { BuildStep } from './build-steps';
 import { groundWork } from './ground';
@@ -150,7 +150,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     else parent.add(new Mesh(geometry, new MeshBasicMaterial({ map, transparent: true })));
   }
 
-  async function addItem(cell: Cell, piece: PieceSheet, item: Item, front?: Point, kind: 'place' | 'node' = 'node') {
+  async function addItem(cell: Cell, item: Item, visitable: Visitable | null) {
     const { parent } = cell;
     const mover = MOVERS[item.shape];
     const parts = placeParts(buildItem(mover ? { ...item, variant: mover.still } : item), itemMatrix(item));
@@ -158,9 +158,9 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     const order = plantOrder.get(item.id);
     if (order === undefined) cell.scenery.push(bakeParts(parts));
     else cell.plants.push({ ...bakeParts(parts), order });
-    if (front) {
-      const bounds = boundsOf(parts).applyMatrix4(parent.matrixWorld);
-      targets.push({ target: { kind, id: item.id }, bounds, front: { area: piece.id, x: front.x, z: front.z } });
+    if (visitable) {
+      const { kind, id, front } = visitable;
+      targets.push({ target: { kind, id }, bounds: boundsOf(parts).applyMatrix4(parent.matrixWorld), front });
     }
     if (mover) addMover(parent, item, mover);
     for (const part of parts) if (part.sign) await addSign(parent, part);
@@ -196,17 +196,16 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
       },
     );
     buildings.push(
-      ...places.map(({ id, name, shape, variant, at, door }) => {
+      ...places.map((place) => {
+        const { id, name, shape, variant, at } = place;
         const cell = cellAt(piece, at);
-        return () => addItem(cell, piece, { id, shape, variant, label: name, x: at.x, z: at.z }, door, 'place');
+        return () => addItem(cell, { id, shape, variant, label: name, x: at.x, z: at.z }, visitPlace(place));
       }),
     );
     for (const node of piece.nodes) {
-      const { block, lines, variant } = node;
-      const front = block && lines && variant !== 'hidden' ? frontOf({ ...node, block }) : undefined;
       const cell = cellAt(piece, node);
       const group = plantOrder.has(node.id) ? plants : node.shape === 'friend-house' ? buildings : objects;
-      group.push(() => addItem(cell, piece, node, front));
+      group.push(() => addItem(cell, node, visitNode(piece.id, node)));
     }
   }
 

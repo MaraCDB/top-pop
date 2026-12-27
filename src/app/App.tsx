@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { nearestDoor } from '../core/spots';
 import { BackToLab } from '../ui/BackToLab';
 import { ConsoleFrame } from '../ui/ConsoleFrame';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
@@ -8,16 +7,17 @@ import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
 import { LoadingScreen } from '../ui/LoadingScreen';
 import { Notice } from '../ui/Notice';
-import { useTapSettle } from '../ui/use-tap-settle';
+import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
 import { hasTouch, reloadPage } from './device';
 import type { Game } from './game';
 import { startLoop } from './loop';
 import { useFrame } from './use-frame';
 import { useGameValue } from './use-game-value';
+import { useVisits } from './use-visits';
 import { useWorld } from './use-world';
 
-type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing';
+type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'visiting';
 
 export function App({ game }: { game: Game }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -34,7 +34,9 @@ export function App({ game }: { game: Game }) {
   if (!world || progress.done < progress.total) screen = 'loading';
   if (isLoopBroken) screen = 'broken';
   if (failure) screen = failure;
-  const settle = useTapSettle(screen);
+  const { near, opened, settle, openNear, close, stop } = useVisits(game, world, controls, screen);
+  if (opened) screen = 'visiting';
+  const isRunning = screen === 'playing' || screen === 'visiting';
 
   const toggleRiding = settle(() => game.change((state) => ({ ...state, riding: !state.riding })));
   const continueHere = settle(() => {
@@ -48,21 +50,13 @@ export function App({ game }: { game: Game }) {
   useLayoutEffect(() => {
     if (screen === 'stale') return controls.connect({ steer() {}, confirm: continueHere, cancel() {} });
     if (screen === 'broken') return controls.connect({ steer() {}, confirm: reload, cancel() {} });
-    if (screen !== 'playing' || !world) return;
-    const disconnect = controls.connect({
-      steer: world.steer,
-      confirm() {
-        const door = nearestDoor(world.status.where, game.catalog);
-        if (door) world.goTo(door);
-      },
-      cancel: () => world.goTo(world.status.where),
-    });
-    const stopLoop = startLoop(world.frame, () => setIsLoopBroken(true));
-    return () => {
-      stopLoop();
-      disconnect();
-    };
-  }, [controls, game, screen, world]);
+    if (screen === 'visiting') return controls.connect({ steer() {}, confirm: close, cancel: close });
+    if (screen === 'playing' && world) return controls.connect({ steer: world.steer, confirm: openNear, cancel: stop });
+  }, [controls, game, near, screen, world]);
+
+  useLayoutEffect(() => {
+    if (isRunning && world) return startLoop(world.frame, () => setIsLoopBroken(true));
+  }, [isRunning, world]);
 
   return (
     <>
@@ -74,6 +68,7 @@ export function App({ game }: { game: Game }) {
         {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
         {screen !== 'loading' && <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} />}
         {screen === 'playing' && (isTouch || frame === 'phone') && <Joystick label={texts.joystick} onSteer={controls.point} />}
+        {isRunning && <Visits catalog={game.catalog} near={near} opened={opened} onOpen={openNear} onClose={close} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}
         {screen === 'broken' && <Notice text={texts['broken-notice']} action={texts.reload} onAction={reload} />}
         {screen === 'undrawable' && (

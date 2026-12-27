@@ -176,6 +176,19 @@ describe('createWorld', () => {
     expect(events[1]).toEqual({ type: 'arrived', target: { kind: 'place', id: 'school' } });
   });
 
+  it('lets a listener stop the trip of a tap', async () => {
+    const world = await open();
+    const { where } = world.status;
+    world.on(({ type }) => {
+      if (type === 'tapped') world.goTo(world.status.where);
+    });
+    tap(world.project({ area: 'town', x: school.at.x, z: school.at.z }, 1));
+    play(world, 2);
+
+    expect(distanceBetween(world.status.where, where)).toBeLessThan(0.5);
+    expect(events).toEqual([{ type: 'tapped', target: { kind: 'place', id: 'school' } }]);
+  });
+
   it('moves on a tap on the road only when asked to', async () => {
     const goal: Spot = { area: 'town', x: -16, z: 0.6 };
     const mouse = await open();

@@ -4,7 +4,7 @@ import { tinyCatalog } from '../test/tiny-catalog';
 import { isInside, toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from './movement';
 import type { Point, SceneNode } from './sheets';
-import { frontOf } from './spots';
+import { listVisitables } from './spots';
 import { buildStreetGraph, findRoute } from './streets';
 import { simulateTrip, type Trip } from './trips';
 
@@ -27,9 +27,9 @@ const cityDoors = Object.values(catalog.places)
   .filter(({ at }) => at.area === 'town')
   .map(({ door }) => toWorld(catalog.pieces.town.anchor, door));
 
-const friendHouseFronts = catalog.pieces.town.nodes.flatMap(({ shape, x, z, block }) =>
-  shape === 'friend-house' && block ? [toWorld(catalog.pieces.town.anchor, frontOf({ x, z, block }))] : [],
-);
+const nodeFronts = listVisitables(catalog, [])
+  .filter(({ kind }) => kind !== 'place')
+  .map(({ front }) => toWorld(catalog.pieces[front.area].anchor, front));
 
 const furniture = [
   [0.4, 2.2, 2.4],
@@ -86,11 +86,11 @@ describe.each(cases)('trips in $name at $rate frames per second, $mode', ({ door
 
 const cityCases = cases.filter(({ name }) => name === 'the city');
 
-describe.each(cityCases)('trips to the friends, at $rate frames per second, $mode', ({ doors, walk, rate, speed }) => {
-  it('arrive in front of every friend house from every door', () => {
-    const trips = doors.flatMap((from) => friendHouseFronts.map((to) => walk(from, to, speed, 1 / rate)));
+describe.each(cityCases)('trips to the friends and to the rolls, at $rate frames per second, $mode', ({ doors, walk, rate, speed }) => {
+  it('arrive in front of every friend house and roll from every door', () => {
+    const trips = doors.flatMap((from) => nodeFronts.map((to) => walk(from, to, speed, 1 / rate)));
 
-    expect(trips).toHaveLength(56);
+    expect(trips).toHaveLength(72);
     expect(notArrived(trips)).toEqual([]);
   });
 });

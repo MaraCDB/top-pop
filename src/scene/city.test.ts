@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { toWorld } from '../core/geometry';
 import { openPieces } from '../core/movement';
+import { listVisitables } from '../core/spots';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { createCity, listPlants, type City } from './city';
 import { createPalette, outlineMaterial } from './palette';
@@ -56,12 +57,12 @@ describe('createCity', () => {
     expect(max.z - min.z).toBeGreaterThan(50);
   });
 
-  it('offers for a tap every place and every house of a friend, each with its door', async () => {
+  it('offers for a tap every place, every house of a friend and every roll, each with its front', async () => {
     const { targets } = await build();
-    const friendHouses = catalog.pieces.town.nodes.filter(({ shape }) => shape === 'friend-house').map(({ id }) => id);
-
     const ids = targets.map(({ target }) => target.id);
-    expect(ids).toEqual(expect.arrayContaining([...Object.keys(catalog.places), ...friendHouses]));
+    const sortedKeys = (things: { kind: string; id: string }[]) => things.map(({ kind, id }) => `${kind} ${id}`).sort();
+    expect(sortedKeys(targets.map(({ target }) => target))).toEqual(sortedKeys(listVisitables(catalog, [])));
+    expect(ids).toEqual(expect.arrayContaining(['school', 'house-7', 'roll-east', 'roll-west']));
     expect(new Set(ids).size).toBe(ids.length);
     for (const { target, bounds, front } of targets) {
       const door = toWorld(catalog.pieces[front.area].anchor, front);

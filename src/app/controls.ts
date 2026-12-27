@@ -21,6 +21,7 @@ export interface Controls {
   press(key: ControlKey): void;
   release(key: ControlKey): void;
   point(direction: Point | null): void;
+  releaseAll(): void;
   connect(commands: Commands): () => void;
   listenToKeyboard(): () => void;
 }
@@ -32,7 +33,7 @@ const isOnButtonOrLink = ({ target }: Event) => target instanceof Element && tar
 /**
  * Creates the only place that turns the keyboard, the drawn pad and the joystick into commands: arrows and joystick steer, Enter (A) confirms and Escape (B) cancels.
  * The commands go to whoever is connected; what is held down passes on to the next one, and a disconnected one is told to stop.
- * Everything held down is released when the player leaves the page.
+ * Everything held down is released when the player leaves the page, or with `releaseAll`: an arrow still down counts again only after a new press.
  */
 export function createControls(): Controls {
   const held = new Set<Arrow>();
@@ -75,6 +76,7 @@ export function createControls(): Controls {
   return {
     press,
     release,
+    releaseAll,
     point(next) {
       pointed = next;
       steer();

@@ -107,6 +107,20 @@ describe('createControls', () => {
     expect(commands.steer).toHaveBeenLastCalledWith(null);
   });
 
+  it('forgets with releaseAll what is held down, until it is pressed again', () => {
+    keyDown('ArrowRight');
+    controls.point(UP);
+    controls.releaseAll();
+    expect(commands.steer).toHaveBeenLastCalledWith(null);
+
+    commands.steer.mockClear();
+    keyDown('ArrowRight', { repeat: true });
+    fireEvent.keyUp(window, { key: 'ArrowRight' });
+    expect(commands.steer).not.toHaveBeenCalled();
+    keyDown('ArrowRight');
+    expect(commands.steer).toHaveBeenLastCalledWith(RIGHT);
+  });
+
   it('prefers the joystick to the arrows, and goes back to them', () => {
     keyDown('ArrowUp');
     controls.point(RIGHT);
