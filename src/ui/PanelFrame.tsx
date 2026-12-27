@@ -1,0 +1,72 @@
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { Controls } from '../app/controls';
+import type { Point } from '../core/sheets';
+import { PanelButton } from './PanelButton';
+
+export type PanelControls = Pick<Controls, 'connect'>;
+
+interface PanelFrameProps {
+  controls: PanelControls;
+  title: string;
+  closeLabel?: string;
+  onClose: () => void;
+  children: ComponentChildren;
+}
+
+/**
+ * The dialog of every panel of the stories. The focus goes to its first button and stays inside: the arrows and Tab move it, Enter and A press the button that has it, Escape and B close. With `closeLabel` there is also a button to close.
+ */
+export function PanelFrame({ controls, title, closeLabel, onClose, children }: PanelFrameProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const latestClose = useRef(onClose);
+  latestClose.current = onClose;
+
+  function moveFocus(shift: 1 | -1): void {
+    const buttons = [...dialog.current!.querySelectorAll('button')];
+    const index = buttons.findIndex((button) => button === document.activeElement);
+    const next = index < 0 ? 0 : (index + shift + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  }
+
+  function pressFocused(): void {
+    const { activeElement } = document;
+    if (activeElement instanceof HTMLElement && dialog.current!.contains(activeElement)) activeElement.click();
+    else moveFocus(1);
+  }
+
+  function handleTab(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') return;
+    event.preventDefault();
+    moveFocus(event.shiftKey ? -1 : 1);
+  }
+
+  useLayoutEffect(() => {
+    dialog.current!.querySelector('button')?.focus();
+    let isHeld = true;
+    return controls.connect({
+      steer(direction: Point | null) {
+        if (direction && !isHeld) moveFocus(direction.x + direction.z > 0 ? 1 : -1);
+        isHeld = direction !== null;
+      },
+      confirm: pressFocused,
+      cancel: () => latestClose.current(),
+    });
+  }, [controls]);
+
+  return (
+    <div class="visit-cover">
+      <div ref={dialog} class="notice visit-panel story-panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" onKeyDown={handleTab}>
+        <h2 id="panel-title">{title}</h2>
+        {children}
+        {closeLabel && (
+          <PanelButton look="panel-close" label={closeLabel} onTap={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </PanelButton>
+        )}
+      </div>
+    </div>
+  );
+}

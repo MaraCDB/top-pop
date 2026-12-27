@@ -2,7 +2,7 @@ import { openPieces } from './movement';
 import type { Catalog, Chapter, Condition, StorySheet } from './sheets';
 import type { GameState, StoryProgress } from './state';
 
-type Help = { resident: string } | { roll: string };
+export type Help = { resident: string } | { roll: string };
 
 const MAX_STARS = 3;
 

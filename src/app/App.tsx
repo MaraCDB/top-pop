@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { describeVisit } from '../core/lines';
+import type { Point } from '../core/sheets';
+import type { Sign } from '../core/signs';
 import type { Visitable } from '../core/spots';
 import { BackToLab } from '../ui/BackToLab';
 import { ClockButton } from '../ui/ClockButton';
@@ -7,10 +9,14 @@ import { ConsoleFrame } from '../ui/ConsoleFrame';
 import { Curtain } from '../ui/Curtain';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
 import { FrameSwitch } from '../ui/FrameSwitch';
+import { HintLine } from '../ui/HintLine';
 import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
 import { LoadingScreen } from '../ui/LoadingScreen';
+import { NoteButton } from '../ui/MissionNote';
 import { Notice } from '../ui/Notice';
+import { Signs } from '../ui/Signs';
+import { StoryPanels } from '../ui/StoryPanels';
 import { dropEarlyTap, useTapSettle } from '../ui/use-tap-settle';
 import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
@@ -19,10 +25,11 @@ import type { Game } from './game';
 import { startLoop } from './loop';
 import { useFrame } from './use-frame';
 import { useGameValue } from './use-game-value';
+import { useStory } from './use-story';
 import { useVisits } from './use-visits';
 import { useWorld } from './use-world';
 
-type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'visiting';
+type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'visiting' | 'story';
 
 export function App({ game }: { game: Game }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -40,9 +47,14 @@ export function App({ game }: { game: Game }) {
   if (!world || progress.done < progress.total) screen = 'loading';
   if (isLoopBroken) screen = 'broken';
   if (failure) screen = failure;
-  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen);
+  const story = useStory(game, world, controls, screen);
+  if (story.panel) screen = 'story';
+  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play);
   if (opened) screen = 'visiting';
-  const isRunning = screen === 'playing' || screen === 'visiting';
+  const isRunning = screen === 'playing' || screen === 'visiting' || screen === 'story';
+  const placeSigns = useRef<(() => void) | null>(null);
+  const countPlay = useRef<(ms: number) => void>(() => {});
+  countPlay.current = (ms) => story.countPlay(ms, screen === 'playing' && !isCovered);
 
   const toggleRiding = settle(() => game.change((state) => ({ ...state, riding: !state.riding })));
   const settleClock = useTapSettle(time);
@@ -52,6 +64,15 @@ export function App({ game }: { game: Game }) {
     if (game.saveStatus === 'stale') reloadPage();
   });
   const reload = settle(reloadPage);
+  const goToSign = (sign: Sign) =>
+    settle(() => {
+      stop();
+      story.goToSign(sign);
+    })();
+  const steer = (direction: Point | null) => {
+    if (direction && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    world?.steer(direction);
+  };
   const describe = (visitable: Visitable | null) => visitable && describeVisit(visitable, game.state, game.catalog, game.now());
 
   useEffect(() => controls.listenToKeyboard(), [controls]);
@@ -60,11 +81,17 @@ export function App({ game }: { game: Game }) {
     if (screen === 'stale') return controls.connect({ steer() {}, confirm: continueHere, cancel() {} });
     if (screen === 'broken') return controls.connect({ steer() {}, confirm: reload, cancel() {} });
     if (screen === 'visiting') return controls.connect({ steer() {}, confirm: close, cancel: close });
-    if (screen === 'playing' && world) return controls.connect({ steer: world.steer, confirm: openNear, cancel: place ? leave : stop });
+    if (screen === 'playing' && world) return controls.connect({ steer, confirm: openNear, cancel: place ? leave : stop });
   }, [controls, game, isCovered, near, place, screen, world]);
 
   useLayoutEffect(() => {
-    if (isRunning && world) return startLoop(world.frame, () => setIsLoopBroken(true));
+    if (!isRunning || !world) return;
+    const drawFrame = (ms: number) => {
+      world.frame(ms);
+      placeSigns.current?.();
+      countPlay.current(ms);
+    };
+    return startLoop(drawFrame, () => setIsLoopBroken(true));
   }, [isRunning, world]);
 
   return (
@@ -74,6 +101,7 @@ export function App({ game }: { game: Game }) {
       {frame && <FrameSwitch texts={texts} frame={frame} onChoose={chooseFrame} />}
       <ConsoleFrame controls={controls} frame={frame}>
         <canvas ref={canvas} role="img" aria-label={place ? game.catalog.places[place].name : texts['city-view']} onPointerDownCapture={dropEarlyTap(settle)} />
+        {isRunning && world && <Signs catalog={game.catalog} signs={story.signs} world={world} isCalm={game.isCalm} placeSigns={placeSigns} onSign={goToSign} />}
         <Curtain isClosed={isCovered} />
         {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
         {screen !== 'loading' && (
@@ -81,7 +109,12 @@ export function App({ game }: { game: Game }) {
         )}
         {screen === 'playing' && <ClockButton texts={texts} time={time} onSwitch={switchTime} />}
         {screen === 'playing' && (isTouch || frame === 'phone') && <Joystick label={texts.joystick} onSteer={controls.point} />}
-        {isRunning && <Visits texts={texts} near={describe(near)} opened={describe(opened)} onOpen={openNear} onClose={close} />}
+        {isRunning && <NoteButton texts={texts} isHidden={screen !== 'playing'} onOpen={settle(story.openNote)} />}
+        {screen === 'playing' && story.followed && <HintLine goal={story.followed.goal} hint={story.followed.hint} />}
+        {isRunning && (
+          <Visits texts={texts} near={describe(near)} opened={describe(opened)} isInterrupted={story.panel !== null} onOpen={openNear} onClose={close} />
+        )}
+        {story.panel && <StoryPanels catalog={game.catalog} controls={controls} story={story} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}
         {screen === 'broken' && <Notice text={texts['broken-notice']} action={texts.reload} onAction={reload} />}
         {screen === 'undrawable' && (

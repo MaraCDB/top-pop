@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { tinyCatalog } from '../test/tiny-catalog';
+import { threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { woodPiece } from '../test/wood-piece';
 import { buildCityArea } from './movement';
-import { canEnter, exitOf, findSafeSpot, frontOf, listActors, listVisitables, nearestVisitable, toGround, visitNode, visitPlace, type Visitable } from './spots';
+import { canEnter, exitOf, findSafeSpot, frontOf, listActors, listVisitables, nearestVisitable, toGround, visitNode, visitPlace, wayTo, type Visitable } from './spots';
+import { playUntil } from './playthrough';
 import type { Catalog } from './sheets';
 import { newGame } from './state';
 
@@ -210,5 +212,32 @@ describe('the ground', () => {
 
   it('has its way out on the side of the player, in line with the entry', () => {
     expect(exitOf(tiny.places.home)).toEqual({ area: 'home', x: 0, z: 9.4 });
+  });
+});
+
+describe('wayTo', () => {
+  const inCity = { area: 'town', x: 5, z: 3 };
+  const atHome = { area: 'home', x: 0, z: 6 };
+
+  it('goes straight to a spot on the same ground, also of another piece', () => {
+    const inWood = { area: 'wood', x: 4, z: 0 };
+    expect(wayTo(inWood, inCity, catalog)).toBe(inWood);
+    expect(wayTo(atHome, { ...atHome, x: 2 }, catalog)).toBe(atHome);
+  });
+
+  it('goes through the door from the city, and through the way out from a room', () => {
+    const door = { area: 'town', ...tiny.places.home.door };
+    expect(wayTo(atHome, inCity, catalog)).toEqual(door);
+    expect(wayTo(inCity, atHome, catalog)).toEqual(exitOf(tiny.places.home));
+  });
+});
+
+describe('the puzzle in progress', () => {
+  it('can be visited at the guide of its step, with the id of its story', () => {
+    const stories = threeStoriesCatalog();
+    const state = playUntil(stories, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'sort-morning' });
+    const { guide } = stories.stories.nilo.chapters[1].steps[0];
+    expect(listVisitables(stories, state)).toContainEqual({ kind: 'order', id: 'nilo', front: guide, isNeeded: true });
+    expect(listVisitables(stories, newGame()).some(({ kind }) => kind === 'order')).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { seasonOf } from './calendar';
 import { dayEventOf } from './look';
-import { isStoryOver, starsOf } from './rules';
+import { isStoryOver, nextChapter, starsOf } from './rules';
 import type { Catalog, Line } from './sheets';
 import { canEnter, type Visitable } from './spots';
 import type { GameState } from './state';
@@ -55,7 +55,7 @@ export function pickLine(lines: Line[], state: GameState, catalog: Catalog, date
 }
 
 /**
- * Returns the texts of a thing to visit: the label of its button, and the title and the sentence of its panel. The sentence of a closed door comes before the others; an object to take and a node to use have none.
+ * Returns the texts of a thing to visit: the label of its button, and the title and the sentence of its panel. The sentence of a closed door comes before the others; an object to take, a node to use and a puzzle to try again have none.
  */
 export function describeVisit({ kind, id, front }: Visitable, state: GameState, catalog: Catalog, date: Date): Visit {
   const { pieces, places, residents, texts } = catalog;
@@ -74,6 +74,10 @@ export function describeVisit({ kind, id, front }: Visitable, state: GameState, 
       return { label: texts['pick-up'], title: texts['pick-up'], line: null };
     case 'node':
       return { label: texts.use, title: texts.use, line: null };
+    case 'order': {
+      const title = nextChapter(state, catalog, id)?.title ?? '';
+      return { label: texts['try-again'].replace('{title}', () => title), title, line: null };
+    }
     default: {
       const { lines = [] } = pieces[front.area].nodes.find((node) => node.id === id)!;
       const isRoll = kind === 'roll';

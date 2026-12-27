@@ -23,14 +23,17 @@ interface StoryResult {
   events: GameEvent[];
 }
 
-interface Scene {
+export interface StoryScene {
   story: string;
   chapter: Chapter;
   step: Step;
   isStarted: boolean;
 }
 
-function sceneOf(state: GameState, catalog: Catalog, story: string): Scene | null {
+/**
+ * Returns the chapter that a story can play now with its step in progress, or null when there is none. Before the chapter starts `isStarted` is false and the step is the first one.
+ */
+export function sceneOf(state: GameState, catalog: Catalog, story: string): StoryScene | null {
   const chapter = availableChapter(state, catalog, story);
   if (!chapter || chapter.steps.length === 0) return null;
   const { step: savedStep } = progressOf(state, story);
@@ -46,7 +49,7 @@ export function residentTime(catalog: Catalog, resident: string): Time | null {
   return presence === 'always' ? null : presence;
 }
 
-function sceneTime(catalog: Catalog, { chapter, step }: Pick<Scene, 'chapter' | 'step'>): Time | null {
+function sceneTime(catalog: Catalog, { chapter, step }: Pick<StoryScene, 'chapter' | 'step'>): Time | null {
   return step.time ?? chapter.time ?? ('resident' in step ? residentTime(catalog, step.resident) : null);
 }
 
@@ -75,13 +78,20 @@ export function helpTarget(state: GameState, catalog: Catalog, story: string): {
   return scene && { time: sceneTime(catalog, scene), spot: scene.step.guide };
 }
 
-function scenesInProgress(state: GameState, catalog: Catalog): Scene[] {
+/**
+ * Returns what every story can play now, started or not: the followed story comes first.
+ */
+export function openScenes(state: GameState, catalog: Catalog): StoryScene[] {
   const stories = Object.keys(catalog.stories);
   const followedFirst = state.followed === null ? stories : [...new Set([state.followed, ...stories])];
-  return followedFirst.flatMap((story) => {
-    const scene = sceneOf(state, catalog, story);
-    return scene?.isStarted ? [scene] : [];
-  });
+  return followedFirst.flatMap((story) => sceneOf(state, catalog, story) ?? []);
+}
+
+/**
+ * Returns the chapters the player is playing now, each with its step: the followed story comes first.
+ */
+export function scenesInProgress(state: GameState, catalog: Catalog): StoryScene[] {
+  return openScenes(state, catalog).filter(({ isStarted }) => isStarted);
 }
 
 /**
@@ -146,11 +156,11 @@ function withProgress(state: GameState, story: string, change: Partial<StoryProg
   return { ...state, followed: story, stories: { ...state.stories, [story]: { ...progressOf(state, story), hint: 1, ...change } } };
 }
 
-function enterStep(state: GameState, catalog: Catalog, { story, chapter }: Scene, step: Step): GameState {
+function enterStep(state: GameState, catalog: Catalog, { story, chapter }: StoryScene, step: Step): GameState {
   return { ...withProgress(state, story, { step: step.id }), time: sceneTime(catalog, { chapter, step }) ?? state.time };
 }
 
-function finishChapter(state: GameState, catalog: Catalog, { story, chapter }: Scene): StoryResult {
+function finishChapter(state: GameState, catalog: Catalog, { story, chapter }: StoryScene): StoryResult {
   const rewards = [...new Set(chapter.rewards)].filter((item) => !state.items.includes(item));
   const { done } = progressOf(state, story);
   const finished = { ...withProgress(state, story, { step: null, done: [...done, chapter.id] }), items: [...state.items, ...rewards] };
@@ -168,7 +178,7 @@ function finishChapter(state: GameState, catalog: Catalog, { story, chapter }: S
   };
 }
 
-function finishStep(state: GameState, catalog: Catalog, scene: Scene, action: StepAction): StoryResult {
+function finishStep(state: GameState, catalog: Catalog, scene: StoryScene, action: StepAction): StoryResult {
   const { story, chapter, step } = scene;
   const stepDone: GameEvent = { type: 'stepDone', story, id: step.id };
   const answered =

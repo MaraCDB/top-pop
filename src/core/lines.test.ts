@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
+import { threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { describeVisit, pickLine } from './lines';
+import { playUntil } from './playthrough';
 import type { Line } from './sheets';
 import { listVisitables } from './spots';
 import { newGame, type GameState } from './state';
@@ -140,6 +142,13 @@ describe('describeVisit', () => {
     expect(describeKind('resident', 'baker')).toEqual({ label: 'Parla con Duilio', title: 'Duilio', line: catalog.residents.baker.lines[0].text });
     expect(describeKind('object', 'spoon')).toMatchObject({ label: 'Raccogli', line: null });
     expect(describeKind('node', 'freezer')).toMatchObject({ label: 'Usa', line: null });
+  });
+
+  it('offers to try a puzzle again with the title of its chapter', () => {
+    const stories = { ...threeStoriesCatalog(), texts: catalog.texts };
+    const state = playUntil(stories, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'sort-morning' });
+    const puzzle = listVisitables(stories, state).find(({ kind }) => kind === 'order')!;
+    expect(describeVisit(puzzle, state, stories, today)).toEqual({ label: 'Riprova: Un capitolo', title: 'Un capitolo', line: null });
   });
 
   it('offers to enter only a place with an interior', () => {

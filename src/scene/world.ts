@@ -4,7 +4,7 @@ import { dayKey } from '../core/calendar';
 import { distanceBetween, isInside, toLocal } from '../core/geometry';
 import { layersFor, resolveLook } from '../core/look';
 import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from '../core/movement';
-import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, toGround, visitPlace, type Visitable } from '../core/spots';
+import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, toGround, visitPlace, wayTo, type Visitable } from '../core/spots';
 import type { Look, PlaceSheet, Point, Spot } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
 import { CITY_AVATAR_SCALE, createAvatar, DEFAULT_LOOK, ROOM_AVATAR_SCALE, type Avatar } from './avatar';
@@ -21,7 +21,12 @@ import { createStage, emptyScene } from './stage';
 import { createTraffic, LANE_SPACING, type Traffic } from './traffic';
 
 export type { Target, View };
-export type WorldEvent = { type: 'arrived' | 'tapped'; target: Target } | { type: 'curtain'; isClosed: boolean } | { type: 'changed' } | { type: 'failed' };
+export type WorldEvent =
+  | { type: 'arrived' | 'tapped'; target: Target }
+  | { type: 'travelled'; spot: Spot }
+  | { type: 'curtain'; isClosed: boolean }
+  | { type: 'changed' }
+  | { type: 'failed' };
 
 export interface WorldStatus {
   where: Spot;
@@ -75,7 +80,8 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `movesOnRoadTap` tells whether a tap on the ground moves the player, as on a PC; a tap on a building always does.
  * The look follows the stories, the time and the date of the game by itself; `applyLook` puts another one until the next of these changes. A new crown of the plants builds the city again, from the loading screen.
  * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
- * `goTo` walks on the ground where the player is, the city or a room; `travelTo` also goes through the doors, waits for a curtain already closed, and ends when the player steers. `enter` and `leave` close a curtain with the `curtain` event, change the ground and open it again; with the calm setting they are immediate. Walking on the doormat of a room leaves it.
+ * `goTo` walks on the ground where the player is, the city or a room; `travelTo` also goes through the doors, waits for a curtain already closed, and ends when the player steers. `travelled` tells that such a trip has reached its spot, the same object given to `travelTo`; it never comes for a trip that ended earlier. `enter` and `leave` close a curtain with the `curtain` event, change the ground and open it again; with the calm setting they are immediate. Walking on the doormat of a room leaves it.
+ * `project` gives the point of the screen where a spot is seen at a height; for a spot behind the camera the point is on the side where the spot is, but not at its true distance.
  * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
  */
 export async function createWorld(
@@ -375,14 +381,9 @@ export async function createWorld(
       journey = spot;
       return;
     }
-    if (isOnSameGround(spot, where)) {
-      goTo(spot);
-      return;
-    }
-    const place = roomAround();
-    if (!place && !canEnter(game.state, catalog, spot.area)) return;
+    if (!isOnSameGround(spot, where) && !roomAround() && !canEnter(game.state, catalog, spot.area)) return;
     journey = spot;
-    walkTo(place ? exitOf(place) : visitPlace(catalog.places[spot.area]).front);
+    walkTo(wayTo(spot, where, catalog));
   }
 
   function isWaiting(): boolean {
@@ -426,17 +427,23 @@ export async function createWorld(
     }
     if (step.ended) {
       const reached = destination;
+      const trip = journey;
       destination = null;
-      const nextArea = journey?.area;
       if (step.ended === 'stalled') journey = null;
-      else if (nextArea !== undefined) {
+      else if (trip && !isOnSameGround(trip, where)) {
         if (roomAround()) leave();
-        else enter(nextArea);
+        else enter(trip.area);
+      } else {
+        journey = null;
+        if (reached) emit({ type: 'arrived', target: reached });
+        if (trip) emit({ type: 'travelled', spot: trip });
       }
-      else if (reached) emit({ type: 'arrived', target: reached });
     }
     const place = roomAround();
-    if (place && step.moved > 0 && distanceBetween(walker.at, exitOf(place)) < EXIT_REACH) leave();
+    if (place && step.moved > 0 && distanceBetween(walker.at, exitOf(place)) < EXIT_REACH) {
+      if (journey && isOnSameGround(journey, where)) journey = null;
+      leave();
+    }
     return steering ?? (step.moved > 0 ? { x: walker.at.x - at.x, z: walker.at.z - at.z } : null);
   }
 
@@ -515,9 +522,10 @@ export async function createWorld(
     project(spot, height) {
       const { x, z } = pointOf(spot);
       const point = new Vector3(x, height, z).project(follower.camera);
+      const side = point.z > 1 ? -1 : 1;
       return {
-        left: (point.x * 0.5 + 0.5) * canvas.clientWidth,
-        top: (0.5 - point.y * 0.5) * canvas.clientHeight,
+        left: (point.x * side * 0.5 + 0.5) * canvas.clientWidth,
+        top: (0.5 - point.y * side * 0.5) * canvas.clientHeight,
         visible: isOnSameGround(spot, where) && Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1,
       };
     },

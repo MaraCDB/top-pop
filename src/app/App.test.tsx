@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Spot } from '../core/sheets';
+import type { Catalog, Spot, Step } from '../core/sheets';
 import { listVisitables, visitPlace } from '../core/spots';
 import { newGame } from '../core/state';
 import { createWorld, type World, type WorldEvent } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
+import { findStep, talkStep } from '../test/with-steps';
 import { App } from './App';
 import { loadCatalog } from './catalog';
 import { hasRoomForFrames, hasTouch, onRoomForFramesChange, reloadPage } from './device';
@@ -52,7 +53,7 @@ describe('App', () => {
     steer: vi.fn(),
     setView: vi.fn(),
     applyLook: vi.fn(),
-    project: vi.fn(),
+    project: vi.fn<World['project']>(() => ({ left: 0, top: 0, visible: true })),
     frame: vi.fn(),
     resize: vi.fn(),
     dispose: vi.fn(),
@@ -688,5 +689,270 @@ describe('App', () => {
     fireEvent.click(visitButton('Raccogli')!);
     await act(async () => {});
     expect(panel()).toBeNull();
+  });
+
+  describe('the stories', () => {
+    const NILO_GUIDE: Spot = { area: 'park', x: 1, z: 8 };
+    const PUZZLE_GUIDE: Spot = { area: 'town', x: 3, z: 12 };
+    const steps: Step[] = [
+      { id: 'talk-nilo', kind: 'talk', resident: 'nilo', guide: NILO_GUIDE, goal: 'Parla con Nilo.', hints: ['È al parco.', 'È vicino al chiosco.'], lines: ['Ciao!', 'Mi aiuti?'] },
+      {
+        id: 'sort',
+        kind: 'order',
+        goal: 'Metti in ordine.',
+        hints: ['Pensaci.', 'Prima il latte.'],
+        guide: PUZZLE_GUIDE,
+        prompt: 'Che cosa viene prima?',
+        pieces: [
+          { id: 'milk', text: 'Latte' },
+          { id: 'park', text: 'Parco' },
+        ],
+      },
+      findStep('spoon', WHERE),
+      {
+        id: 'name',
+        kind: 'choose',
+        goal: 'Scegli il nome.',
+        hints: ['Parla con Nilo.', 'È al parco.'],
+        guide: NILO_GUIDE,
+        resident: 'nilo',
+        question: 'Come lo chiamiamo?',
+        options: [
+          { id: 'saturday', text: 'Sabato', reply: 'Che bel nome!' },
+          { id: 'sunday', text: 'Domenica', reply: 'Mi piace!' },
+        ],
+      },
+    ];
+    const storyOf = (leader: string, ownSteps: Step[]): Catalog['stories'][string] => ({
+      id: leader,
+      kind: 'resident',
+      leader,
+      signObject: 'flower',
+      chapters: [{ id: `${leader}-1`, title: 'Il gelato', condition: {}, steps: ownSteps, changes: [], rewards: leader === 'nilo' ? ['lamp'] : [] }],
+    });
+    const lamp: Catalog['items'][string] = {
+      id: 'lamp',
+      name: 'Lampada gelato',
+      shape: 'street-lamp',
+      footprint: { width: 1, depth: 1 },
+      surface: 'floor',
+      earnedBy: { chapter: 'nilo-1' },
+    };
+    const withStories: Catalog = { ...catalog, items: { lamp }, stories: { nilo: storyOf('nilo', steps), baker: storyOf('baker', [talkStep('baker')]) } };
+    const stepNow = () => game.state.stories.nilo?.step;
+    const click = (name: string | RegExp) => {
+      wait();
+      fireEvent.click(screen.getByRole('button', { name }));
+    };
+    const refresh = () => {
+      world.visitables = listVisitables(withStories, game.state);
+      sendWorldEvent({ type: 'changed' });
+    };
+
+    beforeEach(() => {
+      game = createGame(withStories, storage, () => new Date());
+    });
+
+    async function startNilo() {
+      await play();
+      moveTo(frontOfId('nilo'));
+      click('Parla con Nilo');
+      await act(async () => {});
+    }
+
+    it('starts the chapter and opens the first talk with one tap, and moves on only after the last line', async () => {
+      await startNilo();
+      expect(screen.getByRole('dialog', { name: 'Nilo' }).textContent).toContain('Ciao!');
+      expect(stepNow()).toBe('talk-nilo');
+
+      click('Avanti');
+      expect(stepNow()).toBe('talk-nilo');
+      click('Va bene');
+      await act(async () => {});
+      expect(stepNow()).toBe('sort');
+    });
+
+    it('leaves the story where it is when the talk is closed before the end, and opens it again', async () => {
+      await startNilo();
+      wait();
+      pressKey('Escape');
+      expect(panel()).toBeNull();
+      expect(stepNow()).toBe('talk-nilo');
+
+      click('Parla con Nilo');
+      expect(panel()!.textContent).toContain('Ciao!');
+    });
+
+    it('puts the joystick away while a talk is open, stops the player and gives no direction', async () => {
+      vi.mocked(hasTouch).mockReturnValue(true);
+      await play();
+      moveTo(frontOfId('nilo'));
+      wait();
+      expect(screen.getByLabelText(texts.joystick)).toBeTruthy();
+      pressKey('ArrowUp');
+      expect(world.steer).toHaveBeenLastCalledWith({ x: 0, z: -1 });
+
+      click('Parla con Nilo');
+      await act(async () => {});
+      expect(panel()).toBeTruthy();
+      expect(screen.queryByLabelText(texts.joystick)).toBeNull();
+      expect(world.steer).toHaveBeenLastCalledWith(null);
+      world.steer.mockClear();
+      pressKey('ArrowUp');
+      expect(world.steer).not.toHaveBeenCalled();
+    });
+
+    it('is played from the first talk to the closing panel, and gives the focus back', async () => {
+      await startNilo();
+      click('Avanti');
+      click('Va bene');
+      await act(async () => {});
+
+      expect(screen.getByRole('dialog', { name: 'Il gelato' }).textContent).toContain('Che cosa viene prima?');
+      click('Chiudi');
+      expect(panel()).toBeNull();
+      refresh();
+      moveTo(PUZZLE_GUIDE);
+      const retry = visitButton('Riprova: Il gelato')!;
+      retry.focus();
+      click('Riprova: Il gelato');
+      click(/Parco/);
+      click(/Latte/);
+      await act(async () => {});
+      expect(screen.getByText(texts['wrong-order'])).toBeTruthy();
+      expect(stepNow()).toBe('sort');
+      click(/Latte/);
+      click(/Parco/);
+      await act(async () => {});
+      expect(panel()!.textContent).toContain(texts['right-order']);
+      click('Va bene');
+
+      refresh();
+      moveTo(WHERE);
+      click('Raccogli');
+      await act(async () => {});
+      expect(panel()!.textContent).toContain('Eccolo!');
+      expect(stepNow()).toBe('name');
+      click('Va bene');
+
+      refresh();
+      moveTo(frontOfId('nilo'));
+      wait();
+      const talk = visitButton('Parla con Nilo')!;
+      talk.focus();
+      click('Parla con Nilo');
+      click('Sabato');
+      await act(async () => {});
+      expect(panel()!.textContent).toContain('Che bel nome!');
+      click('Va bene');
+      const closing = screen.getByRole('dialog', { name: 'Evviva!' });
+      expect(closing.textContent).toContain('Hai finito «Il gelato».');
+      expect(closing.textContent).toContain('Hai vinto: Lampada gelato. Ti aspetta a casa.');
+      expect(closing.textContent).toContain('La storia di Nilo è completa!');
+      click('Va bene');
+      expect(panel()).toBeNull();
+      expect(document.activeElement).toBe(visitButton('Parla con Nilo'));
+      expect(game.state.stories.nilo).toMatchObject({ done: ['nilo-1'], choices: { name: 'saturday' } });
+    });
+
+    it('takes the player to Nilo from the note and brings back the day, and he talks on arrival', async () => {
+      await startNilo();
+      wait();
+      pressKey('Escape');
+      act(() => game.change((state) => ({ ...state, time: 'night' })));
+      moveTo(WHERE);
+      click(texts.missions);
+      wait();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Portami lì' })[0]);
+
+      expect(panel()).toBeNull();
+      expect(game.state.time).toBe('day');
+      const [spot] = world.travelTo.mock.lastCall!;
+      expect(spot).toEqual(NILO_GUIDE);
+      sendWorldEvent({ type: 'travelled', spot: { ...NILO_GUIDE } });
+      expect(panel()).toBeNull();
+      sendWorldEvent({ type: 'travelled', spot });
+      expect(screen.getByRole('dialog', { name: 'Nilo' })).toBeTruthy();
+    });
+
+    it('gives Enter back to the game when the player leaves the note for a trip or walks away from a button', async () => {
+      await startNilo();
+      wait();
+      pressKey('Escape');
+      const noteButton = screen.getByRole('button', { name: texts.missions });
+      const openWithKeyboard = () => {
+        noteButton.focus();
+        click(texts.missions);
+        wait();
+      };
+      const hintLine = () => document.querySelector('.hint-line');
+      expect(hintLine()).not.toBeNull();
+      openWithKeyboard();
+      expect(noteButton.hidden).toBe(true);
+      expect(hintLine()).toBeNull();
+      pressKey('Escape');
+      expect(noteButton.hidden).toBe(false);
+      expect(hintLine()).not.toBeNull();
+      expect(document.activeElement).toBe(noteButton);
+      pressKey('ArrowUp');
+      expect(document.activeElement).toBe(document.body);
+      fireEvent.keyUp(window, { key: 'ArrowUp' });
+
+      openWithKeyboard();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Portami lì' })[0]);
+      expect(document.activeElement).not.toBe(noteButton);
+    });
+
+    it('goes to a sign with a tap, follows its story and begins it on arrival', async () => {
+      await play();
+      wait();
+      fireEvent.click(screen.getByLabelText('Vai da Duilio'));
+      expect(game.state.followed).toBe('baker');
+      const spot = world.travelTo.mock.lastCall![0];
+      expect(spot).toMatchObject({ area: 'town' });
+
+      sendWorldEvent({ type: 'travelled', spot });
+      await act(async () => {});
+      expect(screen.getByRole('dialog', { name: 'Duilio' }).textContent).toContain('Ciao.');
+    });
+
+    it('offers to change the time when nobody is there now', async () => {
+      act(() => game.change((state) => ({ ...state, time: 'night' })));
+      await play();
+      wait();
+      fireEvent.click(screen.getByLabelText('Vai da Nilo, di giorno'));
+      sendWorldEvent({ type: 'travelled', spot: world.travelTo.mock.lastCall![0] });
+      expect(screen.getByRole('dialog', { name: 'È notte' })).toBeTruthy();
+      click('Non ora');
+      expect(panel()).toBeNull();
+      expect(game.state.time).toBe('night');
+
+      wait();
+      fireEvent.click(screen.getByLabelText('Vai da Nilo, di giorno'));
+      sendWorldEvent({ type: 'travelled', spot: world.travelTo.mock.lastCall![0] });
+      click('Sì');
+      await act(async () => {});
+      expect(game.state.time).toBe('day');
+      expect(screen.getByRole('dialog', { name: 'Nilo' }).textContent).toContain('Ciao!');
+    });
+
+    it('shows the second hint after a minute of play on the same step, not of an open panel', async () => {
+      const hint = () => screen.getByText('Parla con Nilo.').closest('p')!.textContent;
+      const playMinute = () => act(() => void vi.advanceTimersByTime(61_000));
+      await startNilo();
+      playMinute();
+      pressKey('Escape');
+      expect(hint()).toBe('Parla con Nilo. È al parco.');
+      playMinute();
+      expect(hint()).toBe('Parla con Nilo. È vicino al chiosco.');
+    });
+
+    it('closes the panels when another tab has newer progress', async () => {
+      await startNilo();
+      expect(panel()).toBeTruthy();
+      saveInAnotherTab();
+      expect(panel()).toBeNull();
+      expect(screen.getByRole('alertdialog')).toBeTruthy();
+    });
   });
 });

@@ -721,6 +721,38 @@ describe('createWorld', () => {
       expect(arrivals()).toHaveLength(2);
     });
 
+    it.each([
+      ['on the same ground', () => ({ ...schoolDoor })],
+      ['through a door', () => ({ ...parkEntry })],
+    ])('says that a trip %s has ended, with the spot it was given', async (_, spotOf) => {
+      const spot = spotOf();
+      const world = await open();
+      startAt(parkFront);
+      world.travelTo(spot);
+      play(world, 25);
+
+      const ends = events.flatMap((event) => (event.type === 'travelled' ? [event.spot] : []));
+      expect(ends).toHaveLength(1);
+      expect(ends[0]).toBe(spot);
+    });
+
+    it('says nothing of a trip that the player has left', async () => {
+      const world = await open();
+      startAt(parkFront);
+      world.travelTo(schoolDoor);
+      play(world, 0.1);
+      world.goTo(parkFront);
+      play(world, 25);
+      world.travelTo(schoolDoor);
+      play(world, 0.1);
+      world.steer({ x: 1, z: 0 });
+      play(world, 0.1);
+      world.steer(null);
+      play(world, 5);
+
+      expect(events.some(({ type }) => type === 'travelled')).toBe(false);
+    });
+
     it('lets a trip asked behind the curtain go on after it', async () => {
       const world = await open();
       startAt(parkFront);
