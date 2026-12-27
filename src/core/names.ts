@@ -41,6 +41,21 @@ export const SLOT_NAMES = [
   'window',
   'lamp',
   'sign',
+  'sign-yellow',
+  'glass',
+  'screen',
+  'water',
+  'cream',
+  'butter',
+  'orange',
+  'coral',
+  'coral-dark',
+  'teal',
+  'teal-dark',
+  'teal-light',
+  'purple',
+  'purple-dark',
+  'pink',
 ] as const;
 
 const CLOTHES_COLORS = ['#ffc629', '#ef4f3c', '#16918d', '#2f6fd0', '#6a48b8', '#ffffff'] as const;

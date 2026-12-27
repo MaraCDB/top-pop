@@ -1,0 +1,134 @@
+import { Box3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { SHAPE_NAMES, SLOT_NAMES } from '../../core/names';
+import type { Crown, ShapeName, SlotName } from '../../core/sheets';
+import { bakeParts } from '../bake';
+import { shapes, type Part } from './index';
+import { HOUSE_STYLES } from './buildings';
+
+const CROWNS: Crown[] = ['green', 'blossom', 'autumn', 'snow'];
+const VARIANTS: Partial<Record<ShapeName, string[]>> = {
+  house: Object.keys(HOUSE_STYLES),
+  'friend-house': ['closed', 'lived-in'],
+  windmill: ['mast', 'blades'],
+  'roundabout-star': ['base', 'star'],
+  roll: ['carpet', 'ribbon'],
+};
+const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower'];
+const MAX_TRIANGLES = 6000;
+const MAX_DEPTH_UNDER_GROUND = 0.35;
+const WALKER_HEIGHT = 1.7;
+
+const cases = SHAPE_NAMES.flatMap((name) =>
+  [undefined, ...(VARIANTS[name] ?? [])].flatMap((variant) => CROWNS.map((crown) => ({ name, variant, crown }))),
+);
+
+const slotsOf = (parts: Part[]) => new Set(parts.map(({ slot }) => slot));
+const signsOf = (parts: Part[]) => parts.flatMap(({ sign }) => (sign ? [sign.text] : []));
+const triangleCount = (parts: Part[]) =>
+  parts.reduce((total, { geometry }) => total + (geometry.index ?? geometry.getAttribute('position')).count / 3, 0);
+const isFinite = (values: ArrayLike<number>) => Array.from(values).every(Number.isFinite);
+
+function boundsOf(parts: Part[]): Box3 {
+  const bounds = new Box3();
+  for (const { geometry } of parts) {
+    geometry.computeBoundingBox();
+    bounds.union(geometry.boundingBox!);
+  }
+  return bounds;
+}
+
+function footprintOf(parts: Part[]) {
+  const lowParts = parts.filter((item) => boundsOf([item]).min.y < WALKER_HEIGHT);
+  const { min, max } = boundsOf(lowParts);
+  return { halfWidth: Math.max(-min.x, max.x), halfDepth: Math.max(-min.z, max.z) };
+}
+
+describe('shapes', () => {
+  it.each(cases)('builds $name, variant $variant, crown $crown', ({ name, variant, crown }) => {
+    const parts = shapes[name]({ variant, crown, label: 'Prova' });
+    const { fill, outline } = bakeParts(parts);
+
+    expect(parts.length).toBeGreaterThan(0);
+    expect(triangleCount(parts)).toBeLessThan(MAX_TRIANGLES);
+    expect(parts.every(({ slot }) => SLOT_NAMES.includes(slot))).toBe(true);
+    for (const geometry of [fill, outline, ...parts.map((item) => item.geometry)]) {
+      expect(Object.values(geometry.attributes).every(({ array }) => isFinite(array))).toBe(true);
+    }
+    expect(fill.getAttribute('position').count / 3).toBe(triangleCount(parts.filter(({ sign }) => !sign)));
+  });
+
+  it.each(SHAPE_NAMES)('stands %s on the ground, around its centre', (name) => {
+    const { min, max } = boundsOf(shapes[name]({ crown: 'green', label: 'Prova' }));
+
+    expect(min.y).toBeGreaterThan(-MAX_DEPTH_UNDER_GROUND);
+    expect(min.y).toBeLessThan(0.05);
+    expect(Math.abs(min.x + max.x)).toBeLessThan(0.4);
+  });
+
+  it.each(SHAPE_NAMES)('gives no parts for a hidden %s', (name) => {
+    expect(shapes[name]({ variant: 'hidden', crown: 'green', label: 'Prova' })).toEqual([]);
+  });
+
+  it.each(LABELLED)('writes on %s only the text it receives', (name) => {
+    expect(signsOf(shapes[name]({ crown: 'green', variant: 'lived-in', label: 'Prova' }))).toEqual(['Prova']);
+    expect(signsOf(shapes[name]({ crown: 'green', variant: 'lived-in' }))).toEqual([]);
+  });
+
+  it('lights the windows of a friend house only when somebody lives there', () => {
+    const closed = shapes['friend-house']({ crown: 'green', variant: 'closed', label: 'Nilo' });
+    const livedIn = shapes['friend-house']({ crown: 'green', variant: 'lived-in', label: 'Nilo' });
+
+    const lightSlots: SlotName[] = ['window', 'lamp', 'sign', 'sign-yellow', 'screen'];
+    expect(lightSlots.filter((slot) => slotsOf(closed).has(slot))).toEqual([]);
+    expect(lightSlots.filter((slot) => slotsOf(livedIn).has(slot))).toEqual(['window']);
+    expect(signsOf(closed)).toEqual([]);
+  });
+
+  it('paints the shape with the colour of its sheet', () => {
+    expect(slotsOf(shapes.car({ crown: 'green', color: 'blue' }))).toContain('blue');
+    expect(slotsOf(shapes.house({ crown: 'green', variant: 'bakery', color: 'green' }))).not.toContain('red');
+  });
+
+  it('changes the crowns with the season, keeping three tones in autumn', () => {
+    const leaves: SlotName[] = ['leaves', 'leaves-dark', 'leaves-light'];
+    const autumnTones = leaves.map((color) => shapes.tree({ crown: 'autumn', color })[1].slot);
+
+    expect(new Set(autumnTones).size).toBe(3);
+    expect(slotsOf(shapes.tree({ crown: 'blossom' }))).toContain('pink');
+    expect(slotsOf(shapes.tree({ crown: 'snow' }))).toContain('white');
+    expect(slotsOf(shapes.tree({ crown: 'green' }))).toEqual(new Set(['wood', 'leaves']));
+  });
+
+  it.each(['windmill', 'roundabout-star', 'roll'] as const)('splits %s into two groups that move apart', (name) => {
+    const whole = shapes[name]({ crown: 'green' });
+    const groups = VARIANTS[name]!.map((variant) => shapes[name]({ crown: 'green', variant }));
+
+    expect(groups.flat()).toHaveLength(whole.length);
+    expect(triangleCount(groups.flat())).toBe(triangleCount(whole));
+  });
+
+  it.each([
+    { name: 'television', halfWidth: 4.2, halfDepth: 2.5 },
+    { name: 'lunch-basket', halfWidth: 4.2, halfDepth: 2.5 },
+    { name: 'videotape', halfWidth: 3, halfDepth: 2.4 },
+    { name: 'house', variant: 'school', halfWidth: 3.8, halfDepth: 2.4 },
+    { name: 'house', variant: 'pizzeria', halfWidth: 3, halfDepth: 2.4 },
+    { name: 'house', variant: 'newsstand', halfWidth: 3, halfDepth: 2.4 },
+    { name: 'house', variant: 'bakery', halfWidth: 3, halfDepth: 2.4 },
+    { name: 'house', variant: 'flower-shop', halfWidth: 2.7, halfDepth: 2.4 },
+    { name: 'friend-house', variant: 'lived-in', halfWidth: 2.5, halfDepth: 2.1 },
+    { name: 'friend-house', variant: 'closed', halfWidth: 2.5, halfDepth: 2.1 },
+    { name: 'hill', halfWidth: 5, halfDepth: 3 },
+    { name: 'car', halfWidth: 0.9, halfDepth: 1.6 },
+    { name: 'notice-board', halfWidth: 1.2, halfDepth: 0.4 },
+    { name: 'roundabout-star', halfWidth: 2.6, halfDepth: 2.6 },
+    { name: 'windmill', halfWidth: 0.9, halfDepth: 0.9 },
+  ] as const)('keeps $name $variant inside its obstacle, below the height of a walker', ({ name, halfWidth, halfDepth, ...rest }) => {
+    const variant = 'variant' in rest ? rest.variant : undefined;
+    const footprint = footprintOf(shapes[name]({ crown: 'green', variant, label: 'Prova' }));
+
+    expect(footprint.halfWidth).toBeLessThanOrEqual(halfWidth);
+    expect(footprint.halfDepth).toBeLessThanOrEqual(halfDepth);
+  });
+});
