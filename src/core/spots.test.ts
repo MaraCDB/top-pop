@@ -11,11 +11,11 @@ const tiny = tinyCatalog();
 const catalog = {
   ...tiny,
   pieces: { ...tiny.pieces, wood: woodPiece() },
-  places: { ...tiny.places, shop: { ...tiny.places.home, id: 'shop', interior: undefined } },
+  places: { ...tiny.places, shop: { ...tiny.places.home, id: 'shop', interior: undefined }, club: { ...tiny.places.home, id: 'club', opens: { cityLevel: 1 } } },
 };
 const start = newGame().where;
 const find = (area: string, x: number, z: number, unrolled: string[] = []) =>
-  findSafeSpot({ area, x, z }, catalog, unrolled, buildCityArea(catalog, unrolled, {}));
+  findSafeSpot({ area, x, z }, { ...newGame(), unrolled }, catalog, buildCityArea(catalog, unrolled, {}));
 
 describe('findSafeSpot', () => {
   it('keeps a spot on the carpet and one inside a place', () => {
@@ -27,6 +27,7 @@ describe('findSafeSpot', () => {
     ['an unknown area', 'moon', 0, 0],
     ['a name every object has', 'constructor', 0, 0],
     ['a place without an interior', 'shop', 0, 8],
+    ['a place still closed', 'club', 0, 8],
     ['a point off the carpet', 'town', 300, 0],
   ])('goes back to the start with %s', (_, area, x, z) => {
     expect(find(area, x, z)).toEqual(start);
@@ -35,7 +36,7 @@ describe('findSafeSpot', () => {
   it('moves a spot covered by an obstacle to a free one near it, in the coordinates of its piece', () => {
     const area = buildCityArea(catalog, ['wood'], {});
     const { x, z } = catalog.pieces.wood.anchor;
-    const spot = findSafeSpot({ area: 'wood', x: 0, z: 0 }, catalog, ['wood'], { ...area, obstacles: [{ x, z, radius: 1 }] });
+    const spot = findSafeSpot({ area: 'wood', x: 0, z: 0 }, { ...newGame(), unrolled: ['wood'] }, catalog, { ...area, obstacles: [{ x, z, radius: 1 }] });
     expect(spot.area).toBe('wood');
     expect(Math.hypot(spot.x, spot.z)).toBeGreaterThan(1.6);
     expect(Math.hypot(spot.x, spot.z)).toBeLessThan(2.1);

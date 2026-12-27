@@ -18,16 +18,22 @@ describe('pickLine', () => {
   const night: GameState = { ...newGame(), time: 'night' };
   const free: Line[] = [{ text: 'Prima.' }, { text: 'Seconda.' }, { text: 'Terza.' }];
 
-  it('prefers the sentence with more conditions, when all of them are met', () => {
+  it('alternates the sentences with more conditions with the others that fit, until all have been said', () => {
     const lines: Line[] = [
       ...free,
       { text: 'Notte.', when: { time: 'night' } },
       { text: 'Notte di estate.', when: { time: 'night', season: 'summer' } },
     ];
+    const sayFrom = (month: number, state: GameState) => Array.from({ length: 8 }, (_, index) => pickLine(lines, state, catalog, at(2026, month, 10 + index)));
+    const isEvery = (said: string[], text: string) => [0, 1].some((first) => said.every((line, index) => (line === text) === (index % 2 === first)));
 
-    expect(pickLine(lines, night, catalog, at(2026, 7, 1))).toBe('Notte di estate.');
-    expect(pickLine(lines, night, catalog, at(2026, 1, 15))).toBe('Notte.');
-    expect(free.map(({ text }) => text)).toContain(pickLine(lines, newGame(), catalog, at(2026, 7, 1)));
+    const summerNights = sayFrom(7, night);
+    expect(isEvery(summerNights, 'Notte di estate.')).toBe(true);
+    expect(new Set(summerNights).size).toBe(5);
+    const winterNights = sayFrom(1, night);
+    expect(isEvery(winterNights, 'Notte.')).toBe(true);
+    expect(new Set(winterNights).size).toBe(4);
+    expect(new Set(sayFrom(7, newGame()))).toEqual(new Set(free.map(({ text }) => text)));
   });
 
   it('says the same sentence all day and another one the day after, until all have been said', () => {
@@ -44,16 +50,61 @@ describe('pickLine', () => {
     const progress = (done: string[]) => ({ ...newGame(), stories: { nilo: { done, step: null, hint: 1 as const, choices: {} } } });
     const after: Line[] = [{ text: 'Prima.' }, { text: 'Dopo.', when: { storyDone: 'nilo' } }];
     const star: Line[] = [{ text: 'Prima.' }, { text: 'Stella.', when: { stars: { resident: 'nilo', atLeast: 1 } } }];
-    const party: Line[] = [{ text: 'Prima.' }, { text: 'Festa.', when: { day: 'party' } }];
 
     for (const [lines, reached] of [
       [after, 'Dopo.'],
       [star, 'Stella.'],
     ] as const) {
       expect(pickLine([...lines], progress([]), tiny, today)).toBe('Prima.');
-      expect(pickLine([...lines], progress(['nilo-1']), tiny, today)).toBe(reached);
+      const twoDays = [1, 2].map((day) => pickLine([...lines], progress(['nilo-1']), tiny, at(2026, 6, day)));
+      expect(twoDays.sort()).toEqual(['Prima.', reached].sort());
     }
-    expect(pickLine(party, newGame(), tiny, today)).toBe('Prima.');
+  });
+
+  it('always says the sentence of a special day on that day, whatever else fits', () => {
+    const dayOn = (id: string, date: string) => ({ id, name: id, date, firstDate: `2026-${date}`, layer: {}, story: 'nilo', boardNote: 'Oggi si balla!' });
+    const festive = { ...tinyCatalog(), days: { party: dayOn('party', '06-10'), dance: dayOn('dance', '06-11') } };
+    const lines: Line[] = [
+      ...free,
+      { text: 'Notte di estate.', when: { time: 'night', season: 'summer' } },
+      { text: 'Festa.', when: { day: 'party' } },
+      { text: 'Ballo.', when: { day: 'dance' } },
+    ];
+    const said = [9, 10, 11, 12].map((day) => pickLine(lines, night, festive, at(2026, 6, day)));
+
+    expect(said.slice(1, 3)).toEqual(['Festa.', 'Ballo.']);
+    expect(['Festa.', 'Ballo.']).not.toContain(said[0]);
+    expect(['Festa.', 'Ballo.']).not.toContain(said[3]);
+  });
+
+  describe('with the sentences of the shops', () => {
+    const starry = { ...catalog, stories: tinyCatalog().stories };
+    const shops = Object.values(catalog.places).filter(({ kind }) => kind === 'shop');
+    const star = { nilo: { done: ['nilo-1'], step: null, hint: 1 as const, choices: {} } };
+    const states: [string, GameState][] = [
+      ['by day', newGame()],
+      ['by night', night],
+      ['by day with a star', { ...newGame(), stories: star }],
+      ['by night with a star', { ...night, stories: star }],
+    ];
+
+    it.each(shops)('$name says at least 2 of them in 14 winter days, and the one of the season', ({ lines }) => {
+      const said = Array.from({ length: 14 }, (_, index) => pickLine(lines, newGame(), catalog, at(2027, 1, 7 + index)));
+      const ofWinter = lines.filter(({ when }) => when?.season === 'winter').map(({ text }) => text);
+
+      expect(new Set(said).size).toBeGreaterThanOrEqual(2);
+      expect(said).toEqual(expect.arrayContaining(ofWinter));
+    });
+
+    it.each(states)('never repeats one of the day before %s, across four years', (_, state) => {
+      const repeated = shops.flatMap(({ id, lines }) => {
+        const said = Array.from({ length: 1461 }, (_, index) => pickLine(lines, state, starry, at(2026, 1, 1 + index)));
+        return said.flatMap((text, index) => (text === said[index - 1] ? [`${id} ${index}`] : []));
+      });
+
+      expect(shops).toHaveLength(4);
+      expect(repeated).toEqual([]);
+    });
   });
 
   it('is empty when no sentence fits', () => {

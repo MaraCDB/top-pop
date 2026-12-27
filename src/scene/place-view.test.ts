@@ -1,10 +1,10 @@
-import { Group, Mesh, Scene, Vector3 } from 'three';
+import { Box3, Group, Mesh, Scene, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { BASE_LOOK } from '../core/look';
 import type { PlaceSheet } from '../core/sheets';
 import { tinyCatalog } from '../test/tiny-catalog';
-import { createPalette } from './palette';
+import { createPalette, slotCoordinate } from './palette';
 import { createPlaceView } from './place-view';
 
 const { park } = loadCatalog().places;
@@ -33,7 +33,7 @@ describe('createPlaceView', () => {
     expect(hinge.rotation.x).toBeCloseTo(Math.PI / 2);
     expect(inside.visible).toBe(true);
     expect(inside.scale.y).toBeCloseTo(1);
-    expect(meshesOf(view.root).length).toBeLessThanOrEqual(6);
+    expect(meshesOf(view.root).length).toBeLessThanOrEqual(7);
     expect(view.bodies.map(({ id }) => id)).toEqual(park.interior!.nodes.map(({ id }) => id));
     expect(new Vector3().setFromMatrixPosition(view.exit.mesh.matrixWorld)).toMatchObject({ x: park.interior!.entry.x, z: 9.4 });
   });
@@ -76,6 +76,32 @@ describe('createPlaceView', () => {
     view.setLook(lookWith({ freezer: 'hidden' }));
     expect(inside.children[0]).not.toBe(before);
     expect(view.bodies.map(({ id }) => id)).not.toContain('freezer');
+  });
+
+  it('keeps the shadows off the sky at the back of the case only', () => {
+    const { view } = build();
+    const shaded = meshesOf(view.root).filter(({ material }) => material === meshesOf(view.root)[0].material);
+    const [sky, ...others] = shaded.filter(({ receiveShadow }) => !receiveShadow);
+    const { max } = new Box3().setFromObject(sky);
+
+    expect(others).toEqual([]);
+    expect(max.z).toBeLessThan(-2);
+  });
+
+  it('dresses the plants around the park with the crown of the look', () => {
+    const { view, inside } = build();
+    const slotsOf = () => {
+      const { geometry } = inside.children[0] as Mesh;
+      const [position, uv] = ['position', 'uv'].map((name) => geometry.getAttribute(name));
+      return new Set(Array.from({ length: uv.count }, (_, index) => index).flatMap((index) => (position.getZ(index) < -0.5 ? [uv.getX(index)] : [])));
+    };
+    const white = Math.fround(slotCoordinate('white'));
+    expect(slotsOf().has(white)).toBe(false);
+
+    view.setLook({ ...BASE_LOOK, crown: 'snow' });
+    expect(slotsOf().has(white)).toBe(true);
+    view.setLook({ ...BASE_LOOK, crown: 'autumn' });
+    expect(slotsOf().has(Math.fround(slotCoordinate('leaves')))).toBe(false);
   });
 
   it('leaves the scene and frees every geometry when it closes', () => {

@@ -1,9 +1,9 @@
-import { Group, MathUtils, Mesh } from 'three';
+import { BufferGeometry, Group, MathUtils, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Look, PlaceSheet, Point, SceneNode, ShapeName, SlotName } from '../core/sheets';
+import type { Crown, Look, PlaceSheet, Point, SceneNode, ShapeName, SlotName } from '../core/sheets';
 import { exitOf } from '../core/spots';
 import { bakeParts } from './bake';
-import { ball, blob, box, frame, part, placement, placeParts, ring, SIDES, slab, tube, type Part } from './kit';
+import { ball, box, frame, part, placement, placeParts, ring, SIDES, slab, type Part } from './kit';
 import { outlineMaterial, type Palette } from './palette';
 import { createBody, type Body } from './pick';
 import { shapes } from './shapes';
@@ -27,7 +27,8 @@ interface ToyStyle {
   radius: number;
   facade: () => Part[];
   handle: () => Part[];
-  scenery: () => Part[];
+  sky: () => Part[];
+  scenery: (crown: Crown) => Part[];
 }
 
 type Baked = ReturnType<typeof bakeParts>;
@@ -59,17 +60,18 @@ const lunchBasketFacade = (): Part[] => [
   ...SIDES.map((side) => part(box(1.2, 1.5, 0.5, 0.14), 'white', [side * 4.6, 4.7, 0.2])),
 ];
 
-const parkScenery = (): Part[] => [
-  part(slab(3, 8.4, 0.05, 0.9).rotateX(-Math.PI / 2), 'sand', [-2.2, 0.03, 5.6], { flat: true }),
-  ...[-6.2, -3.4, 0.2, 3.2, 6].map((x, index) => part(blob(1.1 + (index % 2) * 0.35), index % 2 ? 'leaves' : 'leaves-light', [x, 0.6, -2.6])),
-  ...[-5.4, 5.2].flatMap((x) => [
-    part(tube(0.22, 0.32, 2, 12), 'wood', [x, 1, -1.6]),
-    part(blob(1.25), 'leaves', [x, 2.9, -1.6]),
-    part(blob(0.8), 'leaves-light', [x + 0.7, 2.4, -1.2]),
-  ]),
-  ...[-2.4, 2.6].flatMap((x, index) =>
+const parkClouds = (): Part[] =>
+  [-2.4, 2.6].flatMap((x, index) =>
     [-0.9, 0, 0.9].map((shift) => part(ball(shift === 0 ? 0.75 : 0.5), 'white', [x + shift, 7.6 + index * 0.7, -3], { scale: [1, 1, 0.4], flat: true })),
-  ),
+  );
+
+const parkScenery = (crown: Crown): Part[] => [
+  part(slab(3, 8.4, 0.05, 0.9).rotateX(-Math.PI / 2), 'sand', [-2.2, 0.03, 5.6], { flat: true }),
+  ...[-6.2, -3.4, 0.2, 3.2, 6].flatMap((x, index) => {
+    const size = 1.5 + (index % 2) * 0.4;
+    return placeParts(shapes.bush({ color: index % 2 ? 'leaves' : 'leaves-light', crown }), placement([x, 0, -2.6], [0, 0, 0], [size, size, size]));
+  }),
+  ...[-5.4, 5.2].flatMap((x) => placeParts(shapes.tree({ crown }), placement([x, 0, -1.6], [0, 0, 0], [1.3, 1.3, 1.3]))),
 ];
 
 const PLAIN_STYLE: ToyStyle = {
@@ -80,6 +82,7 @@ const PLAIN_STYLE: ToyStyle = {
   radius: 1.2,
   facade: () => [],
   handle: () => [],
+  sky: () => [],
   scenery: () => [],
 };
 
@@ -92,20 +95,27 @@ const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
     radius: 1.2,
     facade: lunchBasketFacade,
     handle: () => [part(ring(2.4, 0.34, Math.PI), 'ink', [0, HEIGHT + FLOOR - 0.1, 0], { scale: [1.2, 0.9, 1] })],
+    sky: parkClouds,
     scenery: parkScenery,
   },
 };
 
 const overshoot = (share: number) => 1 + 2.2 * (share - 1) ** 3 + 1.2 * (share - 1) ** 2;
 
-function shellParts({ shell, backdrop, radius, handle }: ToyStyle): Part[] {
+function shellParts({ shell, radius, handle }: ToyStyle): Part[] {
   const outer = { width: WIDTH, height: HEIGHT + FLOOR, radius };
   const hole = { width: WIDTH - WALL * 2, height: HEIGHT + FLOOR - WALL * 2 - 0.3, radius: Math.max(0.4, radius - WALL) };
   return [
     part(frame(outer, hole, DEPTH), shell, [0, (HEIGHT + FLOOR) / 2, 0]),
-    part(slab(WIDTH - 0.6, HEIGHT + 0.3, 0.5, radius), backdrop, [0, (HEIGHT + FLOOR) / 2, -DEPTH / 2 + 0.3], { flat: true }),
     part(box(WIDTH - WALL * 2 + 0.1, 0.14, DEPTH - 0.4, 0.04, 1), shell, [0, FLOOR - 0.05, 0], { flat: true }),
     ...handle(),
+  ];
+}
+
+function skyParts({ backdrop, radius, sky }: ToyStyle): Part[] {
+  return [
+    part(slab(WIDTH - 0.6, HEIGHT + 0.3, 0.5, radius), backdrop, [0, (HEIGHT + FLOOR) / 2, -DEPTH / 2 + 0.3], { flat: true }),
+    ...placeParts(sky(), placement([0, FLOOR, DEPTH / 2])),
   ];
 }
 
@@ -141,10 +151,9 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
   let bodies: Body[] = [];
   let opening = 1;
 
-  function add(parent: Group, { fill, outline }: Baked): void {
-    const mesh = new Mesh(fill, palette.material);
-    mesh.castShadow = mesh.receiveShadow = true;
-    parent.add(mesh, new Mesh(outline, outlineMaterial));
+  function add(parent: Group, { fill, outline }: Baked, receiveShadow = true): void {
+    parent.add(Object.assign(new Mesh(fill, palette.material), { castShadow: true, receiveShadow }));
+    if (outline.hasAttribute('position')) parent.add(new Mesh(outline, outlineMaterial));
   }
 
   function empty(parent: Group): void {
@@ -168,11 +177,12 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
       return baked ? [{ id: node.id, baked }] : [];
     });
     bodies = furniture.map(({ id, baked }) => createBody(id, baked.fill, IN_ROOM));
-    const all = [bakeParts(style.scenery()), ...furniture.map(({ baked }) => baked)].filter(({ fill }) => fill.hasAttribute('position'));
+    const all = [bakeParts(style.scenery(crown)), ...furniture.map(({ baked }) => baked)].filter(({ fill }) => fill.hasAttribute('position'));
     if (all.length === 0) return;
+    const outlines = all.map(({ outline }) => outline).filter((outline) => outline.hasAttribute('position'));
     add(inside, {
       fill: mergeGeometries(all.map(({ fill }) => fill)),
-      outline: mergeGeometries(all.map(({ outline }) => outline).filter((outline) => outline.hasAttribute('position'))),
+      outline: outlines.length > 0 ? mergeGeometries(outlines) : new BufferGeometry(),
     });
   }
 
@@ -185,6 +195,7 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
   }
 
   add(root, bakeParts(shellParts(style)));
+  add(root, bakeParts(skyParts(style)), false);
   add(hinge, bakeParts(frontParts(style, door)));
   pose();
 

@@ -654,6 +654,20 @@ describe('createWorld', () => {
       expect(game.state.where.z).toBeLessThan(parkEntry.z);
     });
 
+    it.each(['moon', 'bakery', 'closed'])('starts from the city, and saves it, when the save is in "%s"', async (area) => {
+      const closed = { ...park, id: 'closed', opens: { cityLevel: 1 } };
+      game = createGame({ ...catalog, places: { ...catalog.places, closed } }, new FakeStorage(), () => new Date(2026, 5, 1));
+      startAt({ area, x: 0, z: 8 });
+      const world = await open();
+      expect(world.status).toMatchObject({ where: HOME, view: 'city' });
+      expect(game.state.where).toEqual(HOME);
+
+      startAt(schoolDoor);
+      startAt({ area, x: 0, z: 8 });
+      expect(world.status.where).toEqual(HOME);
+      expect(game.state.where).toEqual(HOME);
+    });
+
     it('draws the shadows again when the room or its look changes', async () => {
       const world = await openInPark();
       stage.refreshShadows.mockClear();
@@ -705,6 +719,28 @@ describe('createWorld', () => {
       play(world, 20);
       expect(distanceBetween(game.state.where, schoolDoor)).toBeLessThan(0.5);
       expect(arrivals()).toHaveLength(2);
+    });
+
+    it('lets a trip asked behind the curtain go on after it', async () => {
+      const world = await open();
+      startAt(parkFront);
+      world.enter('park');
+      play(world, 0.1);
+      world.travelTo(schoolDoor);
+      play(world, 25);
+
+      expect(distanceBetween(game.state.where, schoolDoor)).toBeLessThan(0.5);
+      expect(curtains()).toEqual([true, false, true, false]);
+    });
+
+    it.each([false, true])('lets a trip to the city start from the doormat, calm %s', async (calm) => {
+      setCalm(calm);
+      startAt(exitOf(park));
+      const world = await open();
+      world.travelTo(schoolDoor);
+      play(world, 20);
+
+      expect(distanceBetween(game.state.where, schoolDoor)).toBeLessThan(0.5);
     });
 
     it('is not reached any more when the player steers on the way', async () => {

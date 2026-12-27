@@ -46,7 +46,7 @@ export function useVisits(game: Game, world: World | null, controls: Controls, s
     stop();
     controls.releaseAll();
     if (visitable.kind === 'place' && canEnter(game.state, catalog, visitable.id)) world?.enter(visitable.id);
-    else if (describeVisit(visitable, game.state, catalog, game.now()).line !== null) setChosen(visitable);
+    else if (describeVisit(visitable, game.state, catalog, game.now()).line) setChosen(visitable);
   }
 
   function updateNear(): void {
@@ -87,7 +87,7 @@ export function useVisits(game: Game, world: World | null, controls: Controls, s
   return {
     near: isCovered ? null : near,
     opened,
-    place: ground === 'city' ? null : ground,
+    place: catalog.places[ground]?.interior ? ground : null,
     isCovered,
     settle,
     openNear: settle(() => {

@@ -75,7 +75,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `movesOnRoadTap` tells whether a tap on the ground moves the player, as on a PC; a tap on a building always does.
  * The look follows the stories, the time and the date of the game by itself; `applyLook` puts another one until the next of these changes. A new crown of the plants builds the city again, from the loading screen.
  * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
- * `goTo` walks on the ground where the player is, the city or a room; `travelTo` also goes through the doors, and steering ends it. `enter` and `leave` close a curtain with the `curtain` event, change the ground and open it again; with the calm setting they are immediate. Walking on the doormat of a room leaves it.
+ * `goTo` walks on the ground where the player is, the city or a room; `travelTo` also goes through the doors, waits for a curtain already closed, and ends when the player steers. `enter` and `leave` close a curtain with the `curtain` event, change the ground and open it again; with the calm setting they are immediate. Walking on the doormat of a room leaves it.
  * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
  */
 export async function createWorld(
@@ -104,11 +104,11 @@ export async function createWorld(
   let dressedFor = lookSources();
   let look = lookOfGame();
   let cityArea = buildWalkableCity();
-  let where = findSafeSpot(game.state.where, catalog, unrolled, cityArea);
+  let where = findSafeSpot(game.state.where, game.state, catalog, cityArea);
   let area = areaAround();
   let view: View = roomAround() ? 'room' : 'city';
   let visitables = listVisitables(catalog, game.state, look.variants);
-  let savedWhere = game.state.where;
+  let savedWhere = where;
   let walker = createWalker(pointOf(where));
   let steering: Point | null = null;
   let destination: Target | null = null;
@@ -153,6 +153,10 @@ export async function createWorld(
     return { area: id, ...toLocal(anchor, point) };
   }
 
+  function saveWhere(spot: Spot): void {
+    if (spot !== game.state.where) game.change((state) => ({ ...state, where: spot }));
+  }
+
   function emit(event: WorldEvent): void {
     listeners.forEach((listener) => listener(event));
   }
@@ -176,8 +180,7 @@ export async function createWorld(
     look = next;
     cityArea = buildWalkableCity();
     area = areaAround();
-    const free = findSafeSpot(where, catalog, unrolled, cityArea);
-    if (free !== where) game.change((state) => ({ ...state, where: free }));
+    saveWhere(findSafeSpot(where, game.state, catalog, cityArea));
     if (hasNewCrown && !work.signal.aborted) {
       clear();
       refreshVisitables();
@@ -252,7 +255,9 @@ export async function createWorld(
     if (game.isCalm) actors?.room?.view.animate(Infinity);
     slowness.reset();
     game.change((state) => ({ ...state, where: spot }));
-    if (journey) travelTo(journey);
+    const next = journey;
+    journey = null;
+    if (next) travelTo(next);
   }
 
   function pass(spot: Spot): void {
@@ -366,6 +371,10 @@ export async function createWorld(
   }
 
   function travelTo(spot: Spot): void {
+    if (passage) {
+      journey = spot;
+      return;
+    }
     if (isOnSameGround(spot, where)) {
       goTo(spot);
       return;
@@ -420,7 +429,10 @@ export async function createWorld(
       destination = null;
       const nextArea = journey?.area;
       if (step.ended === 'stalled') journey = null;
-      else if (nextArea !== undefined && !roomAround()) enter(nextArea);
+      else if (nextArea !== undefined) {
+        if (roomAround()) leave();
+        else enter(nextArea);
+      }
       else if (reached) emit({ type: 'arrived', target: reached });
     }
     const place = roomAround();
@@ -430,11 +442,13 @@ export async function createWorld(
 
   const stopWatchingGame = game.subscribe(() => {
     if (game.state.where === savedWhere) return;
-    savedWhere = game.state.where;
+    savedWhere = findSafeSpot(game.state.where, game.state, catalog, cityArea);
     if (passage) emit({ type: 'curtain', isClosed: false });
     journey = passage = null;
-    placePlayer(findSafeSpot(savedWhere, catalog, unrolled, cityArea));
+    placePlayer(savedWhere);
+    saveWhere(savedWhere);
   });
+  saveWhere(where);
 
   function dispose(): void {
     page.abort();

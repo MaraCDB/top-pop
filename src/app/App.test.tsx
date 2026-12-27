@@ -647,6 +647,25 @@ describe('App', () => {
     });
   });
 
+  it.each(['moon', 'constructor', 'bakery'])('opens as in the city with a save in "%s", where nobody can be', async (area) => {
+    game.change((state) => ({ ...state, where: { area, x: 0, z: 8 } }));
+    await play();
+
+    expect(screen.getByRole('img', { name: texts['city-view'] })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Torna in città' })).toBeNull();
+  });
+
+  it('opens no panel for something that has nothing to say', async () => {
+    const silent = { ...catalog, places: { ...catalog.places, bakery: { ...catalog.places.bakery, lines: [] } } };
+    game = createGame(silent, storage, () => new Date());
+    await play();
+    moveTo(frontOfId('bakery'));
+    fireEvent.click(visitButton('Guarda: Forno')!);
+    await act(async () => {});
+
+    expect(panel()).toBeNull();
+  });
+
   it('puts the button of what is near away while the curtain is closed', async () => {
     await play();
     sendWorldEvent({ type: 'curtain', isClosed: true });

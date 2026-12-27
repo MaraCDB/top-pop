@@ -15,10 +15,7 @@ const DAY_MS = 86_400_000;
 
 const dayNumber = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
 
-/**
- * Returns the line to say now: among the ones whose conditions are all met it keeps those with the most conditions, and takes a different one every day. It returns an empty string when no line fits.
- */
-export function pickLine(lines: Line[], state: GameState, catalog: Catalog, date: Date): string {
+function chooseByRule(lines: Line[], state: GameState, catalog: Catalog, date: Date) {
   const today = dayEventOf(state, catalog, date)?.id;
   const fitting = lines.flatMap(({ text, when = {} }) => {
     const { time, season, day, storyDone, stars } = when;
@@ -29,11 +26,32 @@ export function pickLine(lines: Line[], state: GameState, catalog: Catalog, date
       storyDone && isStoryOver(state, catalog, storyDone),
       stars && starsOf(state, catalog, stars.resident) >= stars.atLeast,
     ].filter((answer) => answer !== undefined);
-    return answers.every(Boolean) ? [{ text, conditions: answers.length }] : [];
+    return answers.every(Boolean) ? [{ text, conditions: answers.length, isOfToday: day !== undefined }] : [];
   });
   const most = Math.max(...fitting.map(({ conditions }) => conditions));
+  const ofToday = fitting.filter(({ isOfToday }) => isOfToday);
   const best = fitting.filter(({ conditions }) => conditions === most);
-  return best[dayNumber(date) % best.length]?.text ?? '';
+  const others = fitting.filter(({ conditions }) => conditions < most);
+  const days = dayNumber(date);
+  const isSpecial = ofToday.length > 0;
+  const turn = isSpecial || others.length === 0 ? days : Math.floor(days / 2);
+  const group = isSpecial ? ofToday : others.length > 0 && days % 2 !== 0 ? others : best;
+  return { text: group[turn % group.length]?.text ?? '', texts: fitting.map(({ text }) => text), isSpecial };
+}
+
+/**
+ * Returns the line to say now, the same for the whole day, among the ones whose conditions are all met: one day a line with the most conditions, the next day one of the others, and in turn inside each group, so that all of them are said. When all have the same number of conditions they simply take turns.
+ * A line tied to the special day of today always wins. Where a season or a special day changes what fits, a line that would be said two days in a row gives way to another one, if there is one. It returns an empty string when no line fits.
+ */
+export function pickLine(lines: Line[], state: GameState, catalog: Catalog, date: Date): string {
+  const [yesterday, today, tomorrow] = [-1, 0, 1].map((shift) =>
+    chooseByRule(lines, state, catalog, new Date(date.getFullYear(), date.getMonth(), date.getDate() + shift)),
+  );
+  const isRepeated =
+    (today.text === yesterday.text && today.texts.length >= yesterday.texts.length) ||
+    (today.text === tomorrow.text && today.texts.length > tomorrow.texts.length);
+  if (today.isSpecial || !isRepeated) return today.text;
+  return today.texts.find((text) => text !== yesterday.text && text !== tomorrow.text) ?? today.text;
 }
 
 /**

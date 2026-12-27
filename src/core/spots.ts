@@ -31,11 +31,11 @@ const CLOSE_VISIT_DISTANCE = 2;
 const EXIT_Z = 9.4;
 
 /**
- * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior, a piece still rolled up or a point off the carpet. When an obstacle covers the spot, returns the nearest free one.
+ * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior or still closed, a piece still rolled up or a point off the carpet. When an obstacle covers the spot, returns the nearest free one.
  */
-export function findSafeSpot(spot: Spot, catalog: Catalog, unrolled: string[], area: CityArea): Spot {
-  const piece = openPieces(catalog, unrolled).find(({ id }) => id === spot.area);
-  if (!piece) return Object.hasOwn(catalog.places, spot.area) && catalog.places[spot.area].interior ? spot : newGame().where;
+export function findSafeSpot(spot: Spot, state: GameState, catalog: Catalog, area: CityArea): Spot {
+  const piece = openPieces(catalog, state.unrolled).find(({ id }) => id === spot.area);
+  if (!piece) return canEnter(state, catalog, spot.area) ? spot : newGame().where;
   const point = toWorld(piece.anchor, spot);
   if (!staysOnCarpet(area, point, point)) return newGame().where;
   const free = findFreePoint(area, point);
