@@ -8,7 +8,7 @@ type FingerEvent = PointerEvent & { currentTarget: HTMLDivElement };
 const CENTRE: Point = { x: 0, z: 0 };
 
 /**
- * The joystick under the left thumb: it follows one finger, also outside its edge, and gives its direction to `onSteer`, or null when the finger is near the centre or gone.
+ * The joystick under the right thumb: it follows one finger, also outside its edge, and gives its direction to `onSteer`, or null when the finger is near the centre or gone.
  */
 export function Joystick({ label, onSteer }: { label: string; onSteer: (direction: Point | null) => void }) {
   const [knob, setKnob] = useState(CENTRE);

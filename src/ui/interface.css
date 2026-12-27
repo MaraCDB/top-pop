@@ -133,15 +133,21 @@ nav button {
   pointer-events: auto;
 }
 
-@media (max-height: 480px), (pointer: coarse) {
+@media (max-height: 480px) {
   nav {
     justify-content: flex-end;
   }
 }
 
+@media (pointer: coarse) {
+  nav {
+    justify-content: flex-start;
+  }
+}
+
 .joystick {
   position: absolute;
-  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
   width: 112px;
   height: 112px;
