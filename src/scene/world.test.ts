@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { createGame, type Game } from '../app/game';
 import { distanceBetween } from '../core/geometry';
+import { buildCityArea, isWayClear, openPieces } from '../core/movement';
 import type { Spot } from '../core/sheets';
 import { FakeStorage } from '../test/fake-storage';
+import { listPlants } from './city';
 import { startingQuality } from './quality';
 import { createSignTexture } from './sign-texture';
 import { createStage, type Stage } from './stage';
@@ -216,7 +218,7 @@ describe('createWorld', () => {
     expect(new Vector3(HOME.x, 1, HOME.z).project(camera).x).toBeCloseTo(0);
   });
 
-  it('lowers the quality one step at a time when the frames are slow, and frees the ground of the hidden plants', async () => {
+  it('lowers the quality one step at a time when the frames are slow', async () => {
     const world = await open();
     const steps = [world.status.quality];
     for (let count = 0; count < 5; count++) {
@@ -234,6 +236,59 @@ describe('createWorld', () => {
     ]);
     expect(stage.resize).toHaveBeenLastCalledWith(1440, 900, 1);
     expect(stage.refreshShadows).toHaveBeenCalled();
+  });
+
+  it('lets the player through where a lower quality no longer draws a plant', async () => {
+    const world = await open();
+    const hidden = listPlants(openPieces(catalog, [])).slice(30);
+    const area = buildCityArea(catalog, [], {});
+    const plant = catalog.pieces.town.nodes.find(
+      ({ id, x, z, block }) =>
+        block &&
+        hidden.includes(id) &&
+        isWayClear(area, { x: x - 3, z }, { x: x + 3, z }) &&
+        area.obstacles.filter((obstacle) => distanceBetween(obstacle, { x, z }) < 5).length === 1,
+    )!;
+    const crossPlant = () => {
+      game.change((state) => ({ ...state, where: { area: 'town', x: plant.x - 3, z: plant.z } }));
+      world.steer({ x: 1, z: 0 });
+      let detour = 0;
+      while (game.state.where.x < plant.x + 2) {
+        world.frame(FRAME);
+        detour = Math.max(detour, Math.abs(game.state.where.z - plant.z));
+      }
+      world.steer(null);
+      return detour;
+    };
+
+    expect(crossPlant()).toBeGreaterThan(1);
+    for (let count = 0; count < 3; count++) play(world, 3.3, 50);
+    expect(world.status.quality.trees).toBe(30);
+    expect(crossPlant()).toBeCloseTo(0);
+  });
+
+  it('keeps the decorations still and the camera on the player in a calm game', async () => {
+    const world = await open();
+    const tilts = () => {
+      const found: number[] = [];
+      scene.traverse(({ children, rotation }) => {
+        if (children.length > 0) found.push(rotation.z);
+      });
+      return found;
+    };
+    game.change((state) => ({ ...state, settings: { ...state.settings, calm: true } }));
+    world.frame(FRAME);
+    const still = tilts();
+    play(world, 1);
+    expect(tilts()).toEqual(still);
+
+    world.steer({ x: 1, z: 0 });
+    play(world, 0.2);
+    expect(camera.position.x).toBeCloseTo(game.state.where.x);
+    game.change((state) => ({ ...state, settings: { ...state.settings, calm: false } }));
+    play(world, 0.2);
+    expect(camera.position.x).toBeLessThan(game.state.where.x - 0.5);
+    expect(tilts()).not.toEqual(still);
   });
 
   it('starts again from the loading screen after a lost graphics context, with the player where it was', async () => {
@@ -279,6 +334,8 @@ describe('createWorld', () => {
   it('frees everything and stops listening', async () => {
     const world = await open();
     const released = vi.fn();
+    const signs = await Promise.all(vi.mocked(createSignTexture).mock.results.map(({ value }) => value as Promise<Texture>));
+    const signsReleased = signs.map((sign) => vi.spyOn(sign, 'dispose'));
     scene.traverse((node) => {
       if (node instanceof Mesh) node.geometry.addEventListener('dispose', released);
     });
@@ -291,6 +348,8 @@ describe('createWorld', () => {
     game.change((state) => ({ ...state, where: { ...HOME, x: 20 } }));
 
     expect(released.mock.calls.length).toBeGreaterThan(30);
+    expect(signs.length).toBeGreaterThan(5);
+    for (const release of signsReleased) expect(release).toHaveBeenCalled();
     expect(scene.children).toHaveLength(0);
     expect(stage.dispose).toHaveBeenCalledOnce();
     expect(stage.draw).toHaveBeenCalledTimes(drawn);
