@@ -266,6 +266,7 @@ Come la pesca: si gioca quando si vuole, non si perde, non danno monete. La prim
 | **Trova il passo** | discoteca | Si inventa un ballo di quattro mosse. Gli abitanti lo imparano e lo rifanno in giro |
 | **Il parcheggio** | parcheggio della città | Le auto, di lunghezze diverse, scorrono avanti e indietro finché una riesce a uscire |
 | **L'incrocio dei fiori** | fioraio | Si scelgono due semi, si incrociano e nasce una pianta nuova da collezionare |
+| **L'allevamento dei pesci** | porto | Si fanno incontrare i pesci in una vasca e ne nascono di nuovi da collezionare |
 | **Tiro a canestro** | campo da basket | Si tira a canestro, e il canestro si sposta su e giù e a destra e sinistra: diventa sempre più difficile |
 
 **Il parcheggio** è un'idea di Mara del 27 dicembre 2026, non ancora approvata. Mara ha mostrato due giochi come spunto: una tavola con le auto da far scorrere e un labirinto in cui ogni auto va al suo posto. Proposta: la regola del primo con l'ambiente del secondo, cioè posti segnati, siepi e una sbarra che si alza quando l'uscita è libera. Arriverebbe dopo l'uscita, con disegni solo originali.
@@ -282,7 +283,40 @@ Proposte di Claude, da approvare:
 - Arriva dopo l'uscita, con la storia breve "Il girasole testardo", che darebbe il primo seme.
 - Restano fuori la vendita delle piante e la crescita in tempo reale: il gioco non ha monete né attese.
 
+**Il vaso di Vasco**, nome provvisorio, è il gioco dell'incrocio dei fiori che Mara ha cominciato il 27 dicembre 2026 come gioco da solo, da integrare poi in Top Pop Ville come Top-Pet. Vasco è l'assistente della fioraia: nel primo mockup è una lumaca con i baffi e il papillon, con un vaso al posto del guscio.
+
+Idea di Mara, da approvare con il resto: un **giardino** con un certo numero di vasi, in cui mettere le piante preferite tra quelle sbloccate. Nella versione integrata, dopo il salvataggio, il giardino si vede anche in città.
+
+Proposte di Claude per il giardino, da approvare:
+
+- Sei vasi, accanto al negozio del fioraio. In città si vedono solo le piante messe nei vasi.
+- La pianta unisce una forma e un disegno: bastano sei forme e sei disegni in 3D per avere tutte le piante.
+- Il gioco dei fiori salva l'elenco dei vasi con gli identificativi delle piante. Top Pop Ville legge solo quell'elenco, come legge il pet scelto da Top-Pet.
+- La velocità con i sei vasi si misura sul telefono prima di decidere.
+
 **Il tiro a canestro** è un'idea di Mara del 27 dicembre 2026, non ancora approvata né assegnata a una versione. Al campo da basket, che in città c'è già, si gioca al classico tiro a canestro. Diventa più difficile andando avanti: il canestro si sposta su e giù e a destra e sinistra. Da decidere: come si tira sul telefono, se c'è un premio, come finisce una partita e in quale uscita arriva.
+
+**L'allevamento dei pesci** è un'idea di Mara del 27 dicembre 2026, da tenere per il porto, non ancora approvata né assegnata a una versione. Lo cura un vecchio pescatore che ha smesso di pescare e si è messo ad allevare pesci: si era affezionato, e ributtava in mare tutto quello che prendeva. Forse è il fratello di Elio, il barcaiolo. Mara pensa anche a un gioco dei pesci da solo, sul Lab, come vorrebbe fare con i fiori.
+
+Come arriva l'acquario, nell'idea di Mara:
+
+1. Finita la storia della barca, il pescatore dice: "Ah, quindi non mi resta che ripopolare il nostro bel mare". E se ne va nella sua casetta.
+2. Sulla casetta, dove poi apparirà l'acquario, all'inizio c'è scritto: "Ci vuole tempo per questo progetto...".
+3. Più avanti il pescatore chiede aiuto, perché non riesce più a stare dietro agli incroci. Da lì si gioca.
+
+Due aggiunte di Claude, accettate da Mara il 27 dicembre 2026:
+
+- L'acquario apre con un passo della storia, non dopo giorni di attesa: il cartello non promette una data, come per la scuola.
+- I pesci nati nell'acquario poi si vedono nuotare al porticciolo: il mare si ripopola davvero, un incrocio alla volta.
+
+Proposte di Claude, da approvare:
+
+- È un mare, non un lago: la spiaggia della prima versione ha già il mare, e la barca porta alle isole.
+- Prima si fa il gioco dei fiori, poi quello dei pesci, riusando la regola degli incroci e la collezione.
+- Per non avere due giochi uguali, nei pesci il bello è la vasca viva: nuotano, si inseguono, reagiscono al cibo e al dito.
+- Non sta al rifugio: lì si adottano animali che cercano casa.
+- Se sono fratelli, ognuno nasconde all'altro il suo segreto: Elio ha paura del mare aperto, il pescatore non riesce più a pescare. Tutti e due danno la colpa alla barca rotta. Quando la barca è pronta, le scuse finiscono insieme.
+- Da decidere: come sta insieme alla pesca semplice della prima versione, che resta.
 
 ## 5. Il pet
 
@@ -369,3 +403,4 @@ Niente di urgente: queste risposte servono quando si progetta il pezzo che rigua
 7. **Il parcheggio** della sezione 4: si fa? Con la regola delle auto che scorrono?
 8. **L'incrocio dei fiori** della sezione 4: si fa? I semi restano per sempre o si consumano? Va bene senza vendere le piante e senza aspettare che crescano?
 9. **Il tiro a canestro** della sezione 4: si fa? Come si tira sul telefono, qual è il premio, come finisce una partita e in quale uscita arriva?
+10. **L'allevamento dei pesci** della sezione 4: si fa anche dentro il gioco, al porto, o solo da solo sul Lab? Come si chiama il pescatore?
