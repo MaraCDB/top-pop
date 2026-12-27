@@ -101,7 +101,7 @@
     { "id": "flower-6", "shape": "flower", "x": -40.26, "z": -8.04 },
     { "id": "pine-6", "shape": "pine", "x": 35.86, "z": -24.23, "scale": 1.14, "block": { "radius": 0.7 } },
     { "id": "pine-7", "shape": "pine", "x": 18.54, "z": 28.93, "scale": 1.13, "block": { "radius": 0.7 } },
-    { "id": "bush-11", "shape": "bush", "x": 39.63, "z": 20.91, "scale": 1.11, "color": "leaves-dark" },
+    { "id": "bush-11", "shape": "bush", "x": 40.03, "z": 21.61, "scale": 1.11, "color": "leaves-dark" },
     { "id": "tree-12", "shape": "tree", "x": -21.44, "z": 27.13, "scale": 1.14, "color": "leaves", "block": { "radius": 0.7 } },
     { "id": "pine-8", "shape": "pine", "x": 43.73, "z": 17.46, "scale": 0.88, "block": { "radius": 0.7 } },
     { "id": "bush-12", "shape": "bush", "x": 17.2, "z": -32.72, "scale": 1.13, "color": "leaves-dark" },
