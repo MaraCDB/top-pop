@@ -1,8 +1,8 @@
 # Top Pop Ville: design doc della prima versione
 
-Data: 26 dicembre 2026. Stato: **approvato da Mara il 26 dicembre 2026**, comprese tutte le proposte [P]. Modificato il 27 dicembre 2026 con le nuove decisioni di Mara: case degli amici, indizio della "A", crescita sui quattro lati, joystick sul telefono, lavoro su `main`. Task: TOP-4, epica TOP-1.
+Data: 26 dicembre 2026. Stato: **approvato da Mara il 26 dicembre 2026**, comprese tutte le proposte [P]. Modificato il 27 dicembre 2026 con le nuove decisioni di Mara: case degli amici, indizio della "A", crescita sui quattro lati, joystick sul telefono, lavoro su `main`. Alla chiusura della F1 si sono aggiunti armadio e balconata in casa, il pappagallino nel bosco, la fascia "gioco in sviluppo", il joystick a destra, la scelta tra telefono e console su PC e il pulsante per tornare al Lab: queste aggiunte sono **da rivedere** prima della F2. Task: TOP-4, epica TOP-1.
 
-Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, approvata da Mara: il 26 dicembre 2026 con questo documento, il 27 dicembre 2026 per le case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3).
+Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, approvata da Mara: il 26 dicembre 2026 con questo documento, il 27 dicembre 2026 per le case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3). **[P nuova]** = proposta scritta alla chiusura della F1, ancora da approvare.
 
 ## 1. In breve
 
@@ -72,7 +72,7 @@ Il codice del mockup è usa e getta. Il gioco si riscrive pulito e dal mockup pr
 ### 5.1 Inizio [P]
 
 1. Compare il tappeto arrotolato con il logo. Un tocco lo srotola ed ecco la città: lo srotolamento si vede subito, non solo dopo la prima storia.
-2. Si crea il personaggio: pelle, capelli, vestiti, accessorio, nome. Il nome resta sul dispositivo. Si può cambiare tutto in seguito.
+2. Si crea il personaggio: pelle, capelli, vestiti, accessorio, nome. Il nome resta sul dispositivo. Si può cambiare tutto in seguito, dall'armadio di casa **[M]** o dalle impostazioni.
 3. Si parte davanti a casa, con il monopattino. Il primo hint porta da Nilo.
 
 ### 5.2 La città
@@ -82,6 +82,7 @@ Il codice del mockup è usa e getta. Il gioco si riscrive pulito e dal mockup pr
 - Luoghi in cui si entra: **casa** (televisore), **parco** (cestino della merenda), **videoteca** (videocassetta gigante). **[P]**
 - **Bosco e spiaggia** sono i due pezzi di tappeto della prima versione **[M]**. Stanno all'aperto e si percorrono come la città. **[P]**
 - **Bosco:** la torretta è una scena a parte, con la vista dall'alto. La vista mostra la città com'è in quel momento: prima un rotolo in fondo alla strada, poi il mare. Il bosco prende il posto delle capitali, che nel mockup stavano sotto il rotolo e arriveranno con la loro espansione. **[P]**
+- **Pappagallino:** passa per un momento nel bosco di Teo, senza spiegazioni. È il primo dei pet che arriveranno dopo l'uscita. **[M]** Si posa su un ramo quando la lanterna illumina il bosco e non c'è più quando finisce la storia di Teo. Nessuno ne parla e un tocco non mostra nessuna frase. **[P nuova]**
 - **Spiaggia:** sabbia, mare e un porticciolo dove si pesca. La barca si vede ma è in riparazione. **[M]** Un tocco sulla barca mostra una frase. **[P]**
 - **Piazza piccola** al centro della città di partenza, con la bacheca. Fa parte della città: non è un terzo pezzo di tappeto. **[M]** Che cosa mostra la bacheca è nella sezione 5.6.
 - **Scuola:** l'edificio si vede ma è chiuso. Un tocco mostra una frase che dice che aprirà, senza una data. **[P]**
@@ -97,7 +98,7 @@ Il codice del mockup è usa e getta. Il gioco si riscrive pulito e dal mockup pr
 
 - In monopattino o a piedi. **[M]**
 - **Telefono:** un joystick virtuale classico, come nei giochi per telefono. Il personaggio va nella direzione del dito. Non ci si muove indicando un punto della strada, come sul PC. **[M]** (27 dicembre 2026)
-- Il joystick sta in basso a sinistra, in città e nei luoghi, e sparisce quando si apre un dialogo o un pannello. Un tocco su un luogo, una persona o un segno porta ancora lì il personaggio da solo; un tocco sulla strada non fa nulla. **[P]**
+- Il joystick sta in basso a destra, perché a sinistra è scomodo **[M]** (27 dicembre 2026); il pulsante monopattino/a piedi sta in basso a sinistra **[P nuova]**. Il joystick c'è in città e nei luoghi, e sparisce quando si apre un dialogo o un pannello. Un tocco su un luogo, una persona o un segno porta ancora lì il personaggio da solo; un tocco sulla strada non fa nulla. **[P]**
 - **PC:** tocco su una strada, un luogo o una persona, oppure frecce. **[M]**
 - Il personaggio non deve mai girare all'infinito attorno a un ostacolo. Regole già trovate con il mockup: lo scivolamento segue il verso del movimento; il viaggio finisce se il giocatore quasi non si sposta per 0,3 s o se per 1 s non si avvicina alla meta. Da provare in simulazione a 60, 30 e 20 fotogrammi al secondo.
 
@@ -178,7 +179,9 @@ Come funziona **[P]**:
 
 - Mobili e decorazioni si guadagnano. **[M]**
 - Si ottengono con i capitoli, le giornate speciali e le sorprese del giorno. Non c'è una moneta. **[P]**
-- Una stanza. Si sceglie un oggetto dall'inventario, si tocca dove metterlo, si ruota, si toglie. Gli oggetti si agganciano a una griglia e non si sovrappongono. Colore di pareti e pavimento a scelta. **[P]**
+- La casa ha un **armadio** per cambiare il personaggio e una **balconata**, cioè un secondo piano. **[M]**
+- La balconata è una seconda zona della casa, piccola e piatta, con la ringhiera. Ci si arriva toccando la scala, e toccandola di nuovo si scende. Un tocco sull'armadio apre la schermata del personaggio. **[P nuova]**
+- Stanza e balconata si arredano allo stesso modo. Si sceglie un oggetto dall'inventario, si tocca dove metterlo, si ruota, si toglie. Gli oggetti si agganciano a una griglia e non si sovrappongono. Colore di pareti e pavimento a scelta. **[P]**
 - 25 oggetti nella prima versione: 9 dai capitoli, 1 dal finale comune, 4 dalle giornate speciali, 11 dalle sorprese del giorno. **[P]**
 
 ### 5.8 Stagioni, giornate speciali, sorprese
@@ -195,7 +198,8 @@ La città cambia con le stagioni e gli eventi **[M]**. Come funziona **[P]**:
 ### 5.9 Schermi
 
 - **Telefono [M]:** verticale e orizzontale, con il joystick virtuale per muoversi (sezione 5.3) e il tocco per il resto.
-- **PC [M]:** stessa pagina, dentro una finestra che simula una console, con croce direzionale e pulsanti A e B cliccabili oltre alla tastiera.
+- **PC [M]:** stessa pagina, dentro una finestra che simula una console, con croce direzionale e pulsanti A e B cliccabili oltre alla tastiera. Due pulsanti in alto a destra, "Telefono" e "Console", passano dalla console a un telefono dritto con il joystick e viceversa, come in Top-Pet. **[M]** (27 dicembre 2026) All'inizio c'è la console e la scelta resta sul dispositivo. **[P nuova]**
+- **Torna al Lab:** un pulsante sempre visibile riporta a `https://lab.maramelchiori.it/`. **[M]** (27 dicembre 2026) Sta in alto a sinistra, anche durante il caricamento e gli avvisi. **[P nuova]**
 - Schermate: titolo, città, luogo, mappa, biglietto della missione, bacheca, personaggio, casa in modalità arredo, album, impostazioni.
 - Impostazioni **[P]:** volume, movimento ridotto, testo più grande, copia dei progressi, ricomincia da capo (con doppia conferma).
 
@@ -284,6 +288,7 @@ L'anteprima gira sul PC di Mara e si apre anche dal telefono, sulla stessa rete 
 - Indirizzo: `https://lab.maramelchiori.it/top-pop/`. **[M]** Non cambia dopo l'uscita: cambiarlo romperebbe le installazioni sulla schermata Home e l'accesso ai salvataggi.
 - Il Lab pubblica da solo i repository GitHub pubblici con argomento `lab`, all'indirizzo `/<nome del repository in minuscolo>/`, circa 2 minuti dopo ogni push su `main`. Esegue lui la build, descritta in `publish.json` (`build` e `output: dist`), e passa il percorso in `PUBLISH_BASE_PATH`: i file costruiti non vanno nel repository. Il repository resta `top-pop`.
 - Tutto il lavoro si fa su `main` **[M]**: fino all'uscita l'indirizzo mostra il gioco in costruzione. La versione finale si pubblica con il sì di Mara.
+- Fino all'uscita la pagina resta visibile ai motori di ricerca e in alto scorre una fascia: dice che il gioco è in sviluppo e porta a `www.maramelchiori.it`. **[M]** Con "riduci movimento" sta ferma.
 - Prima di pubblicare: controllare il nome su Google Play e nei registri dei marchi (UIBM, EUIPO). **[M]**
 
 ### 6.5 Velocità
@@ -318,4 +323,12 @@ Qualità richiesta: controllo dei tipi, ESLint e build puliti; test automatici p
 
 ## 9. Domande aperte per Mara
 
-Nessuna. Il 27 dicembre 2026 Mara ha approvato anche le sette case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3), insieme al sì per la F1.
+Cinque dettagli, segnati **[P nuova]** nel testo, aspettano la risposta di Mara prima della F2:
+
+1. **Pappagallino** (sezione 5.2): si posa su un ramo quando la lanterna illumina il bosco, non c'è più quando finisce la storia di Teo, e un tocco non mostra nessuna frase.
+2. **Pulsante monopattino/a piedi** (sezione 5.3): in basso a sinistra.
+3. **Balconata e armadio** (sezione 5.7): la balconata è una seconda zona piatta, raggiunta toccando la scala; un tocco sull'armadio apre la schermata del personaggio.
+4. **Vista su PC** (sezione 5.9): all'inizio c'è la console e la scelta resta sul dispositivo.
+5. **"Torna al Lab"** (sezione 5.9): in alto a sinistra, anche durante il caricamento e gli avvisi.
+
+Il resto è approvato: il 27 dicembre 2026 Mara ha approvato anche le sette case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3), insieme al sì per la F1. Dopo la prova sul telefono ha confermato il joystick a destra.

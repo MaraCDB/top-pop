@@ -11,10 +11,12 @@
 - Fuori dal centro: luna park, zoo, cantiere, aeroporto, bosco.
 - La mappa della sezione 2.
 - **La casa**, nella prima versione, ha un armadio per cambiare il personaggio e una balconata, cioè un secondo piano.
-- **top-pet**, il gioco dei pet, fa parte di Top Pop Ville: si apre in casa toccando il pet, e nella stessa schermata si scelgono e si vestono i pet. Sarà anche un gioco a sé, più generico e con più animali. La versione finale la prepara Mara, poi si integra qui.
-- **Gli animali** vengono dal rifugio, senza monete, e se ne possono avere più di uno. Quelli nuovi arrivano in base al livello. Sono sei: gatto, cane, tartaruga, coniglio, criceto e pappagallino. Gli ultimi tre si incontrano prima nelle storie, poi si sbloccano al rifugio.
+- **Top-Pet**, il gioco dei pet, fa parte di Top Pop Ville: si apre in casa toccando il pet, e nella stessa schermata si scelgono e si vestono i pet. È anche un gioco a sé. Mara ha consegnato la versione finita il 27 dicembre 2026: si integra dopo la fase F1.
+- **Gli animali** vengono dal rifugio, senza monete, e se ne possono avere più di uno. Si sbloccano andando avanti con la storia. Sono sei: gatto, cane, tartaruga, coniglio, criceto e pappagallino. Gli ultimi tre si incontrano prima nelle storie, poi si sbloccano al rifugio.
+- **Il rifugio sblocca una specie**, non un singolo animale, con un messaggio come "Ora puoi adottare tartarughe, vai a casa e personalizzala". Nome e colore si scelgono a casa, in Top-Pet.
 - **Il pappagallino** passa per un momento nel bosco di Teo già nella prima versione, senza spiegazioni.
-- **In città** un pet alla volta segue il giocatore. Sono tutti della stessa dimensione e seguono tutti nello stesso modo.
+- **In città** un pet alla volta segue il giocatore. Sono tutti della stessa dimensione e seguono tutti nello stesso modo. In città si vedono solo l'animale e il suo colore, senza accessori.
+- **Anche gli abitanti** hanno un pet vicino, se il telefono lo regge.
 
 **Forse, idea di Mara:** qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
 
@@ -262,25 +264,51 @@ Come la pesca: si gioca quando si vuole, non si perde, non danno monete. La prim
 | **Radio** | casa | Si gira la manopola e si trovano stazioni: musica, meteo di Agnese, storie di Olga, con il testo a schermo |
 | **Slitta** | montagna | Discesa libera: si sceglie la strada, si raccolgono cose buffe sul cappello |
 | **Trova il passo** | discoteca | Si inventa un ballo di quattro mosse. Gli abitanti lo imparano e lo rifanno in giro |
+| **Il parcheggio** | parcheggio della città | Le auto, di lunghezze diverse, scorrono avanti e indietro finché una riesce a uscire |
+| **L'incrocio dei fiori** | fioraio | Si scelgono due semi, si incrociano e nasce una pianta nuova da collezionare |
+| **Tiro a canestro** | campo da basket | Si tira a canestro, e il canestro si sposta su e giù e a destra e sinistra: diventa sempre più difficile |
+
+**Il parcheggio** è un'idea di Mara del 27 dicembre 2026, non ancora approvata. Mara ha mostrato due giochi come spunto: una tavola con le auto da far scorrere e un labirinto in cui ogni auto va al suo posto. Proposta: la regola del primo con l'ambiente del secondo, cioè posti segnati, siepi e una sbarra che si alza quando l'uscita è libera. Arriverebbe dopo l'uscita, con disegni solo originali.
+
+**L'incrocio dei fiori** è un'idea di Mara del 27 dicembre 2026, non ancora approvata. Dal fioraio si incrociano i semi, che si trovano nelle missioni oppure in giro per la città e nel bosco, e ogni incrocio può svelare una pianta nuova da collezionare. Lo spunto è un gioco "tipo Plant Tycoon": da lì si prendono l'incrocio e la raccolta delle piante scoperte. Nome e disegni saranno originali.
+
+Proposte di Claude, da approvare:
+
+- La stessa coppia di semi dà sempre la stessa pianta: si scopre provando, non per fortuna.
+- I semi non si consumano e la pianta cresce subito: niente sprechi e niente attese.
+- La pianta unisce la forma di un genitore e il colore dell'altro, e ha un nome buffo: si riconosce anche senza distinguere i colori.
+- Le piante scoperte stanno in una pagina dell'album. Quelle che mancano mostrano la sagoma e un indizio del fioraio.
+- Si comincia con 6 semi, cioè 15 incroci. Le piante possono decorare la stanza e la balconata.
+- Arriva dopo l'uscita, con la storia breve "Il girasole testardo", che darebbe il primo seme.
+- Restano fuori la vendita delle piante e la crescita in tempo reale: il gioco non ha monete né attese.
+
+**Il tiro a canestro** è un'idea di Mara del 27 dicembre 2026, non ancora approvata né assegnata a una versione. Al campo da basket, che in città c'è già, si gioca al classico tiro a canestro. Diventa più difficile andando avanti: il canestro si sposta su e giù e a destra e sinistra. Da decidere: come si tira sul telefono, se c'è un premio, come finisce una partita e in quale uscita arriva.
 
 ## 5. Il pet
 
 **Deciso da Mara il 27 dicembre 2026**
 
 - I pet si adottano al **rifugio** di Nives. Non si compra niente: niente monete.
-- Se ne possono avere più di uno. Quelli nuovi diventano disponibili in base al livello.
+- Se ne possono avere più di uno. Il rifugio sblocca una **specie** alla volta, andando avanti con la storia. Il messaggio è come "Ora puoi adottare tartarughe, vai a casa e personalizzala": nome e colore si scelgono a casa.
 - Gli animali sono sei: gatto, cane, tartaruga, coniglio, criceto e pappagallino. Coniglio, criceto e pappagallino si incontrano prima nelle storie, poi si sbloccano al rifugio.
 - Il pappagallino fa una breve comparsa nel bosco di Teo già nella prima versione. Nessuno la spiega.
 - Un pet alla volta segue il giocatore in città. Tutti hanno la stessa dimensione e seguono nello stesso modo: ai bambini il realismo non importa.
-- Toccando il pet in casa, o forse la sua cuccia, si apre **top-pet**: un minigioco, con la schermata per scegliere e vestire i pet. Dentro Top Pop Ville ci sono solo gli animali del rifugio. Il gioco a sé ne avrà di più.
-- La versione finale di top-pet la prepara Mara. Prima di allora qui non si progetta e non si costruisce.
+- In città si vedono solo l'animale e il suo colore: gli accessori restano in Top-Pet. Si parte dal pet del mockup e si rende ogni animale più riconoscibile.
+- Anche gli abitanti hanno un pet vicino, se è fattibile. Si usano gli stessi modelli, fermi accanto a loro, e la velocità si misura sul Pocophone.
+- Toccando il pet in casa, o forse la sua cuccia, si apre **Top-Pet**: un gioco nel gioco, con la schermata per scegliere e vestire i pet.
+
+**Top-Pet, consegnato da Mara il 27 dicembre 2026**
+
+- È un gioco 2D finito, con un progetto suo: sei animali, nome, colore, cure, vestiti, costumi e piccoli giochi. Funziona da solo sul Lab oppure dentro Top Pop Ville.
+- Il premio sono i **cuori**. Le stelle restano l'amicizia con gli abitanti.
+- Le barre dei bisogni scendono piano e poi si fermano. Il pet non si ammala mai e nessuna energia limita il gioco.
+- Si integra dopo la chiusura della F1: prima i documenti e il piano, poi il sì di Mara, poi il codice.
 
 **Proposte da approvare**
 
-- Il primo pet arriva con una storia in tre capitoli: conoscersi, fidarsi, tornare a casa insieme. Si passa del tempo con gli animali, e alla fine **è uno di loro a scegliere te**. Gli altri arrivano dopo, ognuno con una piccola storia.
-- Gatto, cane e tartaruga si sbloccano con il livello. Coniglio, criceto e pappagallino si sbloccano dopo la loro storia.
+- Il primo pet arriva con una storia in tre capitoli: conoscersi, fidarsi, tornare a casa insieme. Gli altri arrivano dopo, ognuno con una piccola storia.
 - Tre caratteri: un gatto che ruba calzini, un cane che ha paura delle foglie, una tartaruga velocissima finita al rifugio per sbaglio.
-- **Nessuna barra che scende.** Se manchi un mese, ti racconta che cosa ha fatto: "Ho dormito in 11 posti. Il migliore è il forno".
+- Se manchi un mese, il pet ti racconta che cosa ha fatto: "Ho dormito in 11 posti. Il migliore è il forno".
 - I bisogni sono scenette scritte, non ripetute: non "ho fame", ma "voglio assaggiare quello che ha mangiato Nilo".
 - Aiuta nelle storie: fiuta, si infila, trova. Non è mai obbligatorio.
 
@@ -332,10 +360,12 @@ Niente di urgente: queste risposte servono quando si progetta il pezzo che rigua
 2. **L'ordine** della sezione 8.
 3. **"Sotto il tappeto"** è l'unico luogo che non era in nessun elenco: si tiene?
 4. **I pet:**
-   - va bene che il primo sia l'animale a scegliere il giocatore, senza bisogni che scendono?
-   - quale livello conta per sbloccarli, e come si unisce all'incontro nelle storie?
+   - quale momento della storia sblocca ogni specie?
    - in quali storie compaiono coniglio e criceto, e dove torna il pappagallino dopo il bosco?
    - in quale uscita arrivano? L'ordine della sezione 8 li mette con il rifugio.
-   - a che cosa si gioca in top-pet?
+   - quali giochi e quali vestiti di Top-Pet si possono usare dentro Top Pop Ville?
 5. **I nomi** dei personaggi nuovi sono provvisori.
 6. **La parola "walkman"** negli appunti è un marchio Sony: nel gioco propongo "mangianastri con le cuffie".
+7. **Il parcheggio** della sezione 4: si fa? Con la regola delle auto che scorrono?
+8. **L'incrocio dei fiori** della sezione 4: si fa? I semi restano per sempre o si consumano? Va bene senza vendere le piante e senza aspettare che crescano?
+9. **Il tiro a canestro** della sezione 4: si fa? Come si tira sul telefono, qual è il premio, come finisce una partita e in quale uscita arriva?
