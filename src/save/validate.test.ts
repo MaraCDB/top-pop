@@ -62,6 +62,7 @@ describe('readState', () => {
 
   it.each([
     ['volume', 7, 0.7],
+    ['volume', -0.1, 0.7],
     ['volume', '1', 0.7],
     ['muted', 'yes', false],
     ['calm', null, false],
@@ -112,6 +113,21 @@ describe('readState', () => {
     ['installInvited', 'no'],
   ])('refuses a save whose %s is %j', (field, broken) => {
     expect(readJson({ ...v1, [field]: broken })).toBeNull();
+  });
+
+  it('leaves out the fields that it does not know, at every level', () => {
+    const extra = { deep: [{}] };
+    const save = {
+      ...v1,
+      extra,
+      where: { ...v1.where, extra },
+      player: { ...v1.player, look: { ...v1.player.look, extra } },
+      stories: { ...v1.stories, nilo: { ...v1.stories.nilo, extra } },
+      home: { ...v1.home, placed: v1.home.placed.map((placed) => ({ ...placed, extra })) },
+      settings: { ...v1.settings, extra },
+    };
+
+    expect(readJson(save)).toEqual(v1);
   });
 
   it('is not misled by keys that touch the prototype', () => {

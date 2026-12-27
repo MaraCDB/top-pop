@@ -1,10 +1,11 @@
 import { AVATAR_OPTIONS, SLOT_NAMES } from '../core/names';
-import type { AvatarLook, SlotName, Spot } from '../core/sheets';
 import { newGame, type GameState, type PlacedItem, type Settings, type StoryProgress } from '../core/state';
+import type { AvatarLook, Spot } from '../core/sheets';
 
 export type RawRecord = Record<string, unknown>;
 
-type SavedGame = Omit<GameState, 'settings'> & { settings?: unknown };
+type Reader<Value> = (value: unknown) => Value | undefined;
+type FieldReaders<Shape> = { [Field in keyof Shape]: Reader<Shape[Field]> };
 
 /**
  * Tells whether a value is a plain object, so that its fields can be read safely.
@@ -20,115 +21,104 @@ export function isCount(value: unknown): value is number {
   return Number.isSafeInteger(value) && (value as number) >= 0;
 }
 
-function isText(value: unknown): value is string {
-  return typeof value === 'string';
+const readCount: Reader<number> = (value) => (isCount(value) ? value : undefined);
+const readNumber: Reader<number> = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
+const readVolume: Reader<number> = (value) => (typeof value === 'number' && value >= 0 && value <= 1 ? value : undefined);
+const readText: Reader<string> = (value) => (typeof value === 'string' ? value : undefined);
+const readFlag: Reader<boolean> = (value) => (typeof value === 'boolean' ? value : undefined);
+
+function oneOf<const Option>(options: readonly Option[]): Reader<Option> {
+  return (value) => options.find((option) => option === value);
 }
 
-function isTextOrNull(value: unknown): value is string | null {
-  return value === null || isText(value);
+function orNull<Value>(read: Reader<Value>): Reader<Value | null> {
+  return (value) => (value === null ? null : read(value));
 }
 
-function isFlag(value: unknown): value is boolean {
-  return typeof value === 'boolean';
+function listOf<Item>(read: Reader<Item>): Reader<Item[]> {
+  return (value) => {
+    if (!Array.isArray(value)) return undefined;
+    const items = value.map(read);
+    return items.includes(undefined) ? undefined : (items as Item[]);
+  };
 }
 
-function isOneOf<Option>(options: readonly Option[], value: unknown): value is Option {
-  return (options as readonly unknown[]).includes(value);
+function mapOf<Item>(read: Reader<Item>): Reader<Record<string, Item>> {
+  return (value) => {
+    if (!isRecord(value)) return undefined;
+    const entries = Object.entries(value).map(([key, item]) => [key, read(item)] as const);
+    return entries.some(([, item]) => item === undefined) ? undefined : (Object.fromEntries(entries) as Record<string, Item>);
+  };
 }
 
-function isListOf<Item>(value: unknown, isItem: (item: unknown) => item is Item): value is Item[] {
-  return Array.isArray(value) && value.every(isItem);
+function recordOf<Shape>(fields: FieldReaders<Shape>): Reader<Shape> {
+  const fieldReaders = Object.entries<Reader<unknown>>(fields);
+  return (value) => {
+    if (!isRecord(value)) return undefined;
+    const entries = fieldReaders.map(([field, read]) => [field, read(value[field])] as const);
+    return entries.some(([, content]) => content === undefined) ? undefined : (Object.fromEntries(entries) as Shape);
+  };
 }
 
-function isMapOf<Item>(value: unknown, isItem: (item: unknown) => item is Item): value is Record<string, Item> {
-  return isRecord(value) && Object.values(value).every(isItem);
-}
+const readTexts = listOf(readText);
+const readSlot = oneOf(SLOT_NAMES);
+const readSpot = recordOf<Spot>({ area: readText, x: readNumber, z: readNumber });
 
-function isSlot(value: unknown): value is SlotName {
-  return isOneOf(SLOT_NAMES, value);
-}
+const readLook = recordOf<AvatarLook>({
+  skin: oneOf(AVATAR_OPTIONS.skin),
+  hairStyle: oneOf(AVATAR_OPTIONS.hairStyle),
+  hairColor: oneOf(AVATAR_OPTIONS.hairColor),
+  top: oneOf(AVATAR_OPTIONS.top),
+  bottom: oneOf(AVATAR_OPTIONS.bottom),
+  accessory: oneOf(AVATAR_OPTIONS.accessory),
+});
 
-function isSpot(value: unknown): value is Spot {
-  return isRecord(value) && isText(value.area) && Number.isFinite(value.x) && Number.isFinite(value.z);
-}
+const readStoryProgress = recordOf<StoryProgress>({
+  done: readTexts,
+  step: orNull(readText),
+  hint: oneOf([1, 2]),
+  choices: mapOf(readText),
+});
 
-function isLook(value: unknown): value is AvatarLook {
-  return isRecord(value) && Object.entries(AVATAR_OPTIONS).every(([part, options]) => isOneOf<string>(options, value[part]));
-}
+const readPlacedItem = recordOf<PlacedItem>({ item: readText, column: readCount, row: readCount, turn: oneOf([0, 1, 2, 3]) });
 
-function isPlayer(value: unknown): value is GameState['player'] {
-  return value === null || (isRecord(value) && isText(value.name) && isLook(value.look));
-}
-
-function isStoryProgress(value: unknown): value is StoryProgress {
-  return (
-    isRecord(value) &&
-    isListOf(value.done, isText) &&
-    isTextOrNull(value.step) &&
-    isOneOf([1, 2], value.hint) &&
-    isMapOf(value.choices, isText)
-  );
-}
-
-function isPlacedItem(value: unknown): value is PlacedItem {
-  return isRecord(value) && isText(value.item) && isCount(value.column) && isCount(value.row) && isOneOf([0, 1, 2, 3], value.turn);
-}
-
-function isHome(value: unknown): value is GameState['home'] {
-  return isRecord(value) && isSlot(value.wall) && isSlot(value.floor) && isListOf(value.placed, isPlacedItem);
-}
-
-function isAlbum(value: unknown): value is GameState['album'] {
-  return isRecord(value) && isListOf(value.stickers, isText) && isListOf(value.catches, isText) && isListOf(value.days, isText);
-}
-
-function isTodaySurprise(value: unknown): value is GameState['surprises']['today'] {
-  return value === null || (isRecord(value) && isText(value.date) && isText(value.id) && isFlag(value.found));
-}
-
-function isSurprises(value: unknown): value is GameState['surprises'] {
-  return isRecord(value) && isTodaySurprise(value.today) && isListOf(value.seen, isText);
-}
-
-function isSavedGame(value: RawRecord): value is RawRecord & SavedGame {
-  return (
-    value.version === 1 &&
-    isCount(value.revision) &&
-    isPlayer(value.player) &&
-    isOneOf(['day', 'night'], value.time) &&
-    isFlag(value.riding) &&
-    isSpot(value.where) &&
-    isListOf(value.unrolled, isText) &&
-    isMapOf(value.stories, isStoryProgress) &&
-    isTextOrNull(value.followed) &&
-    isListOf(value.items, isText) &&
-    isHome(value.home) &&
-    isAlbum(value.album) &&
-    isTextOrNull(value.albumDay) &&
-    isSurprises(value.surprises) &&
-    isFlag(value.installInvited)
-  );
-}
-
-function isVolume(value: unknown): value is number {
-  return typeof value === 'number' && value >= 0 && value <= 1;
-}
+const readProgress = recordOf<Omit<GameState, 'settings'>>({
+  version: oneOf([1]),
+  revision: readCount,
+  player: orNull(recordOf<NonNullable<GameState['player']>>({ name: readText, look: readLook })),
+  time: oneOf(['day', 'night']),
+  riding: readFlag,
+  where: readSpot,
+  unrolled: readTexts,
+  stories: mapOf(readStoryProgress),
+  followed: orNull(readText),
+  items: readTexts,
+  home: recordOf<GameState['home']>({ wall: readSlot, floor: readSlot, placed: listOf(readPlacedItem) }),
+  album: recordOf<GameState['album']>({ stickers: readTexts, catches: readTexts, days: readTexts }),
+  albumDay: orNull(readText),
+  surprises: recordOf<GameState['surprises']>({
+    today: orNull(recordOf<NonNullable<GameState['surprises']['today']>>({ date: readText, id: readText, found: readFlag })),
+    seen: readTexts,
+  }),
+  installInvited: readFlag,
+});
 
 function repairSettings(value: unknown, calm: boolean): Settings {
   const initial = newGame(calm).settings;
   if (!isRecord(value)) return initial;
   return {
-    volume: isVolume(value.volume) ? value.volume : initial.volume,
-    muted: isFlag(value.muted) ? value.muted : initial.muted,
-    calm: isFlag(value.calm) ? value.calm : initial.calm,
-    largeText: isFlag(value.largeText) ? value.largeText : initial.largeText,
+    volume: readVolume(value.volume) ?? initial.volume,
+    muted: readFlag(value.muted) ?? initial.muted,
+    calm: readFlag(value.calm) ?? initial.calm,
+    largeText: readFlag(value.largeText) ?? initial.largeText,
   };
 }
 
 /**
- * Checks a save of the current version: broken settings go back to their initial values, anything else broken gives `null`.
- * Ids are not compared with the catalog, so an unknown one stays in the save.
+ * Builds the state from a save of the current version: broken settings go back to their initial values, anything else broken gives `null`.
+ * Ids are not compared with the catalog, so an unknown one stays; fields that the game does not know are left out.
  */
 export function validateState(save: RawRecord, calm: boolean): GameState | null {
-  return isSavedGame(save) ? { ...save, settings: repairSettings(save.settings, calm) } : null;
+  const progress = readProgress(save);
+  return progress === undefined ? null : { ...progress, settings: repairSettings(save.settings, calm) };
 }

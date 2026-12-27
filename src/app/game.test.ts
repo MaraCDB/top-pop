@@ -98,6 +98,21 @@ describe('createGame', () => {
     expect(loadGame(storage).state.where.x).toBe(10);
   });
 
+  it('writes the position again when the player moves after a save', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+
+    game.change(moveTo(1));
+    vi.advanceTimersByTime(5000);
+    game.change(moveTo(2));
+    vi.advanceTimersByTime(4999);
+    expect(storage.writes).toHaveLength(1);
+
+    vi.advanceTimersByTime(1);
+    expect(storage.writes).toHaveLength(2);
+    expect(loadGame(storage).state.where.x).toBe(2);
+  });
+
   it('saves the position with any other change and does not write it again', () => {
     const storage = new FakeStorage();
     const game = startGame(storage);
