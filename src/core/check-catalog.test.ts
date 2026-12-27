@@ -365,6 +365,17 @@ describe('checkCatalog', () => {
     ]);
   });
 
+  it('accepts a spot behind a building that the streets go around', () => {
+    const errors = checkCatalog(
+      changed((catalog) => {
+        catalog.places.home.block = { halfWidth: 2, halfDepth: 2 };
+        catalog.residents.nilo.at = { area: 'town', x: -10, z: -11.5 };
+      }),
+    );
+
+    expect(errors).toEqual([]);
+  });
+
   it('counts the pieces that open later as open', () => {
     const withWood = (anchorX: number) =>
       changed((catalog) => {

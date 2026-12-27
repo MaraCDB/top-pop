@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { woodPiece } from '../test/wood-piece';
 import { distanceBetween, isInside, smoothOutline } from './geometry';
-import type { PieceSheet } from './sheets';
+import { isWayClear, type CityArea } from './movement';
+import type { PieceSheet, Point } from './sheets';
 import { buildStreetGraph, findDetachedStreets, findRoute, sampleStreet, type StreetGraph } from './streets';
 
 const { town } = loadCatalog().pieces;
@@ -107,8 +108,88 @@ describe('findRoute', () => {
     expect(lengthOf([start, ...route])).toBeLessThan(30);
   });
 
+  it('goes straight below 9 units and along the streets from there on', () => {
+    const start = { x: 20, z: 0 };
+
+    expect(findRoute(townOnly, start, { x: 28.9, z: 0 })).toHaveLength(1);
+    expect(findRoute(townOnly, start, { x: 29.1, z: 0 }).length).toBeGreaterThan(1);
+  });
+
   it('goes straight when there are no streets', () => {
     expect(findRoute(buildStreetGraph([]), home, park)).toEqual([park]);
+  });
+});
+
+describe('findRoute with obstacles', () => {
+  const graph = buildStreetGraph([
+    piece([
+      {
+        id: 'around',
+        points: [
+          [-10, -6],
+          [10, -6],
+          [10, 6],
+          [-10, 6],
+        ],
+        closed: true,
+      },
+    ]),
+  ]);
+  const behind = { x: 0, z: -3 };
+  const door = { x: 0, z: 3 };
+  const building = { x: 0, z: 0, halfWidth: 4, halfDepth: 2 };
+  const everyLegIsClear = (from: Point, route: Point[], obstacles: CityArea['obstacles']) =>
+    route.every((point, index) => isWayClear(obstacles, route[index - 1] ?? from, point));
+
+  it('walks around a building that stands between two near points', () => {
+    expect(findRoute(graph, behind, door)).toEqual([door]);
+    const route = findRoute(graph, behind, door, [building]);
+
+    expect(route.length).toBeGreaterThan(3);
+    expect(route.at(-1)).toEqual(door);
+    expect(everyLegIsClear(behind, route, [building])).toBe(true);
+  });
+
+  it('leaves and reaches the streets where no building is in the way', () => {
+    const fences = [
+      { x: -7, z: -4.4, halfWidth: 2, halfDepth: 0.2 },
+      { x: 7, z: 4.4, halfWidth: 2, halfDepth: 0.2 },
+    ];
+    const start = { x: -7, z: -3 };
+    const target = { x: 7, z: 3 };
+
+    expect(everyLegIsClear(start, findRoute(graph, start, target), fences)).toBe(false);
+    expect(everyLegIsClear(start, findRoute(graph, start, target, fences), fences)).toBe(true);
+  });
+
+  it('keeps the first node when a building hides the second', () => {
+    const nodes = [
+      { x: 0, z: -2 },
+      { x: 6, z: -2 },
+      { x: 20, z: -2 },
+    ];
+    const links = [[{ to: 1, length: 6 }], [{ to: 0, length: 6 }, { to: 2, length: 14 }], [{ to: 1, length: 14 }]];
+    const post = { x: 3, z: -0.4, halfWidth: 0.1, halfDepth: 0.1 };
+    const start = { x: 0, z: 0 };
+
+    expect(findRoute({ nodes, links }, start, nodes[2])[0]).toEqual(nodes[1]);
+    expect(findRoute({ nodes, links }, start, nodes[2], [post])[0]).toEqual(nodes[0]);
+  });
+
+  it('ignores the round obstacles, because the player slides around them', () => {
+    expect(findRoute(graph, behind, door, [{ x: 0, z: 0, radius: 2 }])).toEqual([door]);
+  });
+
+  it('goes as if there were no buildings when it finds no clear way to the streets', () => {
+    const around = [
+      { ...door, halfWidth: 1, halfDepth: 1 },
+      { x: 100, z: 100, halfWidth: 1, halfDepth: 1 },
+    ];
+    const far = { x: -12, z: -8 };
+
+    expect(findRoute(graph, behind, door, around)).toEqual([door]);
+    expect(findRoute(graph, far, door, around)).toEqual(findRoute(graph, far, door));
+    expect(findRoute(graph, door, far, around)).toEqual(findRoute(graph, door, far));
   });
 });
 
@@ -138,5 +219,23 @@ describe('findDetachedStreets', () => {
 
     expect(findDetachedStreets([piece([lonely, ...town.streets])])).toEqual([{ piece: 0, street: 0 }]);
     expect(findDetachedStreets([])).toEqual([]);
+  });
+
+  it('joins two streets less than 1.6 apart', () => {
+    const detachedAt = (distance: number) => {
+      const street = (id: string, points: [number, number][]) => ({ id, points });
+      const long = street('long', [
+        [0, 0],
+        [20, 0],
+      ]);
+      const short = street('short', [
+        [10, distance],
+        [10, distance + 10],
+      ]);
+      return findDetachedStreets([piece([long, short])]);
+    };
+
+    expect(detachedAt(1.55)).toEqual([]);
+    expect(detachedAt(1.65)).toEqual([{ piece: 0, street: 1 }]);
   });
 });

@@ -23,7 +23,7 @@ function createReachCheck(catalog: Catalog): (spot: Spot) => boolean {
   return (spot) => {
     if (Object.hasOwn(pieces, spot.area)) {
       const target = toWorld(pieces[spot.area].anchor, spot);
-      return simulateTrip(start, findRoute(graph, start, target), cityArea, SPEEDS.city.walking, TRIP_FRAME_SECONDS).ended === 'arrived';
+      return simulateTrip(start, findRoute(graph, start, target, cityArea.obstacles), cityArea, SPEEDS.city.walking, TRIP_FRAME_SECONDS).ended === 'arrived';
     }
     const place = Object.hasOwn(places, spot.area) ? places[spot.area] : undefined;
     if (!place?.interior) return true;

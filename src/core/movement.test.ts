@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
-import { distanceBetween, smoothOutline } from './geometry';
-import { buildCityArea, buildRoomArea, createWalker, stepWalker, type CityArea, type RoomArea, type Walker } from './movement';
+import { distanceBetween, isInside, smoothOutline, toLocal } from './geometry';
+import {
+  buildCityArea,
+  buildRoomArea,
+  createWalker,
+  isWayClear,
+  SPEEDS,
+  stepWalker,
+  type CityArea,
+  type RoomArea,
+  type Walker,
+} from './movement';
 import type { Block, Point, SceneNode } from './sheets';
 import { buildStreetGraph, findRoute } from './streets';
 import { simulateTrip } from './trips';
@@ -18,8 +28,8 @@ function townArea(obstacles: CityArea['obstacles'] = []): CityArea {
   return { kind: 'city', pieces: [{ anchor: town.anchor, outline: smoothOutline(town.outline) }], obstacles };
 }
 
-function twoPieceCatalog() {
-  return { ...tinyCatalog(), pieces: { town: loadCatalog().pieces.town, wood: woodPiece() }, places: {} };
+function twoPieceCatalog(wood = woodPiece()) {
+  return { ...tinyCatalog(), pieces: { town: loadCatalog().pieces.town, wood }, places: {} };
 }
 
 function roomWith(blocks: (Point & Block)[], variant?: string): RoomArea {
@@ -28,11 +38,11 @@ function roomWith(blocks: (Point & Block)[], variant?: string): RoomArea {
   return buildRoomArea({ ...home, interior: { entry: { x: 0, z: 8 }, nodes } });
 }
 
-function steer(from: Point, direction: Point, area: CityArea | RoomArea, seconds: number, speed = 7): Point[] {
+function steer(from: Point, direction: Point, area: CityArea | RoomArea, seconds: number, speed = 7, frame = FRAME): Point[] {
   const path = [from];
   let walker = createWalker(from);
-  for (let time = 0; time < seconds; time += FRAME) {
-    walker = stepWalker(walker, { direction, speed }, area, FRAME).walker;
+  for (let time = 0; time < seconds; time += frame) {
+    walker = stepWalker(walker, { direction, speed }, area, frame).walker;
     path.push(walker.at);
   }
   return path;
@@ -76,6 +86,48 @@ describe('buildRoomArea', () => {
   it('keeps the round blocks that are visible', () => {
     expect(roomWith([{ x: 1, z: 2, radius: 1 }]).obstacles).toEqual([{ x: 1, z: 2, radius: 1 }]);
     expect(roomWith([{ x: 1, z: 2, radius: 1 }], 'hidden').obstacles).toEqual([]);
+  });
+
+  it('prefers the current variant to the one of the sheet', () => {
+    const bush = (id: string, variant?: string): SceneNode => ({ id, shape: 'bush', x: 1, z: 2, block: { radius: 1 }, variant });
+    const nodes = [bush('removed'), bush('returned', 'hidden')];
+    const place = { ...tinyCatalog().places.home, interior: { entry: { x: 0, z: 8 }, nodes } };
+
+    expect(buildRoomArea(place, { removed: 'hidden' }).obstacles).toHaveLength(0);
+    expect(buildRoomArea(place, { returned: 'painted' }).obstacles).toHaveLength(2);
+  });
+});
+
+describe('SPEEDS', () => {
+  it.each([
+    ['city', 'riding', 13],
+    ['city', 'walking', 7],
+    ['room', 'riding', 8.5],
+    ['room', 'walking', 4.5],
+  ] as const)('in the %s, %s, takes the player %d units away in a second', (area, mode, distance) => {
+    const start = { x: -4.5, z: 5 };
+    const path = steer(start, EAST, area === 'city' ? townArea() : roomWith([]), 0.99, SPEEDS[area][mode]);
+
+    expect(distanceBetween(start, path[60])).toBeCloseTo(distance);
+  });
+});
+
+describe('isWayClear', () => {
+  const wall = [{ x: 0, z: 0, halfWidth: 3, halfDepth: 1 }];
+
+  it('finds the rectangles between two points', () => {
+    expect(isWayClear(wall, { x: 0, z: -5 }, { x: 1, z: 5 })).toBe(false);
+    expect(isWayClear(wall, { x: 0, z: -5 }, { x: 1, z: -2 })).toBe(true);
+    expect(isWayClear(wall, { x: 6, z: -4 }, { x: 6, z: 4 })).toBe(true);
+    expect(isWayClear(wall, { x: 0, z: -4 }, { x: 7, z: 2 })).toBe(false);
+    expect(isWayClear(wall, { x: 2, z: -4 }, { x: 9, z: 2 })).toBe(true);
+  });
+
+  it('leaves room for the player, also when it touches the wall', () => {
+    expect(isWayClear(wall, { x: 3.6, z: -5 }, { x: 3.6, z: 5 })).toBe(false);
+    expect(isWayClear(wall, { x: 3.7, z: -5 }, { x: 3.7, z: 5 })).toBe(true);
+    expect(isWayClear(wall, { x: 0, z: 1.7 }, { x: 0, z: 8 })).toBe(true);
+    expect(isWayClear(wall, { x: 0, z: 1.7 }, { x: 0, z: -8 })).toBe(false);
   });
 });
 
@@ -140,9 +192,57 @@ describe('the seam between two pieces', () => {
   const catalog = twoPieceCatalog();
   const open = buildCityArea(catalog, ['wood'], {});
 
-  it.each([-2.5, 0, 2.5])('can be crossed in both directions at z %d', (z) => {
-    expect(steer({ x: 44, z }, EAST, open, 2).at(-1)!.x).toBeGreaterThan(56);
-    expect(steer({ x: 57, z }, WEST, open, 2).at(-1)!.x).toBeLessThan(45);
+  const closed = buildCityArea(catalog, [], {});
+  const [townPiece] = closed.pieces;
+  const wholeSide = Array.from({ length: 27 }, (_, index) => index - 13);
+  const rhythms = [60, 30, 20].flatMap((rate) => Object.values(SPEEDS.city).map((speed) => ({ rate, speed })));
+
+  it.each(rhythms)('can be crossed along the whole side at $rate frames per second and speed $speed', ({ rate, speed }) => {
+    const west = buildCityArea(twoPieceCatalog(woodPiece({ x: -50, z: 0, angle: 180 })), ['wood'], {});
+    const lastX = (x: number, z: number, direction: Point, area: CityArea) => steer({ x, z }, direction, area, 14 / speed, speed, 1 / rate).at(-1)!.x;
+
+    for (const z of wholeSide) {
+      expect(lastX(44, z, EAST, open)).toBeGreaterThan(56);
+      expect(lastX(56, z, WEST, open)).toBeLessThan(44);
+      expect(lastX(-44, z, WEST, west)).toBeLessThan(-56);
+      expect(lastX(-56, z, EAST, west)).toBeGreaterThan(-44);
+    }
+  });
+
+  it('needs two pieces: a notch in the edge of one piece stays closed', () => {
+    const outline: [number, number][] = [
+      [-20, -12],
+      [0, -8],
+      [20, -12],
+      [20, 12],
+      [-20, 12],
+    ];
+    const area: CityArea = { kind: 'city', pieces: [{ anchor: { x: 0, z: 0, angle: 0 }, outline }], obstacles: [] };
+
+    expect(steer({ x: 0, z: 0 }, NORTH, area, 2).at(-1)!.z).toBeGreaterThan(-8 * 0.96);
+  });
+
+  it('reaches 2.5 units from the line of the anchor', () => {
+    const crossesWithAnchorAt = (x: number) => {
+      const wood = woodPiece({ x, z: 0, angle: 0 });
+      wood.outline = wood.outline.map(([pointX, z]) => [pointX < 0 ? -1.2 : pointX, z]);
+      return steer({ x: 44, z: 0 }, EAST, buildCityArea(twoPieceCatalog(wood), ['wood'], {}), 2).at(-1)!.x > 56;
+    };
+
+    expect(crossesWithAnchorAt(50.4)).toBe(true);
+    expect(crossesWithAnchorAt(50.7)).toBe(false);
+  });
+
+  it('opens nothing beyond the side where the pieces join', () => {
+    const directions = Array.from({ length: 16 }, (_, index) => ({ x: Math.cos((index * Math.PI) / 8), z: Math.sin((index * Math.PI) / 8) }));
+    const isDrawn = (point: Point) => open.pieces.some(({ anchor, outline }) => isInside(outline, toLocal(anchor, point)));
+
+    for (const direction of directions) {
+      for (const z of [-14.5, -13, 13, 14.5]) expect(steer({ x: 48, z }, direction, open, 1).every(isDrawn)).toBe(true);
+      for (const from of [{ x: 0, z: -28 }, { x: 0, z: 27 }, { x: -44, z: 0 }]) {
+        expect(steer(from, direction, open, 2)).toEqual(steer(from, direction, closed, 2));
+      }
+    }
   });
 
   it('is crossed by the trips along the streets', () => {
@@ -152,14 +252,15 @@ describe('the seam between two pieces', () => {
       { x: 78, z: 0 },
     ];
 
-    expect(simulateTrip(town, findRoute(graph, town, wood), open, 13, FRAME).ended).toBe('arrived');
-    expect(simulateTrip(wood, findRoute(graph, wood, town), open, 13, FRAME).ended).toBe('arrived');
+    expect(simulateTrip(town, findRoute(graph, town, wood, open.obstacles), open, 13, FRAME).ended).toBe('arrived');
+    expect(simulateTrip(wood, findRoute(graph, wood, town, open.obstacles), open, 13, FRAME).ended).toBe('arrived');
   });
 
-  it('keeps the player on the carpet while the second piece is closed', () => {
-    const closed = buildCityArea(catalog, [], {});
-
-    for (const z of [-2.5, 0, 2.5]) expect(steer({ x: 44, z }, EAST, closed, 2).at(-1)!.x).toBeLessThan(50 * 0.97);
+  it.each(rhythms)('keeps the player in the town while the wood is closed, at $rate frames per second and speed $speed', ({ rate, speed }) => {
+    for (const z of wholeSide) {
+      const path = steer({ x: 44, z }, EAST, closed, 14 / speed, speed, 1 / rate);
+      expect(path.every((point) => isInside(townPiece.outline, point, 0.96))).toBe(true);
+    }
   });
 });
 

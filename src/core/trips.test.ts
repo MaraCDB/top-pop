@@ -35,7 +35,7 @@ const areas = [
     doors: cityDoors,
     points: randomPoints(-52, 52, -36, 36),
     speeds: SPEEDS.city,
-    walk: (from: Point, to: Point, speed: number, dt: number) => simulateTrip(from, findRoute(graph, from, to), cityArea, speed, dt),
+    walk: (from: Point, to: Point, speed: number, dt: number) => simulateTrip(from, findRoute(graph, from, to, cityArea.obstacles), cityArea, speed, dt),
   },
   {
     name: 'a room',
@@ -55,20 +55,21 @@ const cases = areas.flatMap((area) =>
 );
 
 describe.each(cases)('trips in $name at $rate frames per second, $mode', ({ doors, points, walk, rate, speed }) => {
-  const endless = (trips: Trip[]) => trips.filter(({ ended }) => ended === null);
+  const notArrived = (trips: Trip[]) => trips.filter(({ ended }) => ended !== 'arrived');
 
   it('go from every door to every door', () => {
     const trips = doors.flatMap((from) => doors.filter((to) => to !== from).map((to) => walk(from, to, speed, 1 / rate)));
 
     expect(trips).toHaveLength(doors.length * (doors.length - 1));
-    expect(trips.filter(({ ended }) => ended !== 'arrived')).toEqual([]);
+    expect(notArrived(trips)).toEqual([]);
   });
 
-  it('always end, towards random points and back', () => {
+  it('always end towards random points, and always arrive from there to a door', () => {
     const outward = points.map((point, index) => walk(doors[index % doors.length], point, speed, 1 / rate));
     const back = outward.map(({ at }, index) => walk(at, doors[(index + 1) % doors.length], speed, 1 / rate));
 
     expect(outward).toHaveLength(RANDOM_POINTS);
-    expect(endless([...outward, ...back])).toEqual([]);
+    expect(outward.filter(({ ended }) => ended === null)).toEqual([]);
+    expect(notArrived(back)).toEqual([]);
   });
 });

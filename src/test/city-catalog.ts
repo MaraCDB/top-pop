@@ -89,7 +89,9 @@ function plantTrees(town: PieceSheet, obstacles: { x: number; z: number; block?:
 export function cityCatalog(): Catalog {
   const town = townSheet as unknown as PieceSheet;
   const nodes = [...friendHouses, ...hills, ...landmarks];
-  const trees = plantTrees(town, [...nodes, ...places.map(({ at, block }) => ({ ...at, block }))]);
+  const trees = plantTrees(town, [...nodes, ...places.map(({ at, block }) => ({ ...at, block }))]).map((tree) =>
+    tree.id === 'tree-3' ? { ...tree, x: -37.7, z: -22.9 } : tree,
+  );
   return {
     ...tinyCatalog(),
     pieces: { town: { ...town, nodes: [...nodes, ...trees] } },
