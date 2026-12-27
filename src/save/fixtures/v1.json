@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "revision": 214,
+  "player": {
+    "name": "Mia",
+    "look": {
+      "skin": "#c98a5e",
+      "hairStyle": "ponytail",
+      "hairColor": "#b7512c",
+      "top": "#16918d",
+      "bottom": "#6a48b8",
+      "accessory": "headphones"
+    }
+  },
+  "time": "night",
+  "riding": false,
+  "where": { "area": "wood", "x": 7.25, "z": -3.4 },
+  "unrolled": ["wood"],
+  "stories": {
+    "nilo": {
+      "done": ["nilo-1", "nilo-2", "nilo-3"],
+      "step": null,
+      "hint": 1,
+      "choices": { "flavour-name": "saturday-morning" }
+    },
+    "ines": { "done": ["ines-1"], "step": "windmill", "hint": 2, "choices": {} },
+    "teo": { "done": [], "step": "ask", "hint": 1, "choices": {} }
+  },
+  "followed": "ines",
+  "items": ["ice-cream-lamp", "flavour-poster", "mini-kiosk", "tape-stack"],
+  "home": {
+    "wall": "butter",
+    "floor": "teal-light",
+    "placed": [
+      { "item": "ice-cream-lamp", "column": 0, "row": 2, "turn": 0 },
+      { "item": "mini-kiosk", "column": 7, "row": 5, "turn": 3 }
+    ]
+  },
+  "album": {
+    "stickers": ["paper-boat", "lost-kite"],
+    "catches": ["old-boot", "star-fish"],
+    "days": ["moon-day"]
+  },
+  "albumDay": "moon-day",
+  "surprises": {
+    "today": { "date": "2027-03-14", "id": "lost-kite", "found": true },
+    "seen": ["paper-boat", "lost-kite"]
+  },
+  "settings": { "volume": 0.35, "muted": true, "calm": true, "largeText": true },
+  "installInvited": true
+}

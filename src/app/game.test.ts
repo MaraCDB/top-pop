@@ -1,0 +1,236 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newGame, type GameState } from '../core/state';
+import { loadGame, SAVE_KEY } from '../save/storage';
+import { FakeStorage } from '../test/fake-storage';
+import { tinyCatalog } from '../test/tiny-catalog';
+import { createGame } from './game';
+
+const today = new Date('2027-03-14T10:00:00');
+
+function startGame(storage: Storage | null, calm?: boolean) {
+  return createGame(tinyCatalog(), storage, () => today, calm);
+}
+
+const addItem = (item: string) => (state: GameState) => ({ ...state, items: [...state.items, item] });
+const moveTo = (x: number) => (state: GameState) => ({ ...state, where: { ...state.where, x } });
+
+function showPage(visibility: DocumentVisibilityState) {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visibility);
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('createGame', () => {
+  it('starts a new game without writing anything', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage, true);
+
+    expect(game.state).toEqual(newGame(true));
+    expect(game.saveStatus).toBe('saved');
+    expect(game.now()).toBe(today);
+    expect(game.catalog).toEqual(tinyCatalog());
+    expect(storage.writes).toEqual([]);
+  });
+
+  it('saves a change at once and tells the listeners', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    const listener = vi.fn();
+    const unsubscribe = game.subscribe(listener);
+
+    game.change(addItem('lamp'));
+    game.change(addItem('poster'));
+
+    expect(game.state).toEqual({ ...newGame(), items: ['lamp', 'poster'], revision: 2 });
+    expect(loadGame(storage).state).toEqual(game.state);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    game.change(addItem('rug'));
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('does nothing when the update returns the same state', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    const listener = vi.fn();
+    game.subscribe(listener);
+
+    game.change((state) => state);
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(storage.writes).toEqual([]);
+  });
+
+  it('keeps its own revision when an update replaces the whole state', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    game.change(addItem('lamp'));
+
+    game.change(() => ({ ...newGame(), revision: 900 }));
+
+    expect(game.state.revision).toBe(2);
+    expect(game.saveStatus).toBe('saved');
+  });
+
+  it('writes ten position changes within 5 seconds once', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+
+    for (let step = 1; step <= 10; step += 1) {
+      game.change(moveTo(step));
+      vi.advanceTimersByTime(400);
+    }
+    expect(game.state.where.x).toBe(10);
+    expect(storage.writes).toEqual([]);
+
+    vi.advanceTimersByTime(20000);
+    expect(storage.writes).toEqual([SAVE_KEY]);
+    expect(loadGame(storage).state.where.x).toBe(10);
+  });
+
+  it('saves the position with any other change and does not write it again', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+
+    game.change(moveTo(4));
+    game.change(addItem('lamp'));
+    vi.advanceTimersByTime(20000);
+
+    expect(storage.writes).toEqual([SAVE_KEY]);
+    expect(loadGame(storage).state).toMatchObject({ where: { x: 4 }, items: ['lamp'] });
+  });
+
+  it('saves the position when the page is hidden, only if it is not saved yet', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    game.change(moveTo(4));
+
+    showPage('visible');
+    expect(storage.writes).toEqual([]);
+
+    showPage('hidden');
+    expect(loadGame(storage).state.where.x).toBe(4);
+
+    showPage('hidden');
+    vi.advanceTimersByTime(20000);
+    expect(storage.writes).toEqual([SAVE_KEY]);
+  });
+
+  it('never overwrites the progress of a newer tab, and continues from it on request', () => {
+    const storage = new FakeStorage();
+    const oldTab = startGame(storage);
+    const newTab = startGame(storage);
+    const listener = vi.fn();
+    oldTab.subscribe(listener);
+    newTab.change(addItem('from-new-tab'));
+
+    oldTab.change(addItem('from-old-tab'));
+    oldTab.change(moveTo(9));
+    vi.advanceTimersByTime(20000);
+    showPage('hidden');
+
+    expect(oldTab.saveStatus).toBe('stale');
+    expect(loadGame(storage).state).toEqual(newTab.state);
+
+    listener.mockClear();
+    oldTab.continueHere();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(oldTab.saveStatus).toBe('saved');
+    expect(oldTab.state).toEqual(newTab.state);
+
+    oldTab.change(addItem('lamp'));
+    expect(oldTab.saveStatus).toBe('saved');
+    expect(loadGame(storage).state.items).toEqual(['from-new-tab', 'lamp']);
+    newTab.change(addItem('late'));
+    expect(newTab.saveStatus).toBe('stale');
+  });
+
+  it('tells the listeners when a delayed save finds a newer tab', () => {
+    const storage = new FakeStorage();
+    const oldTab = startGame(storage);
+    const newTab = startGame(storage);
+    oldTab.change(moveTo(9));
+    newTab.change(addItem('lamp'));
+    const listener = vi.fn();
+    oldTab.subscribe(listener);
+
+    vi.advanceTimersByTime(5000);
+
+    expect(oldTab.saveStatus).toBe('stale');
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the progress in memory when the device has none left to continue from', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    game.change(addItem('lamp'));
+    storage.clear();
+
+    game.continueHere();
+
+    expect(game.state.items).toEqual(['lamp']);
+    expect(loadGame(storage).state.items).toEqual(['lamp']);
+  });
+
+  it('does not replace the progress of a newer version of the game', () => {
+    const newerSave = JSON.stringify({ ...newGame(), version: 2, revision: 40 });
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    storage.setItem(SAVE_KEY, newerSave);
+
+    game.change(addItem('lamp'));
+    game.continueHere();
+
+    expect(game.saveStatus).toBe('stale');
+    expect(storage.getItem(SAVE_KEY)).toBe(newerSave);
+  });
+
+  it('works without a storage', () => {
+    const game = startGame(null);
+    expect(game.saveStatus).toBe('failed');
+
+    game.change(addItem('lamp'));
+    game.continueHere();
+
+    expect(game.state.items).toEqual(['lamp']);
+    expect(game.saveStatus).toBe('failed');
+  });
+
+  it('writes nothing over an unreadable save that could not be copied aside', () => {
+    const storage = new FakeStorage({ [SAVE_KEY]: '{oops' });
+    storage.isFull = true;
+    const game = startGame(storage);
+    expect(game.saveStatus).toBe('failed');
+
+    game.change(addItem('lamp'));
+
+    expect(game.state.items).toEqual(['lamp']);
+    expect(game.saveStatus).toBe('failed');
+    expect(storage.getItem(SAVE_KEY)).toBe('{oops');
+  });
+
+  it('saves again as soon as the storage has room', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage);
+    storage.isFull = true;
+    game.change(addItem('lamp'));
+    expect(game.saveStatus).toBe('failed');
+
+    storage.isFull = false;
+    showPage('hidden');
+
+    expect(game.saveStatus).toBe('saved');
+    expect(loadGame(storage).state.items).toEqual(['lamp']);
+  });
+});
