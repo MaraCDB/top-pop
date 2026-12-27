@@ -275,15 +275,46 @@ describe('App', () => {
     expect(world.goTo).not.toHaveBeenCalled();
   });
 
-  it('gives the same message when the city cannot be rebuilt', async () => {
+  it('offers to reload when the city cannot be rebuilt', async () => {
     await play();
     report(0, 1);
     act(() => sendWorldEvent({ type: 'failed' }));
 
-    expect(screen.getByRole('alert').textContent).toBe(texts['missing-webgl']);
+    expect(screen.getByRole('alertdialog', { name: texts['broken-notice'] })).toBeTruthy();
+    expect(screen.queryByText(texts['missing-webgl'])).toBeNull();
     expect(loadingBar()).toBeNull();
     expect(world.dispose).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(FRAME * 3);
     expect(world.frame).not.toHaveBeenCalled();
+  });
+
+  it('offers to reload after an error in a frame, with the button or with A, but not by a tap meant for the game', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await play();
+    pressKey('ArrowRight');
+    world.frame.mockImplementationOnce(() => {
+      throw new Error('broken frame');
+    });
+    act(() => {
+      vi.advanceTimersByTime(FRAME * 2);
+    });
+
+    const button = screen.getByRole('button', { name: 'Ricarica' });
+    expect(screen.getByRole('alertdialog', { name: texts['broken-notice'] })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'A piedi' })).toBeNull();
+    expect(report).toHaveBeenCalledOnce();
+    expect(world.steer).toHaveBeenLastCalledWith(null);
+    world.frame.mockClear();
+    vi.advanceTimersByTime(FRAME * 3);
+    expect(world.frame).not.toHaveBeenCalled();
+
+    fireEvent.click(button);
+    expect(reloadPage).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(SETTLED);
+    fireEvent.click(button);
+    expect(reloadPage).toHaveBeenCalledOnce();
+    pressKey('Enter');
+    expect(reloadPage).toHaveBeenCalledTimes(2);
+    report.mockRestore();
   });
 });

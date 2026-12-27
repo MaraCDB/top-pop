@@ -7,17 +7,17 @@ import type { Game } from './game';
 export interface WorldLoading {
   world: World | null;
   progress: { done: number; total: number };
-  hasFailed: boolean;
+  failure: 'undrawable' | 'broken' | null;
 }
 
 /**
  * Builds the city on the canvas and keeps it as large as the canvas, until the component goes away.
- * `progress` starts again from 0 when the city is rebuilt after a lost graphics context; `hasFailed` tells that the city cannot be drawn.
+ * `progress` starts again from 0 when the city is rebuilt after a lost graphics context; `failure` tells that the city was never drawn (`undrawable`) or that it could not be rebuilt (`broken`).
  */
 export function useWorld(canvasRef: RefObject<HTMLCanvasElement | null>, game: Game, movesOnRoadTap: boolean): WorldLoading {
   const [world, setWorld] = useState<World | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 1 });
-  const [hasFailed, setHasFailed] = useState(false);
+  const [failure, setFailure] = useState<WorldLoading['failure']>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -42,7 +42,7 @@ export function useWorld(canvasRef: RefObject<HTMLCanvasElement | null>, game: G
         close();
         close = () => {};
         setWorld(null);
-        setHasFailed(true);
+        setFailure('broken');
       });
       watcher.observe(canvas);
       if (import.meta.env.DEV) Object.assign(window, { topPop: { game, world: opened } });
@@ -58,7 +58,7 @@ export function useWorld(canvasRef: RefObject<HTMLCanvasElement | null>, game: G
       },
       movesOnRoadTap,
     ).then(open, () => {
-      if (!isGone) setHasFailed(true);
+      if (!isGone) setFailure('undrawable');
     });
 
     return () => {
@@ -67,5 +67,5 @@ export function useWorld(canvasRef: RefObject<HTMLCanvasElement | null>, game: G
     };
   }, [game]);
 
-  return { world, progress, hasFailed };
+  return { world, progress, failure };
 }

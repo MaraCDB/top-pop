@@ -351,6 +351,27 @@ describe('createWorld', () => {
     expect(reachedTotal()).toHaveLength(1);
   });
 
+  it('waits for the context to come back when a step breaks because the context was lost', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const world = await open();
+    const loseAndBreak = async () => {
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      throw new Error('lost');
+    };
+    stage.prepare.mockImplementationOnce(loseAndBreak);
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    await vi.waitFor(() => expect(stage.prepare).toHaveBeenCalledTimes(2), { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(events).toEqual([]);
+    expect(report).not.toHaveBeenCalled();
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    await settle();
+    expect(world.status.isReady).toBe(true);
+    report.mockRestore();
+  });
+
   it('says so when the city cannot be built again after a lost graphics context', async () => {
     const report = vi.spyOn(console, 'error').mockImplementation(() => {});
     const world = await open();

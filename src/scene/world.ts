@@ -135,9 +135,7 @@ export async function createWorld(
     updateOutlineWidth(follower.distance);
   }
 
-  async function build(): Promise<boolean> {
-    work = new AbortController();
-    const { signal } = work;
+  async function build(signal: AbortSignal): Promise<boolean> {
     const palette = createPalette();
     palette.apply(DAY_COLORS, DAY_GLOW);
     const city = createCity(catalog, unrolled, palette, signal);
@@ -246,11 +244,14 @@ export async function createWorld(
   );
   const firstDrawing = new Promise<void>((resolve, reject) => {
     const startBuilding = () => {
-      build().then(
+      work = new AbortController();
+      const { signal } = work;
+      build(signal).then(
         (isComplete) => {
           if (isComplete) resolve();
         },
         (error: unknown) => {
+          if (signal.aborted) return;
           console.error(error);
           reject(error);
           emit({ type: 'failed' });
