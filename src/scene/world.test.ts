@@ -7,7 +7,7 @@ import { BASE_LOOK } from '../core/look';
 import { buildCityArea, isWayClear, openPieces } from '../core/movement';
 import type { Spot, Step } from '../core/sheets';
 import { unrollPiece } from '../core/rules';
-import { exitOf, visitPlace } from '../core/spots';
+import { exitOf, passageTo, visitPlace } from '../core/spots';
 import { FakeStorage } from '../test/fake-storage';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { listHiddenPlants } from './city';
@@ -812,6 +812,155 @@ describe('createWorld', () => {
       expect(needed()).toEqual([]);
       expect(world.visitables.some(({ id }) => id === 'baker')).toBe(false);
       expect(events).toEqual([{ type: 'changed' }]);
+    });
+  });
+
+  describe('the home with a balcony', () => {
+    const CLIMB = 3;
+    const { home } = catalog.places;
+    const homeFront = visitPlace(home).front;
+    const inRoom: Spot = { area: 'home', x: 3, z: 6 };
+    const { front: foot, landing: top } = passageTo('home-balcony', inRoom, catalog)!;
+    const setCalm = (calm: boolean) => game.change((state) => ({ ...state, settings: { ...state.settings, calm } }));
+    const startAt = (where: Spot) => game.change((state) => ({ ...state, where }));
+    const curtains = () => events.flatMap((event) => (event.type === 'curtain' ? [event.isClosed] : []));
+    const arrivals = () => events.filter(({ type }) => type === 'arrived');
+
+    async function openAt(where: Spot): Promise<World> {
+      startAt(where);
+      return open();
+    }
+
+    async function openHalfway(): Promise<World> {
+      const world = await openAt(foot);
+      world.enter('home-balcony');
+      play(world, 0.6);
+      expect(world.status).toMatchObject({ where: foot, view: 'balcony' });
+      return world;
+    }
+
+    it('is climbed without a curtain, and the spot is saved only at the top', async () => {
+      const world = await openHalfway();
+      play(world, CLIMB);
+
+      expect(game.state.where).toEqual(top);
+      expect(world.status).toMatchObject({ where: top, view: 'balcony' });
+      world.enter('home');
+      play(world, CLIMB);
+      expect(game.state.where).toEqual(foot);
+      expect(world.status.view).toBe('room');
+      expect(curtains()).toEqual([]);
+    });
+
+    it('is climbed at once in a calm game', async () => {
+      setCalm(true);
+      const world = await openAt(foot);
+      world.enter('home-balcony');
+      expect(world.status).toMatchObject({ where: top, view: 'balcony' });
+      world.enter('home');
+      expect(world.status).toMatchObject({ where: foot, view: 'room' });
+    });
+
+    it('ends the climb whatever is asked meanwhile', async () => {
+      const world = await openHalfway();
+      world.enter('home-balcony');
+      world.enter('home');
+      world.leave();
+      tap(world.project({ area: 'home', x: 2.9, z: -0.5 }, 2));
+      world.steer({ x: -1, z: 0 });
+      play(world, 0.1);
+      world.steer(null);
+      play(world, CLIMB);
+
+      expect(game.state.where).toEqual(top);
+      expect(events.filter(({ type }) => type !== 'changed')).toEqual([]);
+    });
+
+    it('goes on climbing when the look changes', async () => {
+      const world = await openHalfway();
+      game.change((state) => ({ ...state, time: 'night' }));
+      play(world, CLIMB);
+
+      expect(game.state.where).toEqual(top);
+      expect(world.status.view).toBe('balcony');
+    });
+
+    it('ends the climb after a lost graphics context', async () => {
+      const world = await openHalfway();
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      play(world, 0.5);
+      expect(world.status.isReady).toBe(false);
+      canvas.dispatchEvent(new Event('webglcontextrestored'));
+      await settle();
+      play(world, CLIMB);
+
+      expect(world.status).toMatchObject({ where: top, view: 'balcony' });
+    });
+
+    it('lets go of the climb when the position comes from elsewhere', async () => {
+      const world = await openHalfway();
+      startAt(HOME);
+      play(world, CLIMB);
+
+      expect(world.status).toMatchObject({ where: HOME, view: 'city' });
+      expect(curtains()).toEqual([]);
+    });
+
+    it('starts again on the balcony after a reload, where the player can walk', async () => {
+      const world = await openAt({ area: 'home-balcony', x: 0, z: -1.2 });
+      expect(world.status).toMatchObject({ where: { area: 'home-balcony', x: 0, z: -1.2 }, view: 'balcony' });
+      world.steer({ x: -1, z: 0 });
+      play(world, 5);
+
+      expect(game.state.where).toEqual({ area: 'home-balcony', x: expect.closeTo(-6.6), z: expect.closeTo(-1.2) });
+      expect(world.project(game.state.where, 0).top).toBeLessThan(world.project(inRoom, 0).top);
+    });
+
+    it('is left straight to the city from the balcony, behind the curtain', async () => {
+      const world = await openAt(top);
+      world.leave();
+      play(world, 1);
+
+      expect(game.state.where).toEqual(homeFront);
+      expect(curtains()).toEqual([true, false]);
+    });
+
+    it('takes a tap on the stairs from either floor to the stairs of that floor', async () => {
+      const world = await openAt(inRoom);
+      tap(world.project({ area: 'home', x: 6.2, z: 2.4 }, 2));
+      play(world, 3);
+      expect(events.at(-1)).toEqual({ type: 'arrived', target: { kind: 'node', id: 'home-stairs' } });
+
+      startAt({ area: 'home-balcony', x: 0, z: -1.2 });
+      play(world, 0.1);
+      tap(world.project({ area: 'home', x: 6.2, z: 2.4 }, 2));
+      play(world, 3);
+      expect(events.at(-1)).toEqual({ type: 'arrived', target: { kind: 'node', id: 'home-stairs-down' } });
+    });
+
+    it('goes down the stairs by itself for something of the room that was tapped from the balcony', async () => {
+      const world = await openAt({ area: 'home-balcony', x: 2, z: -1.2 });
+      tap(world.project({ area: 'home', x: 0.1, z: -0.4 }, 1.5));
+      play(world, 9);
+
+      expect(game.state.where.area).toBe('home');
+      expect(arrivals()).toEqual([{ type: 'arrived', target: { kind: 'node', id: 'home-television' } }]);
+    });
+
+    it('reaches from the balcony a spot of the city, through the stairs and the door', async () => {
+      const world = await openAt(top);
+      world.travelTo(schoolDoor);
+      play(world, 25);
+
+      expect(distanceBetween(game.state.where, schoolDoor)).toBeLessThan(0.5);
+      expect(events.at(-1)).toEqual({ type: 'travelled', spot: schoolDoor });
+    });
+
+    it('keeps the player of an old save in front of the door, and starts from the city with an area that is gone', async () => {
+      const world = await openAt(homeFront);
+      expect(world.status).toMatchObject({ where: homeFront, view: 'city' });
+      startAt({ area: 'home-attic', x: 0, z: 0 });
+      expect(game.state.where).toEqual(HOME);
     });
   });
 

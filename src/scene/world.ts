@@ -1,11 +1,12 @@
-import { Scene, Vector3 } from 'three';
+import { Scene, Vector3, type Ray } from 'three';
 import type { Game } from '../app/game';
+import { findZone, listZones, type Zone } from '../core/areas';
 import { dayKey } from '../core/calendar';
 import { distanceBetween, isInside, toLocal, toWorld } from '../core/geometry';
 import { layersFor, resolveLook } from '../core/look';
 import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker, type CityArea } from '../core/movement';
 import { rollStatus } from '../core/rules';
-import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, toGround, visitPlace, wayTo, type Visitable } from '../core/spots';
+import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, passageTo, toGround, visitPlace, wayTo, type Visitable } from '../core/spots';
 import type { Look, PieceSheet, PlaceSheet, Point, Spot } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
 import { CITY_AVATAR_SCALE, createAvatar, DEFAULT_LOOK, ROOM_AVATAR_SCALE, type Avatar } from './avatar';
@@ -13,6 +14,7 @@ import { runInSlices, type BuildStep } from './build-steps';
 import { createFollowCamera, type View } from './camera';
 import { createCast, type Cast } from './cast';
 import { createCity, listHiddenPlants, type City } from './city';
+import { poseOnStairs, type Climb } from './climb';
 import { addLights, type Lights } from './lights';
 import { createPalette, updateOutlineWidth, type Palette } from './palette';
 import { createFlock } from './particles';
@@ -21,6 +23,7 @@ import { createPlaceView, type PlaceView } from './place-view';
 import { createSlownessDetector, lowerQuality, type Quality } from './quality';
 import { createRoll, type Roll } from './roll';
 import { createStage, emptyScene } from './stage';
+import { BALCONY_HEIGHT } from './toy-style';
 import { createTraffic, LANE_SPACING, type Traffic } from './traffic';
 import { createUnrollShow, type UnrollShow } from './unroll-show';
 
@@ -47,7 +50,7 @@ export interface World {
   readonly visitables: Visitable[];
   goTo(spot: Spot): void;
   travelTo(spot: Spot): void;
-  enter(place: string): void;
+  enter(area: string): void;
   leave(): void;
   unroll(piece: string): void;
   skipShow(): void;
@@ -78,6 +81,12 @@ interface PreparedCity {
   isComplete: boolean;
 }
 
+interface PassageInProgress {
+  to: Spot;
+  seconds: number;
+  climb: Climb | null;
+}
+
 interface Show {
   piece: PieceSheet;
   roll: Roll;
@@ -91,6 +100,7 @@ const SAME_SPOT = 0.01;
 const COVER_SECONDS = 0.35;
 const EXIT_REACH = 0.9;
 const FLOCK_START = 0.45;
+const SLAB = { halfWidth: 7.2, back: -3.5, front: 0 };
 const SHOW_AIM = { start: 5.5, share: 0.38 };
 
 const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && distanceBetween(first, second) < SAME_SPOT;
@@ -102,7 +112,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `movesOnRoadTap` tells whether a tap on the ground moves the player, as on a PC; a tap on a building always does.
  * The look follows the stories, the time and the date of the game by itself; `applyLook` puts another one until the next of these changes. A new crown of the plants builds the city again, from the loading screen.
  * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
- * `goTo` walks on the ground where the player is, the city or a room; `travelTo` also goes through the doors, waits for a curtain already closed, and ends when the player steers. `travelled` tells that such a trip has reached its spot, the same object given to `travelTo`; it never comes for a trip that ended earlier. `enter` and `leave` close a curtain with the `curtain` event, change the ground and open it again; with the calm setting they are immediate. Walking on the doormat of a room leaves it.
+ * `goTo` walks on the ground where the player is, the city, a room or a balcony; `travelTo` also goes through the doors and up and down the stairs, waits for a curtain already closed, and ends when the player steers. `travelled` tells that such a trip has reached its spot, the same object given to `travelTo`; it never comes for a trip that ended earlier. `enter` takes the first passage on the way to an area, and `leave` goes from any part of a place back to the city. Both close a curtain with the `curtain` event, change the ground and open it again; the stairs between a room and its balcony have no curtain, because the player is seen climbing, and the spot changes only at their end. With the calm setting every passage is immediate. Walking on the doormat of a room leaves it.
  * `unroll` plays the show of a piece that the game has just opened: `unrolling` tells that it starts and `unrolled` that it is over, also when something interrupts it. Nobody moves meanwhile. With the calm setting the piece is open at once. `skipShow`, or a tap, ends the show at once, with the camera back on the player, but only when the contents of the piece are already up; before that it does nothing.
  * `project` gives the point of the screen where a spot is seen at a height; for a spot behind the camera the point is on the side where the spot is, but not at its true distance.
  * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
@@ -131,15 +141,16 @@ export async function createWorld(
   let graph = buildStreetGraph(pieces);
   let cityArea = buildWalkableCity();
   let where = findSafeSpot(game.state.where, game.state, catalog, cityArea);
+  let zone = findZone(where.area, catalog);
   let area = areaAround();
-  let view: View = roomAround() ? 'room' : 'city';
+  let passage: PassageInProgress | null = null;
+  let view = viewAround();
   let visitables = listVisitables(catalog, game.state, look.variants);
   let savedWhere = where;
   let walker = createWalker(pointOf(where));
   let steering: Point | null = null;
   let destination: Target | null = null;
   let journey: Spot | null = null;
-  let passage: { to: Spot; seconds: number } | null = null;
   let decorationTime = 0;
   let actors: Actors | null = null;
   let show: Show | null = null;
@@ -175,17 +186,26 @@ export async function createWorld(
     return toGround(first, catalog).ground === toGround(second, catalog).ground;
   }
 
-  function roomAround(): PlaceSheet | null {
-    return Object.hasOwn(catalog.pieces, where.area) ? null : catalog.places[where.area];
+  function placeAround(): PlaceSheet | null {
+    return zone?.place ?? null;
   }
 
   function areaAround() {
-    const place = roomAround();
-    return place ? buildRoomArea(place, look.variants) : cityArea;
+    return zone ? buildRoomArea(zone.place, look.variants, zone.isBalcony) : cityArea;
+  }
+
+  function viewAround(): View {
+    const next = passage?.climb ? findZone(passage.to.area, catalog) : zone;
+    if (!next) return 'city';
+    return next.isBalcony ? 'balcony' : 'room';
+  }
+
+  function floorHeight(floor: Zone | undefined): number {
+    return floor?.isBalcony ? BALCONY_HEIGHT : 0;
   }
 
   function spotAt(point: Point): Spot {
-    if (roomAround()) return { area: where.area, ...point };
+    if (zone) return { area: zone.id, ...point };
     const index = cityArea.pieces.findIndex(({ anchor, outline }) => isInside(outline, toLocal(anchor, point)));
     const { id, anchor } = pieces[index] ?? catalog.pieces[where.area];
     return { area: id, ...toLocal(anchor, point) };
@@ -224,7 +244,7 @@ export async function createWorld(
       return;
     }
     if (actors) {
-      actors.lights.setLight(look.light);
+      updateLight(actors);
       if (actors.room) {
         actors.room.view.setLook(look);
         stage.refreshShadows();
@@ -233,6 +253,10 @@ export async function createWorld(
       if (hasNewDrawings) applyQuality();
     }
     refreshVisitables();
+  }
+
+  function updateLight({ lights, room }: Actors): void {
+    lights.setLight(room?.view.lightFor(look) ?? look.light);
   }
 
   function rebuild(): void {
@@ -251,8 +275,10 @@ export async function createWorld(
 
   function showCast(): void {
     if (!actors) return;
-    const present = listActors(catalog, game.state).filter(({ at }) => isOnSameGround(at, where));
-    const placed = present.map((actor) => ({ ...actor, point: pointOf(actor.at) }));
+    const placed = listActors(catalog, game.state).flatMap((actor) => {
+      const floor = findZone(actor.at.area, catalog);
+      return floor?.place === zone?.place ? [{ ...actor, point: pointOf(actor.at), height: floorHeight(floor) }] : [];
+    });
     if (actors.cast.show(placed, actors.room ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE)) stage.refreshShadows();
   }
 
@@ -285,7 +311,7 @@ export async function createWorld(
 
   function unroll(id: string): void {
     const roll = actors?.rolls.get(id);
-    if (!actors || !roll || show || roomAround() || rollStatus(game.state, catalog, id) !== 'open') return;
+    if (!actors || !roll || show || zone || rollStatus(game.state, catalog, id) !== 'open') return;
     const piece = catalog.pieces[id];
     roll.setStatus('ready');
     void prepareCity(piece, actors);
@@ -304,7 +330,7 @@ export async function createWorld(
       unrolling.finish();
       actors?.rolls.delete(piece.id);
     }
-    setView(roomAround() ? 'room' : 'city');
+    setView(viewAround());
     stage.refreshShadows();
     slowness.reset();
     emit({ type: 'unrolled', piece: piece.id });
@@ -348,8 +374,9 @@ export async function createWorld(
 
   function showGround(): void {
     if (!actors) return;
-    const place = roomAround();
-    if (actors.room && actors.room.place !== place) {
+    const place = placeAround();
+    const isSamePlace = place !== null && actors.room?.place === place;
+    if (actors.room && !isSamePlace) {
       actors.room.view.close();
       actors.room = null;
     }
@@ -361,8 +388,9 @@ export async function createWorld(
     }
     for (const { root } of [...actors.cities, ...actors.rolls.values(), ...actors.traffic]) root.visible = !place;
     actors.avatar.setScale(place ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE);
-    setView(place ? 'room' : 'city');
-    follower.jump();
+    updateLight(actors);
+    setView(viewAround());
+    if (!isSamePlace) follower.jump();
     showCast();
     stage.refreshShadows();
   }
@@ -375,19 +403,27 @@ export async function createWorld(
   function placePlayer(spot: Spot): void {
     const hasNewGround = !isOnSameGround(spot, where);
     where = spot;
+    zone = findZone(where.area, catalog);
     area = areaAround();
     walker = createWalker(pointOf(where));
     destination = null;
     endShow();
-    if (hasNewGround) showGround();
-    else follower.jump();
+    if (hasNewGround) {
+      showGround();
+      return;
+    }
+    setView(viewAround());
+    follower.jump();
   }
 
   function crossTo(spot: Spot): void {
+    const placeBefore = placeAround();
     savedWhere = spot;
     placePlayer(spot);
-    actors?.room?.view.open();
-    if (game.isCalm) actors?.room?.view.animate(Infinity);
+    if (placeAround() !== placeBefore) {
+      actors?.room?.view.open();
+      if (game.isCalm) actors?.room?.view.animate(Infinity);
+    }
     slowness.reset();
     game.change((state) => ({ ...state, where: spot }));
     const next = journey;
@@ -395,36 +431,50 @@ export async function createWorld(
     if (next) travelTo(next);
   }
 
+  function climbTo(spot: Spot): Climb | null {
+    const end = findZone(spot.area, catalog);
+    if (!zone || !end || end.place !== zone.place) return null;
+    return { path: [walker.at, wayTo(spot, where, catalog), spot], isUp: end.isBalcony };
+  }
+
   function pass(spot: Spot): void {
     if (passage) return;
+    const climb = climbTo(spot);
     walker = createWalker(walker.at);
     destination = null;
     if (game.isCalm) {
       crossTo(spot);
       return;
     }
-    passage = { to: spot, seconds: 0 };
-    emit({ type: 'curtain', isClosed: true });
+    passage = { to: spot, seconds: 0, climb };
+    if (climb) setView(viewAround());
+    else emit({ type: 'curtain', isClosed: true });
   }
 
   function continuePassage(seconds: number): void {
     if (!passage) return;
     passage.seconds += seconds;
-    if (passage.seconds < COVER_SECONDS) return;
-    const { to } = passage;
+    const { to, climb } = passage;
+    if (climb) {
+      const pose = poseOnStairs(climb, passage.seconds);
+      if (pose) {
+        walker = createWalker(pose.at);
+        return;
+      }
+    } else if (passage.seconds < COVER_SECONDS) return;
     passage = null;
     crossTo(to);
-    emit({ type: 'curtain', isClosed: false });
+    if (!climb) emit({ type: 'curtain', isClosed: false });
   }
 
-  function enter(place: string): void {
-    if (where.area === place || !canEnter(game.state, catalog, place)) return;
-    pass({ area: place, ...catalog.places[place].interior!.entry });
+  function enter(target: string): void {
+    if (!Object.hasOwn(catalog.pieces, target) && !canEnter(game.state, catalog, target)) return;
+    const next = passageTo(target, where, catalog);
+    if (next) pass(next.landing);
   }
 
   function leave(): void {
-    const place = roomAround();
-    if (place) pass(visitPlace(place).front);
+    if (zone) pass(visitPlace(zone.place).front);
   }
 
   function followLook(): void {
@@ -436,6 +486,7 @@ export async function createWorld(
 
   function updateScene(seconds: number, heading: Point | null): void {
     if (!actors) return;
+    const pose = passage?.climb ? poseOnStairs(passage.climb, passage.seconds) : null;
     const { isCalm } = game;
     const { cities, rolls, avatar, traffic, room, cast } = actors;
     if (!isCalm) decorationTime += seconds;
@@ -448,7 +499,8 @@ export async function createWorld(
     }
     cities.forEach((city) => city.showOutlines(quality.outlines, walker.at));
     if (!room) for (const { update } of traffic) update(seconds, walker.at);
-    avatar.update({ at: walker.at, heading, riding: game.state.riding }, seconds);
+    avatar.root.position.y = pose?.height ?? floorHeight(zone);
+    avatar.update({ at: walker.at, heading: pose?.heading ?? heading, riding: game.state.riding && !pose }, seconds);
     follower.follow(pointToWatch(), seconds, isCalm);
     updateOutlineWidth(follower.distance);
   }
@@ -520,13 +572,32 @@ export async function createWorld(
       journey = spot;
       return;
     }
-    if (!isOnSameGround(spot, where) && !roomAround() && !canEnter(game.state, catalog, spot.area)) return;
+    if (!isOnSameGround(spot, where) && !zone && !canEnter(game.state, catalog, spot.area)) return;
     journey = spot;
     walkTo(wayTo(spot, where, catalog));
   }
 
+  function moveTo(spot: Spot): void {
+    if (isOnSameGround(spot, where)) goTo(spot);
+    else travelTo(spot);
+  }
+
   function isWaiting(): boolean {
     return show !== null || passage !== null || actors?.room?.view.isOpen === false;
+  }
+
+  function withoutWayBack(tapped: Visitable): Visitable {
+    if (tapped.leadsTo !== where.area) return tapped;
+    return visitables.find(({ front, leadsTo }) => front.area === where.area && leadsTo === tapped.front.area) ?? tapped;
+  }
+
+  function spotUnder(ray: Ray): Spot | null {
+    const slab = zone && listZones(zone.place).find(({ isBalcony }) => isBalcony);
+    const above = slab ? findGround(ray, BALCONY_HEIGHT) : null;
+    if (slab && above && Math.abs(above.x) < SLAB.halfWidth && above.z > SLAB.back && above.z < SLAB.front) return { area: slab.id, ...above };
+    const ground = findGround(ray);
+    if (!ground) return null;
+    return zone ? { area: zone.place.id, ...ground } : spotAt(ground);
   }
 
   function handleTap(point: ScreenPoint): void {
@@ -538,23 +609,24 @@ export async function createWorld(
     const { cities, rolls, room, cast } = actors;
     const ray = rayThrough(follower.camera, point, { width: canvas.clientWidth, height: canvas.clientHeight });
     const scenery = room ? room.view.bodies : [...cities.flatMap(({ bodies }) => bodies), ...Array.from(rolls.values(), ({ body }) => body)];
-    const targets = visitables.flatMap(({ kind, id, front }) => {
-      const bodies = kind === 'resident' || kind === 'object' ? cast.bodies : scenery;
-      const body = bodies.find((candidate) => candidate.id === id);
+    const targets = visitables.flatMap((visitable) => {
+      const { kind, id, front } = withoutWayBack(visitable);
+      const bodies = visitable.kind === 'resident' || visitable.kind === 'object' ? cast.bodies : scenery;
+      const body = bodies.find((candidate) => candidate.id === visitable.id);
       return body ? [{ target: { kind, id }, mesh: body.mesh, front }] : [];
     });
     const tapped = findTarget(ray, targets);
     if (tapped) {
-      goTo(tapped.front);
+      moveTo(tapped.front);
       emit({ type: 'tapped', target: tapped.target });
       return;
     }
     if (room && distanceTo(ray, room.view.exit.mesh) !== null) {
-      goTo(exitOf(room.place));
+      moveTo(exitOf(room.place));
       return;
     }
-    const ground = movesOnRoadTap ? findGround(ray) : null;
-    if (ground) goTo(spotAt(ground));
+    const spot = movesOnRoadTap ? spotUnder(ray) : null;
+    if (spot) moveTo(spot);
   }
 
   function walk(seconds: number): Point | null {
@@ -574,16 +646,14 @@ export async function createWorld(
       destination = null;
       if (step.ended === 'stalled') journey = null;
       else if (trip && !isOnSameGround(trip, where)) {
-        if (roomAround()) leave();
-        else enter(trip.area);
+        enter(trip.area);
       } else {
         journey = null;
         if (reached) emit({ type: 'arrived', target: reached });
         if (trip) emit({ type: 'travelled', spot: trip });
       }
     }
-    const place = roomAround();
-    if (place && step.moved > 0 && distanceBetween(walker.at, exitOf(place)) < EXIT_REACH) {
+    if (zone && !zone.isBalcony && step.moved > 0 && distanceBetween(walker.at, exitOf(zone.place)) < EXIT_REACH) {
       if (journey && isOnSameGround(journey, where)) journey = null;
       leave();
     }
@@ -611,7 +681,7 @@ export async function createWorld(
     followPieces();
     if (game.state.where === savedWhere) return;
     savedWhere = findSafeSpot(game.state.where, game.state, catalog, cityArea);
-    if (passage) emit({ type: 'curtain', isClosed: false });
+    if (passage && !passage.climb) emit({ type: 'curtain', isClosed: false });
     journey = passage = null;
     placePlayer(savedWhere);
     saveWhere(savedWhere);
@@ -684,7 +754,7 @@ export async function createWorld(
     applyLook,
     project(spot, height) {
       const { x, z } = pointOf(spot);
-      const point = new Vector3(x, height, z).project(follower.camera);
+      const point = new Vector3(x, height + floorHeight(findZone(spot.area, catalog)), z).project(follower.camera);
       const side = point.z > 1 ? -1 : 1;
       return {
         left: (point.x * side * 0.5 + 0.5) * canvas.clientWidth,

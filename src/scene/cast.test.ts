@@ -41,6 +41,18 @@ describe('createCast', () => {
     expect(freed).toHaveBeenCalledTimes(2);
   });
 
+  it('puts who is on a balcony at its height, with the solid to tap, and draws again who changes floor', () => {
+    const cast = createTestCast();
+    cast.show([nilo], 1);
+    const [{ position }] = cast.root.children;
+    const ground = position.y;
+
+    expect(cast.show([{ ...nilo, height: 5 }], 1)).toBe(true);
+    expect(cast.root.children.map((child) => child.position.y)).toEqual([ground + 5]);
+    expect(distanceTo(towards(1), cast.bodies[0].mesh)).toBeNull();
+    expect(cast.show([{ ...nilo, height: 5 }], 1)).toBe(false);
+  });
+
   it('draws again who has moved or changed size', () => {
     const cast = createTestCast();
     cast.show([nilo], 1);

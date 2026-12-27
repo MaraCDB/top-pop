@@ -62,6 +62,34 @@ describe('createFollowCamera', () => {
   });
 });
 
+describe('the view of the balcony', () => {
+  it.each([
+    [390, 844],
+    [844, 390],
+    [568, 320],
+    [1440, 900],
+  ])('keeps the whole player in the picture, on the balcony and at the foot of the stairs, at %ix%i', (width, height) => {
+    const follower = createFollowCamera();
+    follower.setView('balcony');
+    follower.resize(width / height);
+    for (const [x, floor, z] of [
+      [-6.6, 5, -1],
+      [0, 5, -2.6],
+      [6.6, 5, -0.8],
+      [6.2, 0, 4.6],
+    ]) {
+      follower.jump();
+      follower.follow({ x, z }, 0, false);
+      follower.camera.updateMatrixWorld();
+      for (const top of [floor, floor + 3]) {
+        const seen = new Vector3(x, top, z).project(follower.camera);
+        expect(Math.abs(seen.x)).toBeLessThan(0.95);
+        expect(Math.abs(seen.y)).toBeLessThan(0.95);
+      }
+    }
+  });
+});
+
 describe('the view of a room', () => {
   it.each([
     [390, 844],

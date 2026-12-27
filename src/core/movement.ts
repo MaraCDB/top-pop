@@ -4,6 +4,13 @@ import type { Anchor, Block, Catalog, PieceSheet, PlaceSheet, Point } from './sh
 type Round = Extract<Block, { radius: number }>;
 type Rectangle = Exclude<Block, Round>;
 
+interface Bounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
 export interface CityArea {
   kind: 'city';
   pieces: { anchor: Anchor; outline: Outline }[];
@@ -12,6 +19,7 @@ export interface CityArea {
 
 export interface RoomArea {
   kind: 'room';
+  bounds: Bounds;
   obstacles: (Point & Round)[];
 }
 
@@ -43,7 +51,8 @@ const SEARCH_SPACING = 0.25;
 const SEARCH_RINGS = 60;
 const SEARCH_DIRECTIONS = 32;
 const SLIDE = 0.7;
-const ROOM = { minX: -6.8, maxX: 6.8, minZ: 0.6, maxZ: 9.8 };
+const ROOM: Bounds = { minX: -6.8, maxX: 6.8, minZ: 0.6, maxZ: 9.8 };
+const BALCONY: Bounds = { minX: -6.6, maxX: 6.6, minZ: -2.6, maxZ: -0.8 };
 
 const WAYPOINT_REACH = 1.5;
 const TARGET_REACH = 3;
@@ -93,12 +102,13 @@ export function buildCityArea(catalog: Catalog, unrolled: string[], variants: Re
 }
 
 /**
- * Builds the walkable area of an interior; the radius of its round blocks already includes the player.
+ * Builds the walkable area of a room, or of the balcony over it; the radius of its round blocks already includes the player.
  */
-export function buildRoomArea(place: PlaceSheet, variants: Record<string, string> = {}): RoomArea {
-  const nodes = place.interior?.nodes ?? [];
+export function buildRoomArea(place: PlaceSheet, variants: Record<string, string> = {}, isBalcony = false): RoomArea {
+  const nodes = (isBalcony ? place.interior?.balcony : place.interior)?.nodes ?? [];
   return {
     kind: 'room',
+    bounds: isBalcony ? BALCONY : ROOM,
     obstacles: nodes.flatMap(({ id, x, z, block, variant }) =>
       block && isRound(block) && (variants[id] ?? variant) !== HIDDEN ? [{ x, z, radius: block.radius }] : [],
     ),
@@ -219,11 +229,11 @@ function moveInCity(area: CityArea, from: Point, wanted: Point): Point {
   return candidates.find((candidate) => isOnCarpet(area, candidate)) ?? from;
 }
 
-function moveInRoom(area: RoomArea, from: Point, wanted: Point, step: number): Point {
-  let spot = { x: clamp(wanted.x, ROOM.minX, ROOM.maxX), z: clamp(wanted.z, ROOM.minZ, ROOM.maxZ) };
+function moveInRoom({ bounds, obstacles }: RoomArea, from: Point, wanted: Point, step: number): Point {
+  let spot = { x: clamp(wanted.x, bounds.minX, bounds.maxX), z: clamp(wanted.z, bounds.minZ, bounds.maxZ) };
   const move = { x: spot.x - from.x, z: spot.z - from.z };
-  for (const obstacle of area.obstacles) {
-    const touchesBackWall = obstacle.z - obstacle.radius < ROOM.minZ;
+  for (const obstacle of obstacles) {
+    const touchesBackWall = obstacle.z - obstacle.radius < bounds.minZ;
     spot = slideAround(spot, obstacle, obstacle.radius, move, step, touchesBackWall);
   }
   return spot;

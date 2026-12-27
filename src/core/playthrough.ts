@@ -1,3 +1,4 @@
+import { listZones } from './areas';
 import { availableChapter, isAreaOpen, nextChapter, nextHelp, progressOf, rollStatus, unrollPiece } from './rules';
 import type { Catalog, SceneNode, Step } from './sheets';
 import { newGame, type GameState } from './state';
@@ -41,8 +42,8 @@ export function solvingAction(step: Step): StoryAction {
 const isChapterDone = (state: GameState, { story, chapter }: ChapterRef) => progressOf(state, story).done.includes(chapter);
 
 function areaOfNode({ pieces, places }: Catalog, node: string): string | undefined {
-  const holdsNode = (nodes: SceneNode[] = []) => nodes.some(({ id }) => id === node);
-  const holder = Object.values(pieces).find(({ nodes }) => holdsNode(nodes)) ?? Object.values(places).find(({ interior }) => holdsNode(interior?.nodes));
+  const holdsNode = (nodes: SceneNode[]) => nodes.some(({ id }) => id === node);
+  const holder = Object.values(pieces).find(({ nodes }) => holdsNode(nodes)) ?? Object.values(places).flatMap(listZones).find(({ nodes }) => holdsNode(nodes));
   return holder?.id;
 }
 

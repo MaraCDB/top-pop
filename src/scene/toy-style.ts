@@ -1,0 +1,24 @@
+import type { Crown, LightLook, Point, SlotName } from '../core/sheets';
+import type { Part } from './kit';
+
+/**
+ * How the inside of a place is drawn: the colours of its toy case and the parts that dress it. `backstage` stays in the case, behind the facade, while `scenery` rises with the furniture; `lamps` are the points of the floor that take light at night, when `nightLight` takes the place of the light of the city.
+ */
+export interface ToyStyle {
+  shell: SlotName;
+  front: SlotName;
+  floor: SlotName;
+  backdrop: SlotName;
+  radius: number;
+  facade: () => Part[];
+  handle: () => Part[];
+  backstage: () => Part[];
+  scenery: (crown: Crown, isNight: boolean) => Part[];
+  lamps: Point[];
+  nightLight: Partial<LightLook>;
+}
+
+/**
+ * How much higher than the room its balcony is.
+ */
+export const BALCONY_HEIGHT = 5;

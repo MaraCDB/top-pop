@@ -10,15 +10,21 @@ import { createBody, type Body } from './pick';
 import { shapes } from './shapes';
 import { disposeMaterial } from './stage';
 
+export interface PlacedActor extends Actor {
+  point: Point;
+  height?: number;
+}
+
 export interface Cast {
   root: Group;
   readonly bodies: Body[];
-  show(actors: (Actor & { point: Point })[], scale: number): boolean;
+  show(actors: PlacedActor[], scale: number): boolean;
 }
 
 interface Member {
   actor: Actor;
   point: Point;
+  floor: number;
   scale: number;
   drawing: Group;
   body: Body;
@@ -41,14 +47,15 @@ export function createCast(catalog: Catalog, palette: Palette, crown: Look['crow
     return new Group().add(mesh, new Mesh(outline, outlineMaterial));
   }
 
-  function addMember({ point, ...actor }: Actor & { point: Point }, scale: number): Member {
+  function addMember({ point, height: floor = 0, ...actor }: PlacedActor, scale: number): Member {
     const drawing = actor.shape ? drawObject(actor.shape) : createFigure(catalog.residents[actor.id].look);
-    drawing.position.set(point.x, GROUND_HEIGHT, point.z);
+    drawing.position.set(point.x, GROUND_HEIGHT + floor, point.z);
     drawing.scale.setScalar(scale);
     root.add(drawing);
     const { width, height } = actor.shape ? OBJECT_TOUCH : PERSON_TOUCH;
     const touch = new BoxGeometry(width, height, width).translate(0, height / 2, 0);
-    return { actor, point, scale, drawing, body: createBody(actor.id, touch, placement([point.x, GROUND_HEIGHT, point.z], [0, 0, 0], [scale, scale, scale])) };
+    const matrix = placement([point.x, GROUND_HEIGHT + floor, point.z], [0, 0, 0], [scale, scale, scale]);
+    return { actor, point, floor, scale, drawing, body: createBody(actor.id, touch, matrix) };
   }
 
   function removeMember({ drawing }: Member): void {
@@ -66,8 +73,9 @@ export function createCast(catalog: Catalog, palette: Palette, crown: Look['crow
       return members.map(({ body }) => body);
     },
     show(actors, scale) {
-      const isMember = (member: Member, actor: Actor & { point: Point }) =>
+      const isMember = (member: Member, actor: PlacedActor) =>
         member.scale === scale &&
+        member.floor === (actor.height ?? 0) &&
         member.actor.kind === actor.kind &&
         member.actor.id === actor.id &&
         member.actor.shape === actor.shape &&

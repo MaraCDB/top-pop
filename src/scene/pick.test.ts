@@ -23,6 +23,7 @@ describe('the ray of a tap', () => {
     level.position.y = 1;
     level.updateMatrixWorld();
     expect(findGround(rayThrough(level, { left: 100, top: 10 }, SIZE))).toBeNull();
+    expect(findGround(middle, 5)).toEqual({ x: expect.closeTo(0), z: expect.closeTo(5) });
   });
 
   it('chooses the building nearest to the camera, and none outside them', () => {

@@ -2,6 +2,7 @@ import { SHAPE_NAMES } from '../../core/names';
 import type { ShapeName } from '../../core/sheets';
 import type { ShapeBuilder } from '../kit';
 import { friendHouse, house, tower } from './buildings';
+import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
 import { basketballCourt, carPark, footpath, noticeBoard, roll, square, windmill } from './props';
@@ -39,6 +40,11 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   fountain,
   blackboard,
   footpath,
+  wardrobe,
+  'tv-set': tvSet,
+  'house-door': houseDoor,
+  staircase,
+  'stairs-down': stairsDown,
 };
 
 const hideable =

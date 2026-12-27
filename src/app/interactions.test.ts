@@ -6,13 +6,26 @@ import { newGame, type GameState } from '../core/state';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { loadCatalog } from './catalog';
-import { interact, interactWithRoll, interactWithStory, mixPieces, panelsAfter, type Panel } from './interactions';
+import { areaBehind, interact, interactWithRoll, interactWithStory, mixPieces, panelsAfter, type Panel } from './interactions';
 
 const catalog: Catalog = { ...threeStoriesCatalog(), texts: loadCatalog().texts };
 const { texts } = catalog;
 const reach = (story: string, chapter: string, step?: string) => playUntil(catalog, newGame(), { story, chapter, step });
 const visit = (kind: string, id: string, state: GameState, source: Catalog) =>
   interact(listVisitables(source, state).find((visitable) => visitable.kind === kind && visitable.id === id)!, state, source);
+
+describe('areaBehind', () => {
+  const real = loadCatalog();
+  const areaOf = (id: string) => areaBehind(listVisitables(real, newGame()).find((visitable) => visitable.id === id)!, newGame(), real);
+
+  it('is the room of a place, the city beyond the door and the other end of the stairs', () => {
+    expect(['home', 'park', 'home-door', 'home-stairs', 'home-stairs-down'].map(areaOf)).toEqual(['home', 'park', 'town', 'home-balcony', 'home']);
+  });
+
+  it('is nothing for what only shows a sentence', () => {
+    expect(['wardrobe', 'home-television', 'bakery', 'house-1', 'wood'].map(areaOf)).toEqual([null, null, null, null, null]);
+  });
+});
 
 describe('mixPieces', () => {
   const pieces = ['a', 'b', 'c', 'd'].map((id) => ({ id, text: id }));

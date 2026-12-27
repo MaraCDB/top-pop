@@ -1,7 +1,7 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import type { Point } from '../core/sheets';
 
-export type View = 'city' | 'room' | 'show';
+export type View = 'city' | 'room' | 'balcony' | 'show';
 
 export interface Framing {
   eye: Vector3;
@@ -22,6 +22,8 @@ const EASE_PER_SECOND = 4;
 const ROOM_PAN = 3;
 const HALF_HEIGHT_TANGENT = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
 
+const INSIDE = { direction: new Vector3(0, 0.62, 1).normalize(), halfWidth: { narrow: 5.6, wide: 9.6 }, halfHeight: 8.2 };
+
 const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; wide: number }; halfHeight: number; aimOf(at: Point, isNarrow: boolean): Vector3 }> = {
   city: {
     direction: new Vector3(0, 0.95, 1).normalize(),
@@ -36,10 +38,12 @@ const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; 
     aimOf: ({ x, z }) => new Vector3(x, 1.5, z),
   },
   room: {
-    direction: new Vector3(0, 0.62, 1).normalize(),
-    halfWidth: { narrow: 5.6, wide: 9.6 },
-    halfHeight: 8.2,
+    ...INSIDE,
     aimOf: ({ x }, isNarrow) => (isNarrow ? new Vector3(MathUtils.clamp(x, -ROOM_PAN, ROOM_PAN), 1.7, 3.6) : new Vector3(0, 2.2, 3.6)),
+  },
+  balcony: {
+    ...INSIDE,
+    aimOf: ({ x }, isNarrow) => (isNarrow ? new Vector3(MathUtils.clamp(x, -ROOM_PAN, ROOM_PAN), 4.2, 2) : new Vector3(0, 4.4, 2)),
   },
 };
 

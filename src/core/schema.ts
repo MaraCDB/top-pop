@@ -54,8 +54,11 @@ const sceneNode = z.strictObject({
   variant: z.string().optional(),
   block: block.optional(),
   lines: z.array(line).optional(),
+  name: z.string().optional(),
+  leadsTo: z.string().optional(),
 });
 
+const zone = { nodes: z.array(sceneNode), entry: point };
 const change = z.strictObject({ node: z.string(), variant: z.string() });
 const unrollShow = z.strictObject({ pop: z.array(z.string()), finish: z.enum(['birds', 'wave', 'gulls']) });
 
@@ -89,7 +92,7 @@ export const placeSchema = z.strictObject({
   opens: condition,
   lockedLine: z.string().optional(),
   lines: z.array(line),
-  interior: z.strictObject({ nodes: z.array(sceneNode), entry: point }).optional(),
+  interior: z.strictObject({ ...zone, balcony: z.strictObject(zone).optional() }).optional(),
   tune: z.string().optional(),
   boardNote: z.string().optional(),
 });

@@ -144,6 +144,20 @@ describe('describeVisit', () => {
     expect(describeKind('node', 'freezer')).toMatchObject({ label: 'Usa', line: null });
   });
 
+  it('gives a thing of the home its name and its sentence, and only the name to a door and to the stairs', () => {
+    expect(describeId('wardrobe')).toMatchObject({ label: 'Guarda: Armadio', title: 'Armadio' });
+    expect(catalog.places.home.interior!.nodes[0].lines!.map(({ text }) => text)).toContain(describeId('wardrobe').line);
+    expect(describeId('home-stairs')).toEqual({ label: 'Sali sulla balconata', title: 'Sali sulla balconata', line: null });
+    expect(describeId('home-stairs-down')).toEqual({ label: 'Scendi in salotto', title: 'Scendi in salotto', line: null });
+    expect(describeId('home').label).toBe('Entra: Casa tua');
+  });
+
+  it('has no sentence for a thing of the home that a step asks to use', () => {
+    const { catalog: source, state } = withSteps(catalog, [useStep('wardrobe')]);
+    const wardrobe = listVisitables(source, state).find(({ id }) => id === 'wardrobe')!;
+    expect(describeVisit(wardrobe, state, source, today)).toEqual({ label: 'Usa', title: 'Usa', line: null });
+  });
+
   it('offers to try a puzzle again with the title of its chapter', () => {
     const stories = { ...threeStoriesCatalog(), texts: catalog.texts };
     const state = playUntil(stories, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'sort-morning' });

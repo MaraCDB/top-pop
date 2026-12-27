@@ -76,7 +76,7 @@ describe('createCity', () => {
 
   it('has a solid to tap for every place and every house of a friend, near its front', async () => {
     const { bodies } = await build();
-    const visitables = listVisitables(catalog, newGame()).filter(({ kind }) => kind !== 'resident' && kind !== 'roll');
+    const visitables = listVisitables(catalog, newGame()).filter(({ kind, front }) => kind !== 'resident' && kind !== 'roll' && front.area === 'town');
 
     expect(bodies.map(({ id }) => id).sort()).toEqual(visitables.map(({ id }) => id).sort());
     expect(bodies.map(({ id }) => id)).toEqual(expect.arrayContaining(['school', 'house-7']));

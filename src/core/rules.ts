@@ -1,3 +1,4 @@
+import { findZone } from './areas';
 import { openPieces } from './movement';
 import type { Catalog, Chapter, Condition, StorySheet } from './sheets';
 import type { GameState, StoryProgress } from './state';
@@ -55,10 +56,10 @@ export function isMet(state: GameState, catalog: Catalog, { cityLevel: level = 0
 }
 
 /**
- * Tells whether the player can be in an area: a piece that is open, or a place whose condition is met in an open piece.
+ * Tells whether the player can be in an area: a piece that is open, or a place whose condition is met in an open piece, with its room and its balcony.
  */
 export function isAreaOpen(state: GameState, catalog: Catalog, area: string): boolean {
-  const place = catalog.places[area];
+  const place = catalog.places[area] ?? findZone(area, catalog)?.place;
   return place ? isPieceOpen(state, catalog, place.at.area) && isMet(state, catalog, place.opens) : isPieceOpen(state, catalog, area);
 }
 

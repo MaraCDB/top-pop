@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { findZone } from '../core/areas';
 import { describeVisit } from '../core/lines';
-import { canEnter, nearestVisitable, toGround, type Visitable } from '../core/spots';
+import { nearestVisitable, toGround, type Visitable } from '../core/spots';
 import type { World, WorldEvent } from '../scene/world';
 import { useTapSettle } from '../ui/use-tap-settle';
 import type { Controls } from './controls';
 import type { Game } from './game';
-import { interact, type Interaction } from './interactions';
+import { areaBehind, interact, type Interaction } from './interactions';
 import { useGameValue } from './use-game-value';
 
 export interface Visits {
@@ -23,8 +24,8 @@ export interface Visits {
 /**
  * Follows what the player can look at: `near` is the thing within reach and `opened` the one whose panel is open, only while the screen is `playing`.
  * The panel opens with `openNear`, or with a tap in the city: at once when the thing is within reach, otherwise on arrival, unless the player goes elsewhere. Opening stops the player and releases what is held down.
- * When a story needs the thing, `onStory` receives what the story does and no panel opens here. Otherwise a place that can be entered opens no panel, because the player goes in, and the other things show their sentence.
- * `place` is the one the player is in, or null in the city, and `leave` goes back to the city. While the curtain is closed `isCovered` is true and nothing is near.
+ * When a story needs the thing, `onStory` receives what the story does and no panel opens here. Otherwise a place that can be entered, a door and the stairs open no panel, because the player goes through, and the other things show their sentence.
+ * `place` is the one the player is in, in its room or on its balcony, or null in the city, and `leave` goes back to the city. While the curtain is closed `isCovered` is true and nothing is near.
  * `settle` wraps the handlers of the buttons that change with the screen or with the panel, and `stop` ends a trip.
  */
 export function useVisits(game: Game, world: World | null, controls: Controls, screen: string, onStory: (interaction: Interaction) => void): Visits {
@@ -47,8 +48,9 @@ export function useVisits(game: Game, world: World | null, controls: Controls, s
     stop();
     controls.releaseAll();
     const interaction = interact(visitable, game.state, catalog);
+    const area = areaBehind(visitable, game.state, catalog);
     if (interaction) onStory(interaction);
-    else if (visitable.kind === 'place' && canEnter(game.state, catalog, visitable.id)) world?.enter(visitable.id);
+    else if (area) world?.enter(area);
     else if (describeVisit(visitable, game.state, catalog, game.now()).line) setChosen(visitable);
   }
 
@@ -93,7 +95,7 @@ export function useVisits(game: Game, world: World | null, controls: Controls, s
   return {
     near: isCovered ? null : near,
     opened,
-    place: catalog.places[ground]?.interior ? ground : null,
+    place: findZone(ground, catalog)?.place.id ?? null,
     isCovered,
     settle,
     openNear: settle(() => {

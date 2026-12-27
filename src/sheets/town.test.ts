@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { isInside, smoothOutline } from '../core/geometry';
 import type { Block, Line, PieceSheet, Point } from '../core/sheets';
+import { findZone, listZones } from '../core/areas';
 import { describeVisit } from '../core/lines';
 import { openPieces } from '../core/movement';
 import { listVisitables } from '../core/spots';
@@ -58,7 +59,7 @@ const pairsOf = (firsts: Solid[], seconds: Solid[]) =>
 describe('the town', () => {
   it('has every place where it belongs', () => {
     expect(Object.fromEntries(Object.values(places).map(({ id, kind, at }) => [id, [kind, at.area, at.x, at.z]]))).toEqual({
-      home: ['closed', 'town', -25, -7.5],
+      home: ['room', 'town', -25, -7.5],
       park: ['room', 'town', 12.7, -6.1],
       school: ['soon', 'town', -13.5, -13.5],
       'video-shop': ['closed', 'town', 6.5, 12],
@@ -100,7 +101,7 @@ describe('the town', () => {
 
   it('lines the pavements with street lamps that never stop the player', () => {
     const lamps = withId(byShape('street-lamp').map(({ id }) => id));
-    const fronts = listVisitables(catalog, newGame()).map(({ front }) => front);
+    const fronts = listVisitables(catalog, newGame()).flatMap(({ front }) => (front.area === 'town' ? [front] : []));
     const distances = lamps.map((lamp) => gapToPoints(lamp, streetPoints));
 
     expect(lamps).toHaveLength(24);
@@ -133,11 +134,13 @@ describe('the town', () => {
 
   it('has a sentence for everything the player can visit', () => {
     const state = { ...newGame(), unrolled: Object.keys(pieces) };
-    const inCity = listVisitables(catalog, state).filter(({ kind }) => kind !== 'resident');
-    const visits = inCity.map((visitable) => ({ id: visitable.id, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
+    const things = listVisitables(catalog, state).filter(({ kind }) => kind !== 'resident');
+    const visits = things.map((visitable) => ({ ...visitable, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
+    const isPassage = ({ id, leadsTo }: (typeof visits)[number]) => leadsTo !== undefined || findZone(id, catalog) !== undefined;
 
-    expect(visits).toHaveLength(Object.keys(places).length + byShape('friend-house').length);
-    expect(visits.filter(({ id, label, title, line }) => ![label, title, ...(id === 'park' ? [] : [line])].every((text) => text?.trim()))).toEqual([]);
+    expect(visits.filter(({ front }) => front.area in pieces)).toHaveLength(Object.keys(places).length + byShape('friend-house').length);
+    expect(visits.filter(isPassage).map(({ id }) => id)).toEqual(expect.arrayContaining(['home', 'park', 'home-door', 'home-stairs', 'home-stairs-down']));
+    expect(visits.filter((visit) => ![visit.label, visit.title, ...(isPassage(visit) ? [] : [visit.line])].every((text) => text?.trim())).map(({ id }) => id)).toEqual([]);
   });
 
   it('starts the game on the carpet, away from every obstacle', () => {
@@ -246,6 +249,14 @@ describe('the rooms', () => {
   it('has the park, with what its stories need', () => {
     expect(rooms.map(({ id }) => id)).toContain('park');
     expect(places.park.interior!.nodes.map(({ id }) => id)).toEqual(expect.arrayContaining(['kiosk', 'freezer', 'fountain', 'blackboard']));
+  });
+
+  it('has the home, open from the start, with the things that the next tasks need', () => {
+    const [room, balcony] = listZones(places.home);
+
+    expect(places.home).toMatchObject({ opens: {}, shape: 'television' });
+    expect(room.nodes.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-door', 'home-stairs']);
+    expect(balcony).toMatchObject({ id: 'home-balcony', nodes: [{ id: 'home-stairs-down', leadsTo: 'home' }] });
   });
 
   it.each(rooms.map(({ id, interior }) => ({ id, nodes: interior!.nodes })))(

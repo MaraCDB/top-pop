@@ -1,13 +1,18 @@
-import { BufferGeometry, Group, MathUtils, Mesh } from 'three';
+import { BufferGeometry, Group, MathUtils, Mesh, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Crown, Look, PlaceSheet, Point, SceneNode, ShapeName, SlotName } from '../core/sheets';
+import { listZones } from '../core/areas';
+import type { Crown, LightLook, Look, PlaceSheet, Point, SceneNode, ShapeName } from '../core/sheets';
 import { exitOf } from '../core/spots';
 import { bakeParts } from './bake';
 import { overshoot } from './easing';
+import { homeStyle } from './home-case';
 import { ball, box, frame, part, placement, placeParts, ring, SIDES, slab, type Part } from './kit';
+import { createLampHalos } from './lights';
 import { outlineMaterial, type Palette } from './palette';
 import { createBody, type Body } from './pick';
 import { shapes } from './shapes';
+import { disposeMaterial } from './stage';
+import { BALCONY_HEIGHT, type ToyStyle } from './toy-style';
 
 export interface PlaceView {
   root: Group;
@@ -17,19 +22,8 @@ export interface PlaceView {
   open(): void;
   close(): void;
   setLook(look: Look): void;
+  lightFor(look: Look): LightLook;
   animate(seconds: number): boolean;
-}
-
-interface ToyStyle {
-  shell: SlotName;
-  front: SlotName;
-  floor: SlotName;
-  backdrop: SlotName;
-  radius: number;
-  facade: () => Part[];
-  handle: () => Part[];
-  sky: () => Part[];
-  scenery: (crown: Crown) => Part[];
 }
 
 type Baked = ReturnType<typeof bakeParts>;
@@ -83,8 +77,10 @@ const PLAIN_STYLE: ToyStyle = {
   radius: 1.2,
   facade: () => [],
   handle: () => [],
-  sky: () => [],
+  backstage: () => [],
   scenery: () => [],
+  lamps: [],
+  nightLight: {},
 };
 
 const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
@@ -96,10 +92,15 @@ const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
     radius: 1.2,
     facade: lunchBasketFacade,
     handle: () => [part(ring(2.4, 0.34, Math.PI), 'ink', [0, HEIGHT + FLOOR - 0.1, 0], { scale: [1.2, 0.9, 1] })],
-    sky: parkClouds,
+    backstage: parkClouds,
     scenery: parkScenery,
+    lamps: [],
+    nightLight: {},
   },
+  television: homeStyle,
 };
+
+const isDark = ({ glow }: Look) => glow.lamp > 0;
 
 function shellParts({ shell, radius, handle }: ToyStyle): Part[] {
   const outer = { width: WIDTH, height: HEIGHT + FLOOR, radius };
@@ -111,10 +112,10 @@ function shellParts({ shell, radius, handle }: ToyStyle): Part[] {
   ];
 }
 
-function skyParts({ backdrop, radius, sky }: ToyStyle): Part[] {
+function backParts({ backdrop, radius, backstage }: ToyStyle): Part[] {
   return [
     part(slab(WIDTH - 0.6, HEIGHT + 0.3, 0.5, radius), backdrop, [0, (HEIGHT + FLOOR) / 2, -DEPTH / 2 + 0.3], { flat: true }),
-    ...placeParts(sky(), placement([0, FLOOR, DEPTH / 2])),
+    ...placeParts(backstage(), placement([0, FLOOR, DEPTH / 2])),
   ];
 }
 
@@ -129,12 +130,12 @@ function frontParts({ front, floor, radius, facade }: ToyStyle, { x, z }: Point)
 }
 
 /**
- * Prepares the inside of a place as a toy case that opens: `open` closes it and lets `animate` lower the facade, which becomes the floor, and then raise the furniture; `close` takes it off the scene and throws it away.
- * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true.
+ * Prepares the inside of a place, the room and its balcony, as a toy case that opens: `open` closes it and lets `animate` lower the facade, which becomes the floor, and then raise the furniture; `close` takes it off the scene and throws it away.
+ * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true. `lightFor` gives the light of a look as it is inside, where the lamps of the place can make the night warmer.
  */
 export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView {
   const style = STYLES[place.shape] ?? PLAIN_STYLE;
-  const nodes = place.interior?.nodes ?? [];
+  const nodes = listZones(place).flatMap((zone) => zone.nodes.map((node) => ({ node, height: zone.isBalcony ? BALCONY_HEIGHT : 0 })));
   const door = exitOf(place);
   const root = new Group();
   root.position.set(0, ROOM_GROUND_HEIGHT - FLOOR - FLOOR_SURFACE, -DEPTH / 2);
@@ -145,8 +146,14 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
   root.add(hinge, inside);
   root.updateMatrixWorld(true);
 
+  const halos = style.lamps.length > 0 ? createLampHalos(style.lamps) : null;
+  if (halos) {
+    halos.position.set(0, -root.position.y, -root.position.z);
+    root.add(halos);
+  }
   let variants: Look['variants'] | null = null;
   let crown: Look['crown'] = 'green';
+  let isNight = false;
   let bodies: Body[] = [];
   let opening = 1;
 
@@ -162,21 +169,21 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
     }
   }
 
-  function bakeNode({ id, shape, x, z, angle = 0, scale = 1, color, label, variant }: SceneNode): Baked | null {
+  function bakeNode({ id, shape, x, z, angle = 0, scale = 1, color, label, variant }: SceneNode, height: number): Baked | null {
     const parts = shapes[shape]({ color, label, variant: variants?.[id] ?? variant, crown });
     return parts.length === 0
       ? null
-      : bakeParts(placeParts(parts, placement([x, FLOOR_SURFACE / 2, z], [0, angle, 0], [scale, scale, scale])));
+      : bakeParts(placeParts(parts, placement([x, FLOOR_SURFACE / 2 + height, z], [0, angle, 0], [scale, scale, scale])));
   }
 
   function furnish(): void {
     empty(inside);
-    const furniture = nodes.flatMap((node) => {
-      const baked = bakeNode(node);
+    const furniture = nodes.flatMap(({ node, height }) => {
+      const baked = bakeNode(node, height);
       return baked ? [{ id: node.id, baked }] : [];
     });
     bodies = furniture.map(({ id, baked }) => createBody(id, baked.fill, IN_ROOM));
-    const all = [bakeParts(style.scenery(crown)), ...furniture.map(({ baked }) => baked)].filter(({ fill }) => fill.hasAttribute('position'));
+    const all = [bakeParts(style.scenery(crown, isNight)), ...furniture.map(({ baked }) => baked)].filter(({ fill }) => fill.hasAttribute('position'));
     if (all.length === 0) return;
     const outlines = all.map(({ outline }) => outline).filter((outline) => outline.hasAttribute('position'));
     add(inside, {
@@ -191,10 +198,11 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
     hinge.rotation.x = (fall * Math.PI) / 2;
     inside.visible = rise > 0;
     inside.scale.y = Math.max(LOWEST_SCALE, overshoot(rise));
+    if (halos) halos.visible = isNight && opening > FREE_TO_MOVE;
   }
 
   add(root, bakeParts(shellParts(style)));
-  add(root, bakeParts(skyParts(style)), false);
+  add(root, bakeParts(backParts(style)), false);
   add(hinge, bakeParts(frontParts(style, door)));
   pose();
 
@@ -213,14 +221,21 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
     },
     close() {
       root.removeFromParent();
+      if (halos) disposeMaterial(halos.material as Material);
       [root, hinge, inside].forEach(empty);
     },
     setLook(look) {
-      const isSame = variants !== null && look.crown === crown && nodes.every(({ id }) => variants?.[id] === look.variants[id]);
-      if (isSame) return;
+      const isNightNow = isDark(look);
+      const hasSameNodes = nodes.every(({ node: { id } }) => variants?.[id] === look.variants[id]);
+      if (variants !== null && look.crown === crown && isNight === isNightNow && hasSameNodes) return;
+      isNight = isNightNow;
       variants = look.variants;
       crown = look.crown;
       furnish();
+      pose();
+    },
+    lightFor(next) {
+      return isDark(next) ? { ...next.light, ...style.nightLight } : next.light;
     },
     animate(seconds) {
       if (opening === 1) return false;

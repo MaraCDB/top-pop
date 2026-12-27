@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { loadCatalog } from '../app/catalog';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { woodPiece } from '../test/wood-piece';
 import { buildCityArea } from './movement';
-import { canEnter, exitOf, findSafeSpot, frontOf, frontOfRoll, listActors, listVisitables, nearestVisitable, toGround, visitNode, visitPlace, wayTo, type Visitable } from './spots';
+import { canEnter, exitOf, findSafeSpot, frontOf, frontOfRoll, listActors, listVisitables, nearestVisitable, passageTo, toGround, visitNode, visitPlace, wayTo, type Visitable } from './spots';
 import { playUntil } from './playthrough';
 import type { Catalog } from './sheets';
 import { newGame } from './state';
@@ -238,6 +239,63 @@ describe('wayTo', () => {
     const door = { area: 'town', ...tiny.places.home.door };
     expect(wayTo(atHome, inCity, catalog)).toEqual(door);
     expect(wayTo(inCity, atHome, catalog)).toEqual(exitOf(tiny.places.home));
+  });
+});
+
+describe('the home with a balcony', () => {
+  const real = loadCatalog();
+  const { home, park } = real.places;
+  const inCity = { area: 'town', x: 5, z: 3 };
+  const inRoom = { area: 'home', x: 0, z: 6 };
+  const onBalcony = { area: 'home-balcony', x: 0, z: -1.2 };
+  const homeFront = visitPlace(home).front;
+  const footOfStairs = { area: 'home', x: 6.2, z: expect.closeTo(4.6) };
+  const topOfStairs = { area: 'home-balcony', x: 6.2, z: expect.closeTo(-0.9) };
+
+  it('is reached by the door, and its balcony by the stairs', () => {
+    const throughDoor = { front: homeFront, landing: { area: 'home', ...home.interior!.entry } };
+
+    expect(passageTo('home', inCity, real)).toEqual(throughDoor);
+    expect(passageTo('home-balcony', inCity, real)).toEqual(throughDoor);
+    expect(passageTo('home-balcony', inRoom, real)).toEqual({ front: footOfStairs, landing: { area: 'home-balcony', ...home.interior!.balcony!.entry } });
+  });
+
+  it('is left by the way out, and from the balcony by the stairs first', () => {
+    const down = { front: topOfStairs, landing: footOfStairs };
+
+    expect(passageTo('town', inRoom, real)).toEqual({ front: exitOf(home), landing: homeFront });
+    expect(passageTo('park', inRoom, real)).toEqual({ front: exitOf(home), landing: homeFront });
+    expect(passageTo('home', onBalcony, real)).toEqual(down);
+    expect(passageTo('town', onBalcony, real)).toEqual(down);
+    expect(wayTo(inCity, onBalcony, real)).toEqual(topOfStairs);
+  });
+
+  it('has no passage to where the player already is or to an unknown area', () => {
+    expect(passageTo('town', inCity, real)).toBeNull();
+    expect(passageTo('home', inRoom, real)).toBeNull();
+    expect(passageTo('home-balcony', onBalcony, real)).toBeNull();
+    for (const where of [inCity, inRoom, onBalcony]) expect(passageTo('moon', where, real)).toBeNull();
+  });
+
+  it('can be visited in every part, with what leads elsewhere', () => {
+    const inside = listVisitables(real, newGame()).filter(({ front }) => front.area.startsWith('home'));
+
+    expect(inside.map(({ id, front, leadsTo, isNeeded }) => [id, front.area, leadsTo, isNeeded])).toEqual([
+      ['wardrobe', 'home', undefined, undefined],
+      ['home-television', 'home', undefined, undefined],
+      ['home-door', 'home', 'town', undefined],
+      ['home-stairs', 'home', 'home-balcony', undefined],
+      ['home-stairs-down', 'home-balcony', 'home', undefined],
+    ]);
+  });
+
+  it('keeps a save made on the balcony, unless the home is closed or has no balcony', () => {
+    const restore = (source: Catalog) => findSafeSpot(onBalcony, newGame(), source, buildCityArea(source, [], {}));
+    const withHome = (changes: Partial<typeof home>) => ({ ...real, places: { park, home: { ...home, ...changes } } });
+
+    expect(restore(real)).toEqual(onBalcony);
+    expect(restore(withHome({ opens: { cityLevel: 1 } }))).toEqual(start);
+    expect(restore(withHome({ interior: { nodes: [], entry: { x: 0, z: 8 } } }))).toEqual(start);
   });
 });
 

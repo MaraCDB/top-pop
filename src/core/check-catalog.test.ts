@@ -3,7 +3,7 @@ import { threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
 import { checkCatalog } from './check-catalog';
-import type { Block, Catalog, ItemSheet, SceneNode, ShapeName, SlotName, Step } from './sheets';
+import type { Block, Catalog, ItemSheet, PlaceSheet, SceneNode, ShapeName, SlotName, Step } from './sheets';
 
 function changed(change: (catalog: Catalog) => void): Catalog {
   const catalog = tinyCatalog();
@@ -357,6 +357,79 @@ describe('checkCatalog', () => {
     expect(checkCatalog(withBlock({ halfWidth: 1, halfDepth: 1 }))).toEqual([
       'places/home.json, campo interior.nodes.0.block: in un interno gli ostacoli sono solo rotondi',
     ]);
+  });
+
+  describe('a home with a balcony', () => {
+    const withBalcony = (change: (interior: NonNullable<PlaceSheet['interior']>) => void = () => {}) =>
+      checkCatalog(
+        changed(({ places }) => {
+          const interior: NonNullable<PlaceSheet['interior']> = {
+            entry: { x: 0, z: 8 },
+            nodes: [{ id: 'stairs', name: 'Sali', shape: 'staircase', x: 6.2, z: 2.4, block: { radius: 1.9 }, leadsTo: 'home-balcony' }],
+            balcony: {
+              entry: { x: 6.2, z: -1 },
+              nodes: [{ id: 'stairs-down', name: 'Scendi', shape: 'stairs-down', x: 6.2, z: -2.6, block: { radius: 1.4 }, leadsTo: 'home' }],
+            },
+          };
+          change(interior);
+          places.home.interior = interior;
+        }),
+      );
+
+    it('is accepted when the stairs go both ways', () => {
+      expect(withBalcony()).toEqual([]);
+    });
+
+    it('is reported without a way down or a way up', () => {
+      expect(
+        withBalcony(({ balcony }) => {
+          balcony!.nodes = [];
+        }),
+      ).toEqual(['places/home.json, campo interior.balcony.nodes: manca la scala per scendere dalla balconata']);
+      expect(
+        withBalcony((interior) => {
+          interior.nodes = [];
+        }),
+      ).toEqual(['places/home.json, campo interior.nodes: manca la scala per salire sulla balconata']);
+    });
+
+    it('is reported when a passage leads nowhere, or a thing to use has no name or cannot be reached', () => {
+      const errors = withBalcony(({ nodes, balcony }) => {
+        nodes.push({ id: 'trapdoor', name: 'Botola', shape: 'house-door', x: 0, z: 2, leadsTo: 'cellar' });
+        nodes.push({ id: 'loop', name: 'Giro', shape: 'house-door', x: -3, z: 2, leadsTo: 'home' });
+        balcony!.nodes.push({ id: 'chair', shape: 'bench', x: 0, z: -2, lines: [{ text: 'Comoda.' }] });
+        balcony!.nodes.push({ id: 'far-chair', name: 'Sedia', shape: 'bench', x: -20, z: -2, lines: [{ text: 'Lontana.' }] });
+      });
+
+      expect(errors.toSorted()).toEqual([
+        'places/home.json, campo interior.balcony.nodes.1.name: una cosa da guardare o da usare vuole un nome',
+        'places/home.json, campo interior.balcony.nodes.2: "far-chair" irraggiungibile',
+        'places/home.json, campo interior.nodes.1.leadsTo: da qui non si arriva a "cellar"',
+        'places/home.json, campo interior.nodes.2.leadsTo: da qui non si arriva a "home"',
+      ]);
+    });
+
+    it('is checked on the balcony as in the room, also for the spots of the stories', () => {
+      const errors = withBalcony(({ balcony }) => {
+        balcony!.nodes.push({ id: 'bench-1', shape: 'bench', x: 0, z: -2, block: { halfWidth: 1, halfDepth: 1 } });
+      });
+      expect(errors).toHaveLength(2);
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('campo interior.balcony.nodes.1.id'),
+          'places/home.json, campo interior.balcony.nodes.1.block: in un interno gli ostacoli sono solo rotondi',
+        ]),
+      );
+    });
+
+    it('is the only kind of place where a node leads elsewhere', () => {
+      const errors = checkCatalog(
+        changed(({ pieces }) => {
+          pieces.town.nodes[0].leadsTo = 'home';
+        }),
+      );
+      expect(errors).toEqual(['pieces/town.json, campo nodes.0.leadsTo: solo dentro un luogo un nodo porta altrove']);
+    });
   });
 
   it('reports doors, residents, guides and objects that cannot be reached', () => {

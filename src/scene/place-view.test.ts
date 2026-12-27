@@ -1,13 +1,15 @@
 import { Box3, Group, Mesh, Scene, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
-import { BASE_LOOK } from '../core/look';
+import { BASE_LOOK, layersFor, resolveLook } from '../core/look';
 import type { PlaceSheet } from '../core/sheets';
+import { newGame } from '../core/state';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { createPalette, slotCoordinate } from './palette';
 import { createPlaceView } from './place-view';
+import { BALCONY_HEIGHT } from './toy-style';
 
-const { park } = loadCatalog().places;
+const { park, home } = loadCatalog().places;
 const lookWith = (variants: Record<string, string>) => ({ ...BASE_LOOK, variants });
 
 function build(place: PlaceSheet = park) {
@@ -116,8 +118,43 @@ describe('createPlaceView', () => {
     expect(freed).toHaveBeenCalledTimes(meshes.length);
   });
 
+  describe('the home', () => {
+    const night = resolveLook(layersFor({ ...newGame(), time: 'night' }, loadCatalog(), new Date(2026, 5, 1)));
+    const boxOf = (view: ReturnType<typeof build>['view'], id: string) => new Box3().setFromObject(view.bodies.find((body) => body.id === id)!.mesh);
+
+    it('has a solid to tap for the things of the room and of the balcony, each on its floor', () => {
+      const { view } = build(home);
+
+      expect(view.bodies.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-door', 'home-stairs', 'home-stairs-down']);
+      for (const id of ['wardrobe', 'home-television', 'home-door', 'home-stairs']) expect(boxOf(view, id).min.y, id).toBeLessThan(0.4);
+      expect(boxOf(view, 'home-stairs').max.y).toBeGreaterThanOrEqual(BALCONY_HEIGHT);
+      expect(boxOf(view, 'home-stairs-down').min.y).toBeGreaterThan(BALCONY_HEIGHT - 0.4);
+    });
+
+    it('is drawn again with the night, when its lamps light up and the light is warmer', () => {
+      const { view, inside } = build(home);
+      const [before] = inside.children;
+      const [day, dark] = [view.lightFor(BASE_LOOK), view.lightFor(night)];
+
+      expect(day).toBe(BASE_LOOK.light);
+      expect(dark).toEqual({ ...night.light, hemisphere: 1.15, sun: 0.95, sunColor: '#ffc98a' });
+      view.setLook(BASE_LOOK);
+      expect(inside.children[0]).toBe(before);
+      const shining = () => view.root.children.filter((child) => !(child instanceof Group) && !(child as Mesh).castShadow && child.visible).length;
+      const byDay = shining();
+      view.setLook(night);
+      expect(inside.children[0]).not.toBe(before);
+      expect(shining()).toBe(byDay + 1);
+    });
+
+    it('keeps in the park the light of the city also at night', () => {
+      expect(build().view.lightFor(night)).toEqual(night.light);
+    });
+  });
+
   it('draws also a place without a style of its own', () => {
-    const { view } = build(tinyCatalog().places.home);
+    const plain = tinyCatalog().places.home;
+    const { view } = build({ ...plain, shape: 'house' });
 
     expect(view.bodies.map(({ id }) => id)).toEqual(['home-plant']);
   });

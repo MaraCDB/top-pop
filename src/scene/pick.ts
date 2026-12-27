@@ -23,7 +23,6 @@ export interface ScreenPoint {
 }
 
 const DRAG_DISTANCE = 10;
-const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 
 /**
  * Returns the ray that goes from the camera through a point of the canvas, both in CSS pixels.
@@ -62,10 +61,10 @@ export function findTarget(ray: Ray, targets: TapTarget[]): TapTarget | null {
 }
 
 /**
- * Returns the point of the ground under the ray, or null when it points at the sky.
+ * Returns the point under the ray of the ground, or of a floor at another height, or null when the ray points at the sky.
  */
-export function findGround(ray: Ray): Point | null {
-  const hit = ray.intersectPlane(GROUND, new Vector3());
+export function findGround(ray: Ray, height = 0): Point | null {
+  const hit = ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3());
   return hit && { x: hit.x, z: hit.z };
 }
 

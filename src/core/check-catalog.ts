@@ -1,15 +1,26 @@
+import { findZone, listZones, type Zone } from './areas';
 import { toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, isUncovered, SPEEDS } from './movement';
 import { SHAPE_NAMES, SLOT_NAMES, VARIANT_NAMES } from './names';
 import { findBlockedSteps } from './playthrough';
-import type { Catalog, Condition, Line, LookLayer, SceneNode, ShapeName, SheetFolder, Spot, Step, StorySheet } from './sheets';
+import type { Catalog, Condition, Line, LookLayer, PlaceSheet, Point, SceneNode, ShapeName, SheetFolder, Spot, Step, StorySheet } from './sheets';
+import { nearestVisitable, visitUsableNode } from './spots';
 import { buildStreetGraph, findDetachedStreets, findRoute } from './streets';
-import { simulateTrip } from './trips';
+import { simulateTrip, type Trip } from './trips';
 
 const HIDDEN = 'hidden';
 const MAX_TEXT_LENGTH = 140;
 const MIN_GUIDE_DISTANCE = 3;
 const TRIP_FRAME_SECONDS = 1 / 30;
+
+function walkInside({ place, entry, isBalcony }: Zone, target: Point): Trip {
+  return simulateTrip(entry, [target], buildRoomArea(place, {}, isBalcony), SPEEDS.room.walking, TRIP_FRAME_SECONDS);
+}
+
+function isWithinReachInside(catalog: Catalog, zone: Zone, node: SceneNode): boolean {
+  const visitable = visitUsableNode(zone.id, true, false, node);
+  return nearestVisitable({ area: zone.id, ...walkInside(zone, visitable.front).at }, [visitable], catalog) !== null;
+}
 
 /**
  * Returns a function that walks from the door of `home`, with every piece open, and tells whether a spot can be reached and no obstacle covers it; spots of unknown areas count as reached, because they are reported elsewhere.
@@ -30,14 +41,10 @@ function createReachCheck(catalog: Catalog): (spot: Spot) => boolean {
         simulateTrip(start, findRoute(graph, start, target, cityArea), cityArea, SPEEDS.city.walking, TRIP_FRAME_SECONDS).ended === 'arrived'
       );
     }
-    const place = Object.hasOwn(places, spot.area) ? places[spot.area] : undefined;
-    if (!place?.interior) return true;
+    const zone = findZone(spot.area, catalog);
+    if (!zone) return true;
     const target = { x: spot.x, z: spot.z };
-    const roomArea = buildRoomArea(place);
-    return (
-      isUncovered(roomArea, target) &&
-      simulateTrip(place.interior.entry, [target], roomArea, SPEEDS.room.walking, TRIP_FRAME_SECONDS).ended === 'arrived'
-    );
+    return isUncovered(buildRoomArea(zone.place, {}, zone.isBalcony), target) && walkInside(zone, target).ended === 'arrived';
   };
 }
 
@@ -116,7 +123,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
   }
 
   function checkSpot(file: string, field: string, spot: Spot) {
-    const exists = Object.hasOwn(catalog.pieces, spot.area) || Boolean(catalog.places[spot.area]?.interior);
+    const exists = Object.hasOwn(catalog.pieces, spot.area) || findZone(spot.area, catalog) !== undefined;
     checkReference(file, `${field}.area`, "l'area", exists, spot.area);
   }
 
@@ -125,7 +132,31 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     checkVariant(file, `${field}.variant`, node.shape, node.variant);
     if (node.color !== undefined) checkSlot(file, `${field}.color`, node.color);
     if (node.label !== undefined) checkText(file, `${field}.label`, node.label);
+    if (node.name !== undefined) checkText(file, `${field}.name`, node.name);
     checkLines(file, `${field}.lines`, node.lines ?? []);
+  }
+
+  function checkInterior(file: string, place: PlaceSheet) {
+    const zones = listZones(place);
+    const exits = [...zones.map(({ id }) => id), place.at.area];
+    for (const zone of zones) {
+      const field = zone.isBalcony ? 'interior.balcony.nodes' : 'interior.nodes';
+      zone.nodes.forEach((node, index) => {
+        const { block, lines, leadsTo, name } = node;
+        if (block && !('radius' in block)) report(file, `${field}.${index}.block`, 'in un interno gli ostacoli sono solo rotondi');
+        if (leadsTo !== undefined && (leadsTo === zone.id || !exits.includes(leadsTo))) {
+          report(file, `${field}.${index}.leadsTo`, `da qui non si arriva a "${leadsTo}"`);
+        }
+        if (!lines && leadsTo === undefined) return;
+        if (name === undefined) report(file, `${field}.${index}.name`, 'una cosa da guardare o da usare vuole un nome');
+        if (!isWithinReachInside(catalog, zone, node)) report(file, `${field}.${index}`, `"${node.id}" irraggiungibile`);
+      });
+    }
+    const [room, balcony] = zones;
+    if (!balcony) return;
+    const isLinked = (from: Zone, to: Zone) => from.nodes.some(({ leadsTo }) => leadsTo === to.id);
+    if (!isLinked(room, balcony)) report(file, 'interior.nodes', 'manca la scala per salire sulla balconata');
+    if (!isLinked(balcony, room)) report(file, 'interior.balcony.nodes', 'manca la scala per scendere dalla balconata');
   }
 
   function checkLayer(file: string, layer: LookLayer) {
@@ -203,6 +234,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
   const nodeLists = [
     ...sheetsOf('pieces').map(({ file, sheet }) => ({ file, field: 'nodes', nodes: sheet.nodes })),
     ...sheetsOf('places').map(({ file, sheet }) => ({ file, field: 'interior.nodes', nodes: sheet.interior?.nodes ?? [] })),
+    ...sheetsOf('places').map(({ file, sheet }) => ({ file, field: 'interior.balcony.nodes', nodes: sheet.interior?.balcony?.nodes ?? [] })),
     ...sheetsOf('surprises').map(({ file, sheet }) => ({ file, field: 'node', nodes: [sheet.node] })),
   ];
   for (const { file, field, nodes } of nodeLists) {
@@ -224,7 +256,8 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     sheet.streets.forEach(({ points }, index) => {
       if (points.length < 2) report(file, `streets.${index}.points`, 'una strada vuole almeno due punti');
     });
-    sheet.nodes.forEach(({ shape, block, lines }, index) => {
+    sheet.nodes.forEach(({ shape, block, lines, leadsTo }, index) => {
+      if (leadsTo !== undefined) report(file, `nodes.${index}.leadsTo`, 'solo dentro un luogo un nodo porta altrove');
       if (!lines) return;
       if (shape !== 'friend-house') report(file, `nodes.${index}.lines`, 'in città solo una casetta mostra una frase');
       else if (!block) report(file, `nodes.${index}.block`, 'una casetta con una frase vuole un ostacolo');
@@ -247,9 +280,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     if ((sheet.kind === 'room' || sheet.kind === 'lookout') && !sheet.interior) {
       report(file, 'interior', `un luogo di tipo ${sheet.kind} vuole un interno`);
     }
-    sheet.interior?.nodes.forEach(({ block }, index) => {
-      if (block && !('radius' in block)) report(file, `interior.nodes.${index}.block`, 'in un interno gli ostacoli sono solo rotondi');
-    });
+    checkInterior(file, sheet);
   }
 
   for (const { file, sheet } of sheetsOf('residents')) {

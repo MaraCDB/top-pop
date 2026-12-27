@@ -84,6 +84,28 @@ describe('buildCityArea', () => {
   });
 });
 
+describe('the balcony of the home', () => {
+  const { home: realHome } = loadCatalog().places;
+  const balcony = buildRoomArea(realHome, {}, true);
+
+  it('has its own obstacles', () => {
+    expect(balcony.obstacles).toEqual([{ x: 6.2, z: -2.6, radius: 1.4 }]);
+    expect(buildRoomArea(realHome).obstacles).toHaveLength(4);
+  });
+
+  it('stops the player at the railing and at the walls', () => {
+    const push = (direction: { x: number; z: number }) => {
+      let walker = createWalker({ x: 0, z: -1.2 });
+      for (let frame = 0; frame < 300; frame++) walker = stepWalker(walker, { direction, speed: 6 }, balcony, 1 / 60).walker;
+      return walker.at;
+    };
+
+    expect(push({ x: 0, z: 1 }).z).toBeCloseTo(-0.8);
+    expect(push({ x: 0, z: -1 }).z).toBeCloseTo(-2.6);
+    expect(push({ x: -1, z: 0 }).x).toBeCloseTo(-6.6);
+  });
+});
+
 describe('buildRoomArea', () => {
   it('keeps the round blocks that are visible', () => {
     expect(roomWith([{ x: 1, z: 2, radius: 1 }]).obstacles).toEqual([{ x: 1, z: 2, radius: 1 }]);

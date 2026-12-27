@@ -1,12 +1,49 @@
 {
   "id": "home",
   "name": "Casa tua",
-  "kind": "closed",
+  "kind": "room",
   "at": { "area": "town", "x": -25, "z": -7.5 },
   "door": { "x": -25, "z": -3.3 },
   "shape": "television",
   "block": { "halfWidth": 4.2, "halfDepth": 2.5 },
   "opens": {},
-  "lockedLine": "La porta di casa è ancora chiusa. Intanto là fuori c’è una città intera da girare.",
-  "lines": []
+  "lines": [],
+  "interior": {
+    "entry": { "x": 0, "z": 7.4 },
+    "nodes": [
+      {
+        "id": "wardrobe",
+        "name": "Armadio",
+        "shape": "wardrobe",
+        "x": -5.3,
+        "z": -0.85,
+        "block": { "radius": 1.9 },
+        "lines": [
+          { "text": "I vestiti sono ancora da stirare. Il ferro fa «psss» e ci mette tutto il tempo che vuole." },
+          { "text": "Qui dentro c’è odore di bucato. Le magliette aspettano il loro turno dal ferro da stiro." }
+        ]
+      },
+      {
+        "id": "home-television",
+        "name": "Televisore",
+        "shape": "tv-set",
+        "x": 0.1,
+        "z": -0.85,
+        "block": { "radius": 1.52 },
+        "lines": [
+          { "text": "Zzz… oggi danno solo puntini bianchi e neri. A guardarli bene, sembrano formiche che ballano." },
+          { "text": "C’è un programma di cucina, ma il cuoco si è bruciato le frittelle. Meglio cambiare canale!" },
+          { "text": "A quest’ora il televisore sbadiglia. Anche la sigla si è messa il pigiama.", "when": { "time": "night" } }
+        ]
+      },
+      { "id": "home-door", "name": "Esci di casa", "shape": "house-door", "x": 2.9, "z": -0.85, "block": { "radius": 1.3 }, "leadsTo": "town" },
+      { "id": "home-stairs", "name": "Sali sulla balconata", "shape": "staircase", "x": 6.2, "z": 2.4, "block": { "radius": 1.9 }, "leadsTo": "home-balcony" }
+    ],
+    "balcony": {
+      "entry": { "x": 6.2, "z": -1 },
+      "nodes": [
+        { "id": "home-stairs-down", "name": "Scendi in salotto", "shape": "stairs-down", "x": 6.2, "z": -2.6, "block": { "radius": 1.4 }, "leadsTo": "home" }
+      ]
+    }
+  }
 }

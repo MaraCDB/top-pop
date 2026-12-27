@@ -1,7 +1,7 @@
 import type { Catalog, Time } from '../core/sheets';
 import { rollStatus } from '../core/rules';
 import { missingTime, visibleSigns } from '../core/signs';
-import type { Visitable } from '../core/spots';
+import { canEnter, type Visitable } from '../core/spots';
 import type { GameState } from '../core/state';
 import { isPresent, openScenes, sceneOf, scenesInProgress, type GameEvent, type StoryAction, type StoryScene } from '../core/story';
 
@@ -121,6 +121,14 @@ export function interact(visitable: Visitable, state: GameState, catalog: Catalo
     case 'roll':
       return interactWithRoll(id, state, catalog);
   }
+}
+
+/**
+ * Returns the area where the player goes by opening a thing that no story needs: the room of a place that can be entered, or the other end of a door or of the stairs. It is null for everything else.
+ */
+export function areaBehind({ kind, id, leadsTo }: Visitable, state: GameState, catalog: Catalog): string | null {
+  if (leadsTo) return leadsTo;
+  return kind === 'place' && canEnter(state, catalog, id) ? id : null;
 }
 
 function closingWith(panels: Panel[], line: string): Panel[] {

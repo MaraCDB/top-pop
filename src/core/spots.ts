@@ -1,3 +1,4 @@
+import { findZone, listZones, type Zone } from './areas';
 import { distanceBetween, toLocal, toWorld } from './geometry';
 import { findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
 import { isAreaOpen } from './rules';
@@ -10,6 +11,12 @@ export interface Visitable {
   id: string;
   front: Spot;
   isNeeded?: true;
+  leadsTo?: string;
+}
+
+export interface Passage {
+  front: Spot;
+  landing: Spot;
 }
 
 export interface Actor {
@@ -43,17 +50,17 @@ export function findSafeSpot(spot: Spot, state: GameState, catalog: Catalog, are
 }
 
 /**
- * Returns the ground a spot belongs to, which is `city` for every piece of carpet and the id of the place for a room, with the point in the coordinates of that ground.
+ * Returns the ground a spot belongs to, which is `city` for every piece of carpet and the area itself for a room or a balcony, with the point in the coordinates of that ground.
  */
 export function toGround({ area, x, z }: Spot, { pieces }: Catalog): { ground: string; point: Point } {
   return Object.hasOwn(pieces, area) ? { ground: CITY, point: toWorld(pieces[area].anchor, { x, z }) } : { ground: area, point: { x, z } };
 }
 
 /**
- * Tells whether the player can go inside a place now: it has an interior and its condition is met.
+ * Tells whether the player can be inside a place now, in its room or on its balcony: it has an interior and its condition is met.
  */
-export function canEnter(state: GameState, catalog: Catalog, place: string): boolean {
-  return Object.hasOwn(catalog.places, place) && catalog.places[place].interior !== undefined && isAreaOpen(state, catalog, place);
+export function canEnter(state: GameState, catalog: Catalog, area: string): boolean {
+  return findZone(area, catalog) !== undefined && isAreaOpen(state, catalog, area);
 }
 
 /**
@@ -93,12 +100,24 @@ export function frontOfPerson(at: Spot): Spot {
 }
 
 /**
- * Returns where to go first to reach a spot: the spot itself on the ground where the player is, the way out from inside a place, or the door of the place from the city.
+ * Returns the first passage on the way to an area, with the spot where the player takes it and the one where it ends: the door of a place, the stairs between a room and its balcony, or the way out to the city. It is null when the area is unknown or on the ground where the player already is.
+ */
+export function passageTo(area: string, where: Spot, catalog: Catalog): Passage | null {
+  const [here, there] = [findZone(where.area, catalog), findZone(area, catalog)];
+  if (!here) return there ? { front: visitPlace(there.place).front, landing: { area: there.place.id, ...there.place.interior!.entry } } : null;
+  if (here.id === area || (!there && !Object.hasOwn(catalog.pieces, area))) return null;
+  const [room, balcony] = listZones(here.place);
+  if (here.isBalcony) return { front: frontOfStairs(here, room), landing: frontOfStairs(room, here) };
+  if (balcony?.id === area) return { front: frontOfStairs(room, balcony), landing: { area, ...balcony.entry } };
+  return { front: exitOf(here.place), landing: visitPlace(here.place).front };
+}
+
+/**
+ * Returns where to go first to reach a spot: the spot itself on the ground where the player is, otherwise the first passage on the way.
  */
 export function wayTo(spot: Spot, where: Spot, catalog: Catalog): Spot {
   if (toGround(spot, catalog).ground === toGround(where, catalog).ground) return spot;
-  const place = catalog.places[where.area];
-  return place ? exitOf(place) : visitPlace(catalog.places[spot.area]).front;
+  return passageTo(spot.area, where, catalog)?.front ?? spot;
 }
 
 /**
@@ -109,10 +128,18 @@ export function visitNode(area: string, { id, shape, x, z, block, lines, variant
   return { kind: shape, id, front: { area, ...frontOf({ x, z, block }) } };
 }
 
-function visitUsedNode(area: string, isRoom: boolean, { id, x, z, block }: SceneNode): Visitable {
+/**
+ * Returns a node as a thing to visit: the player stops in front of it, nearer in a room or on a balcony than in the city.
+ */
+export function visitUsableNode(area: string, isRoom: boolean, isNeeded: boolean, { id, x, z, block, leadsTo }: SceneNode): Visitable {
   const radius = block && 'radius' in block ? block.radius : 0;
   const front = isRoom || !block ? { x, z: z + (radius || STEP_BEFORE_PERSON) + STEP_BEFORE_FURNITURE } : frontOf({ x, z, block });
-  return { kind: 'node', id, front: { area, ...front }, isNeeded: true };
+  return { kind: 'node', id, front: { area, ...front }, ...(isNeeded && { isNeeded }), ...(leadsTo && { leadsTo }) };
+}
+
+function frontOfStairs({ id, nodes, entry }: Zone, end: Zone): Spot {
+  const stairs = nodes.find(({ leadsTo }) => leadsTo === end.id);
+  return stairs ? visitUsableNode(id, true, false, stairs).front : { area: id, ...entry };
 }
 
 /**
@@ -138,7 +165,7 @@ function visitActor({ kind, id, at, isNeeded }: Actor): Visitable {
 }
 
 /**
- * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the rolls of the pieces still closed, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
+ * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the rolls of the pieces still closed, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. In a room and on a balcony the nodes with a sentence, the doors and the stairs are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
  * `variants` are the ones of the look in force: what they hide is left out, and what a step needs is marked with `isNeeded`.
  */
 export function listVisitables(catalog: Catalog, state: GameState, variants: Record<string, string> = {}): Visitable[] {
@@ -152,11 +179,14 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
     .map((piece): Visitable => ({ kind: 'roll', id: piece.id, front: frontOfRoll(piece, catalog) }));
   const inPieces = open.flatMap((piece) => [
     ...withLook(places.filter(({ at }) => at.area === piece.id)).map(visitPlace),
-    ...withLook(piece.nodes).flatMap((node) => (used.has(node.id) ? visitUsedNode(piece.id, false, node) : (visitNode(piece.id, node) ?? []))),
+    ...withLook(piece.nodes).flatMap((node) => (used.has(node.id) ? visitUsableNode(piece.id, false, true, node) : (visitNode(piece.id, node) ?? []))),
   ]);
   const inRooms = places
     .filter(({ id }) => isAreaOpen(state, catalog, id))
-    .flatMap(({ id, interior }) => withLook(interior?.nodes ?? []).flatMap((node) => (used.has(node.id) ? visitUsedNode(id, true, node) : [])));
+    .flatMap(listZones)
+    .flatMap(({ id, nodes }) =>
+      withLook(nodes).flatMap((node) => (used.has(node.id) || node.lines || node.leadsTo ? visitUsableNode(id, true, used.has(node.id), node) : [])),
+    );
   const puzzles = scenesInProgress(state, catalog).flatMap(({ story, step }): Visitable[] =>
     step.kind === 'order' ? [{ kind: 'order', id: story, front: step.guide, isNeeded: true }] : [],
   );

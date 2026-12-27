@@ -1,3 +1,4 @@
+import { findZone } from './areas';
 import { seasonOf } from './calendar';
 import { dayEventOf } from './look';
 import { isStoryOver, nextChapter, starsOf } from './rules';
@@ -55,9 +56,9 @@ export function pickLine(lines: Line[], state: GameState, catalog: Catalog, date
 }
 
 /**
- * Returns the texts of a thing to visit: the label of its button, and the title and the sentence of its panel. The sentence of a closed door comes before the others; an object to take, a node to use and a puzzle to try again have none.
+ * Returns the texts of a thing to visit: the label of its button, and the title and the sentence of its panel. The sentence of a closed door comes before the others; an object to take, a node to use, a door or a staircase and a puzzle to try again have none.
  */
-export function describeVisit({ kind, id, front }: Visitable, state: GameState, catalog: Catalog, date: Date): Visit {
+export function describeVisit({ kind, id, front, isNeeded, leadsTo }: Visitable, state: GameState, catalog: Catalog, date: Date): Visit {
   const { pieces, places, residents, texts } = catalog;
   const withName = (text: string, name: string) => text.replace('{name}', () => name);
   switch (kind) {
@@ -72,8 +73,12 @@ export function describeVisit({ kind, id, front }: Visitable, state: GameState, 
     }
     case 'object':
       return { label: texts['pick-up'], title: texts['pick-up'], line: null };
-    case 'node':
-      return { label: texts.use, title: texts.use, line: null };
+    case 'node': {
+      const { name, lines = [] } = findZone(front.area, catalog)?.nodes.find((node) => node.id === id) ?? {};
+      if (isNeeded || !name) return { label: texts.use, title: texts.use, line: null };
+      if (leadsTo) return { label: name, title: name, line: null };
+      return { label: withName(texts['look-at'], name), title: name, line: pickLine(lines, state, catalog, date) };
+    }
     case 'order': {
       const title = nextChapter(state, catalog, id)?.title ?? '';
       return { label: texts['try-again'].replace('{title}', () => title), title, line: null };

@@ -5,7 +5,7 @@ import { useStep, withSteps } from '../test/with-steps';
 import { isInside, toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from './movement';
 import type { Point, SceneNode } from './sheets';
-import { exitOf, listVisitables } from './spots';
+import { exitOf, listVisitables, nearestVisitable } from './spots';
 import { newGame } from './state';
 import { buildStreetGraph, findRoute } from './streets';
 import { simulateTrip, type Trip } from './trips';
@@ -107,6 +107,35 @@ describe.each(cases.filter(({ name }) => name === 'a room'))('trips in the park 
     expect(parkSpots).toHaveLength(9);
     expect(trips).toHaveLength(72);
     expect(notArrived(trips)).toEqual([]);
+  });
+});
+
+const { home } = catalog.places;
+const homeVisitables = listVisitables(catalog, newGame()).filter(({ front }) => front.area.startsWith('home'));
+
+describe.each(cases.filter(({ name }) => name === 'a room'))('trips at home at $rate frames per second, $mode', ({ rate, speed }) => {
+  const walkBetween = (isBalcony: boolean, spots: Point[]) => {
+    const area = buildRoomArea(home, {}, isBalcony);
+    return spots.flatMap((from) => spots.filter((to) => to !== from).map((to) => simulateTrip(from, [to], area, speed, 1 / rate)));
+  };
+  const frontsIn = (area: string) => homeVisitables.map(({ front }) => front).filter((front) => front.area === area);
+
+  it('go from the entry to the wardrobe, the television, the door and the stairs, and between them', () => {
+    const trips = walkBetween(false, [home.interior!.entry, exitOf(home), ...frontsIn('home')]);
+
+    expect(trips).toHaveLength(30);
+    expect(notArrived(trips)).toEqual([]);
+  });
+
+  it('go back to the stairs from every point of the balcony', () => {
+    const stairs = frontsIn('home-balcony');
+    const [down] = homeVisitables.filter(({ front }) => front.area === 'home-balcony');
+    const area = buildRoomArea(home, {}, true);
+    const trips = [-6.6, -3, 0, 4, 6.6].flatMap((x) => [-2.6, -0.8].map((z) => simulateTrip({ x, z }, [down.front], area, speed, 1 / rate)));
+
+    expect(stairs).toHaveLength(1);
+    expect(trips.filter(({ at }) => nearestVisitable({ area: 'home-balcony', ...at }, [down], catalog) === null)).toEqual([]);
+    expect(walkBetween(true, [home.interior!.balcony!.entry, { x: -6, z: -1.5 }]).filter(({ ended }) => ended !== 'arrived')).toEqual([]);
   });
 });
 
