@@ -279,16 +279,30 @@ describe('checkCatalog', () => {
     expect(errors[1]).toContain('campo lockedLine');
   });
 
-  it('accepts a sentence in the city only from a solid house of a friend or roll', () => {
+  it('accepts a sentence in the city only from a solid house of a friend', () => {
     const lines = [{ text: 'Chiuso.' }];
     const block = { radius: 1 };
     const errorsWith = (node: Pick<SceneNode, 'shape' | 'block'>) =>
       checkCatalog(changed((catalog) => void catalog.pieces.town.nodes.push({ id: 'talking', x: 5, z: -6, lines, ...node })));
 
     expect(errorsWith({ shape: 'friend-house', block })).toEqual([]);
-    expect(errorsWith({ shape: 'roll', block })).toEqual([]);
     expect(errorsWith({ shape: 'bench', block })).toEqual([expect.stringContaining('pieces/town.json, campo nodes.1.lines')]);
-    expect(errorsWith({ shape: 'roll' })).toEqual([expect.stringContaining('pieces/town.json, campo nodes.1.block')]);
+    expect(errorsWith({ shape: 'friend-house' })).toEqual([expect.stringContaining('pieces/town.json, campo nodes.1.block')]);
+  });
+
+  it('reports a variant that the shape does not have, but not the hidden one', () => {
+    const errorsWith = (shape: SceneNode['shape'], variant: string) =>
+      checkCatalog(changed((catalog) => void catalog.pieces.town.nodes.push({ id: 'varied', x: 5, z: -6, shape, variant })));
+
+    expect(errorsWith('friend-house', 'closed')).toEqual([]);
+    expect(errorsWith('friend-house', 'hidden')).toEqual([]);
+    expect(errorsWith('friend-house', 'castle')).toEqual([expect.stringMatching(/pieces\/town\.json, campo nodes\.1\.variant.*castle/)]);
+  });
+
+  it('reads the sentence of a ready roll as every other text', () => {
+    const errors = checkCatalog(changed((catalog) => void (catalog.pieces.town.readyLine = 'a'.repeat(141))));
+
+    expect(errors).toEqual([expect.stringContaining('pieces/town.json, campo readyLine')]);
   });
 
   it('wants two hints and a sign object', () => {
@@ -374,6 +388,7 @@ describe('checkCatalog', () => {
 
     expect(errors).toEqual([
       'residents/nilo.json, campo at: abitante irraggiungibile',
+      'stories/nilo.json, campo chapters.0.steps.1.guide: guida irraggiungibile',
       'stories/nilo.json, campo chapters.0.steps.1.at: oggetto irraggiungibile',
     ]);
   });

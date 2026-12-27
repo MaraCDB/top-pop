@@ -4,7 +4,7 @@ import { threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { woodPiece } from '../test/wood-piece';
 import { buildCityArea } from './movement';
-import { canEnter, exitOf, findSafeSpot, frontOf, listActors, listVisitables, nearestVisitable, toGround, visitNode, visitPlace, wayTo, type Visitable } from './spots';
+import { canEnter, exitOf, findSafeSpot, frontOf, frontOfRoll, listActors, listVisitables, nearestVisitable, toGround, visitNode, visitPlace, wayTo, type Visitable } from './spots';
 import { playUntil } from './playthrough';
 import type { Catalog } from './sheets';
 import { newGame } from './state';
@@ -61,14 +61,10 @@ describe('visitNode', () => {
   const block = { halfWidth: 2.6, halfDepth: 13 };
   const lines = [{ text: 'Chiuso.' }];
 
-  it('stops the player before a house, and before a roll on the side of the city', () => {
+  it('stops the player before a house', () => {
     const house = visitNode('town', { id: 'house', shape: 'friend-house', x: 3, z: -10, block: { radius: 1 }, lines });
-    const east = visitNode('town', { id: 'east', shape: 'roll', x: 52.6, z: 0, block, lines });
-    const west = visitNode('town', { id: 'west', shape: 'roll', x: -52.6, z: 0, block, lines });
 
     expect(house).toEqual({ kind: 'friend-house', id: 'house', front: { area: 'town', x: 3, z: -7.5 } });
-    expect(east).toEqual({ kind: 'roll', id: 'east', front: { area: 'town', x: 47, z: 0 } });
-    expect(west).toEqual({ kind: 'roll', id: 'west', front: { area: 'town', x: -47, z: 0 } });
   });
 
   it('leaves out what is hidden, not solid, silent or of another shape', () => {
@@ -78,6 +74,19 @@ describe('visitNode', () => {
     expect(visitNode('town', { ...node, lines })).toBeNull();
     expect(visitNode('town', { ...node, block, lines, variant: 'hidden' })).toBeNull();
     expect(visitNode('town', { ...node, block, lines, shape: 'bench' })).toBeNull();
+    expect(visitNode('town', { ...node, block, lines, shape: 'roll' })).toBeNull();
+  });
+});
+
+describe('frontOfRoll', () => {
+  it('stops the player on the city, just before the edge where the roll waits, on either side', () => {
+    const east = frontOfRoll(woodPiece(), catalog);
+    const west = frontOfRoll(woodPiece({ x: -50, z: 0, angle: 180 }), catalog);
+
+    expect(east).toEqual({ area: 'town', x: 47, z: 0 });
+    expect(west.area).toBe('town');
+    expect(west.x).toBeCloseTo(-47);
+    expect(west.z).toBeCloseTo(0);
   });
 });
 
@@ -136,12 +145,12 @@ describe('nearestVisitable', () => {
 });
 
 describe('listVisitables', () => {
-  it('takes the things of the open pieces only', () => {
+  it('takes the roll of a closed piece, and the things of the piece once it is open', () => {
     const hut = { id: 'hut', shape: 'friend-house' as const, x: 6, z: 0, block: { radius: 1 }, lines: [{ text: 'Chiuso.' }] };
     const wide = { ...tiny, pieces: { ...tiny.pieces, wood: { ...woodPiece(), nodes: [hut] } } };
     const ids = (unrolled: string[]) => listVisitables(wide, { ...newGame(), unrolled }).map(({ id }) => id);
 
-    expect(ids([])).toEqual(['home', 'nilo']);
+    expect(ids([])).toEqual(['home', 'wood', 'nilo']);
     expect(ids(['wood'])).toEqual(['home', 'hut', 'nilo']);
   });
 

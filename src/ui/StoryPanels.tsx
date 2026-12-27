@@ -21,7 +21,7 @@ const TIME_QUESTIONS: Record<Time, { title: string; question: string }> = {
 };
 
 function OpenPanel({ catalog, controls, story, onLeave }: StoryPanelsProps & { onLeave: () => void }) {
-  const { panel, notes, close, finishTalk, choose, changeTime, order, follow, openPuzzle, takeThere } = story;
+  const { panel, notes, close, finishTalk, choose, changeTime, order, follow, openPuzzle, unroll, takeThere } = story;
   const { texts } = catalog;
   const shared = { texts, controls, onClose: close };
   switch (panel?.kind) {
@@ -43,6 +43,15 @@ function OpenPanel({ catalog, controls, story, onLeave }: StoryPanelsProps & { o
       return <OrderPanel {...shared} title={panel.title} prompt={panel.prompt} pieces={panel.pieces} wrongAnswers={panel.wrongAnswers} onOrder={order} />;
     case 'closing':
       return <ClosingPanel {...shared} title={panel.title} lines={panel.lines} />;
+    case 'unroll': {
+      const options = [
+        { id: 'unroll', text: texts.unroll },
+        { id: 'later', text: texts.later },
+      ];
+      return (
+        <ChoicePanel {...shared} title={texts['rolled-zone']} question={panel.question} options={options} onChoose={(answer) => (answer === 'unroll' ? unroll() : close())} />
+      );
+    }
     case 'note': {
       const leaveFor = (note: Note) => {
         onLeave();

@@ -1,0 +1,13 @@
+{
+  "id": "beach",
+  "name": "Spiaggia",
+  "anchor": { "x": -50, "z": 0, "angle": 180 },
+  "outline": [
+    [-0.6, -14], [-0.6, -7], [-0.6, 0], [-0.6, 7], [-0.6, 14], [5, 16], [16, 15.4],
+    [27, 16], [34, 12], [36, 0], [34, -12], [27, -16], [16, -15.4], [5, -16]
+  ],
+  "streets": [],
+  "nodes": [],
+  "opens": { "stars": { "ines": 3 } },
+  "lockedLine": "Questo pezzo di città è ancora chiuso."
+}

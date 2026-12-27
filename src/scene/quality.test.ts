@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
-import { createSlownessDetector, lowerQuality, startingQuality } from './quality';
+import { createSlownessDetector, lowerQuality, shownPlants, startingQuality } from './quality';
 
 describe('startingQuality', () => {
   it('keeps the full look and limits the pixel ratio to 2', () => {
@@ -12,6 +12,15 @@ describe('startingQuality', () => {
     const plants = loadCatalog().pieces.town.nodes.filter(({ id }) => /^(tree|pine|bush|flower)-\d+$/.test(id));
 
     expect(plants).toHaveLength(startingQuality(1).trees);
+  });
+});
+
+describe('shownPlants', () => {
+  it('shows every plant of a piece at first, and the same share of each piece later', () => {
+    expect(shownPlants(61, startingQuality(2))).toBe(61);
+    expect(shownPlants(95, { trees: 30 })).toBe(30);
+    expect(shownPlants(61, { trees: 30 })).toBe(19);
+    expect(shownPlants(61, { trees: 0 })).toBe(0);
   });
 });
 

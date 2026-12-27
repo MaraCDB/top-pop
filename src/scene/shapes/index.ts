@@ -4,7 +4,7 @@ import type { ShapeBuilder } from '../kit';
 import { friendHouse, house, tower } from './buildings';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
-import { basketballCourt, carPark, noticeBoard, roll, square, windmill } from './props';
+import { basketballCourt, carPark, footpath, noticeBoard, roll, square, windmill } from './props';
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
 
@@ -38,6 +38,7 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   freezer,
   fountain,
   blackboard,
+  footpath,
 };
 
 const hideable =

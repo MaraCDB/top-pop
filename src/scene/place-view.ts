@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Crown, Look, PlaceSheet, Point, SceneNode, ShapeName, SlotName } from '../core/sheets';
 import { exitOf } from '../core/spots';
 import { bakeParts } from './bake';
+import { overshoot } from './easing';
 import { ball, box, frame, part, placement, placeParts, ring, SIDES, slab, type Part } from './kit';
 import { outlineMaterial, type Palette } from './palette';
 import { createBody, type Body } from './pick';
@@ -99,8 +100,6 @@ const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
     scenery: parkScenery,
   },
 };
-
-const overshoot = (share: number) => 1 + 2.2 * (share - 1) ** 3 + 1.2 * (share - 1) ** 2;
 
 function shellParts({ shell, radius, handle }: ToyStyle): Part[] {
   const outer = { width: WIDTH, height: HEIGHT + FLOOR, radius };

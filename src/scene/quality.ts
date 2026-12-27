@@ -18,6 +18,13 @@ const WINDOW_MS = 3000;
 const PAUSE_MS = 1000;
 
 /**
+ * Returns how many plants of a piece are shown, out of the ones it has: every piece loses the same share.
+ */
+export function shownPlants(count: number, { trees }: Pick<Quality, 'trees'>): number {
+  return Math.round((count * trees) / ALL_TREES);
+}
+
+/**
  * Returns the quality a game starts with: the full look, with the pixel ratio of the device up to 2.
  */
 export function startingQuality(devicePixelRatio: number): Quality {

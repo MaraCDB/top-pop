@@ -1,16 +1,16 @@
 import { Box3, Group, Mesh, MeshBasicMaterial, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { listChangeableNodes, listUsedNodes } from '../core/look';
-import { openPieces } from '../core/movement';
 import type { Catalog, Look, PieceSheet, Point, SceneNode, ShapeName } from '../core/sheets';
 import { bakeParts } from './bake';
 import type { BuildStep } from './build-steps';
-import { groundWork } from './ground';
+import { groundWork, isRolledAtFirst, openJoint } from './ground';
 import { placement, placeParts, type Part, type Triple } from './kit';
 import { createLampHalos } from './lights';
 import { outlineMaterial, type Palette } from './palette';
 import { createBody, type Body } from './pick';
-import type { Quality } from './quality';
+import { shownPlants, type Quality } from './quality';
+import { createReveal, type Reveal, type RisingVertices } from './reveal';
 import { shapes } from './shapes';
 import { WINDMILL_HUB } from './shapes/props';
 import { createSignTexture } from './sign-texture';
@@ -20,11 +20,13 @@ export interface City {
   root: Group;
   bodies: Body[];
   groups: BuildStep[][];
+  pieces: PieceSheet[];
   pieceRoot(id: string): Group;
   applyLook(look: Look): boolean;
   animate(seconds: number): void;
-  showPlants(count: number): void;
+  showPlants(quality: Pick<Quality, 'trees'>): void;
   showOutlines(outlines: Quality['outlines'], at: Point): void;
+  reveal(): Reveal;
 }
 
 interface Mover {
@@ -35,12 +37,15 @@ interface Mover {
 }
 
 interface Baked {
+  id: string;
+  at: Point;
   fill: BufferGeometry;
   outline: BufferGeometry;
 }
 
 interface Cell {
   parent: Group;
+  plantCount: number;
   scenery: Baked[];
   plants: (Baked & { order: number })[];
 }
@@ -50,6 +55,8 @@ interface DrawnCell {
   fill: Mesh;
   outline: Mesh | null;
   bounds: Box3;
+  plantCount: number;
+  contents: RisingVertices[];
   stops: { order: number; fill: number; outline: number }[];
 }
 
@@ -70,19 +77,26 @@ const MOVERS: Partial<Record<ShapeName, Mover>> = {
     turn: ({ rotation }, seconds) => (rotation.y = Math.sin(seconds * 0.8) * 0.3),
   },
 };
-const TOUCHABLE_SHAPES: ShapeName[] = ['friend-house', 'roll'];
 const HIDDEN = 'hidden';
 const LAMP = 'street-lamp';
+const FRIEND_HOUSE = 'friend-house';
 const PLANT_ID = /^(tree|pine|bush|flower)-\d+$/;
 const CELL_WIDTH = 25;
 const CELL_DEPTH = 24;
 const NEAR_OUTLINES = 10;
 
 /**
- * Returns the ids of the plants of the open pieces, in the order in which a lower quality keeps them.
+ * Returns the ids of the plants of a piece, in the order in which a lower quality keeps them.
  */
-export function listPlants(pieces: PieceSheet[]): string[] {
-  return pieces.flatMap(({ nodes }) => nodes.map(({ id }) => id).filter((id) => PLANT_ID.test(id)));
+export function listPlants({ nodes }: PieceSheet): string[] {
+  return nodes.map(({ id }) => id).filter((id) => PLANT_ID.test(id));
+}
+
+/**
+ * Returns the ids of the plants that a quality leaves out, the last ones of each piece: they are not drawn and they do not stop the player.
+ */
+export function listHiddenPlants(pieces: PieceSheet[], quality: Pick<Quality, 'trees'>): string[] {
+  return pieces.map(listPlants).flatMap((plants) => plants.slice(shownPlants(plants.length, quality)));
 }
 
 const itemMatrix = ({ x, z, angle = 0, scale = 1 }: Item) => placement([x, 0, z], [0, angle, 0], [scale, scale, scale]);
@@ -102,7 +116,21 @@ function addOutline(parent: Group, geometry: BufferGeometry): Mesh {
   return mesh;
 }
 
-function drawCell({ parent, scenery, plants }: Cell, palette: Palette): DrawnCell | null {
+function listContents(content: Baked[], fill: BufferGeometry, outline: BufferGeometry | undefined): RisingVertices[] {
+  const used = { fill: 0, outline: 0 };
+  return content.flatMap(({ id, at, ...baked }) =>
+    (['fill', 'outline'] as const).flatMap((layer) => {
+      const geometry = layer === 'fill' ? fill : outline;
+      if (!geometry || !baked[layer].hasAttribute('position')) return [];
+      const { count } = baked[layer].getAttribute('position');
+      const start = used[layer];
+      used[layer] += count;
+      return [{ id, at, geometry, start, count }];
+    }),
+  );
+}
+
+function drawCell({ parent, plantCount, scenery, plants }: Cell, palette: Palette): DrawnCell | null {
   const sorted = [...plants].sort((first, second) => first.order - second.order);
   const content = [...scenery, ...sorted];
   if (content.length === 0) return null;
@@ -120,17 +148,25 @@ function drawCell({ parent, scenery, plants }: Cell, palette: Palette): DrawnCel
     count(plant);
     stops.push({ ...stop, order: plant.order });
   }
-  return { parent, fill, outline, stops, bounds: new Box3().setFromObject(fill) };
+  return {
+    parent,
+    fill,
+    outline,
+    stops,
+    plantCount,
+    contents: listContents(content, fill.geometry, outline?.geometry),
+    bounds: new Box3().setFromObject(fill),
+  };
 }
 
 /**
- * Prepares the drawing of the open pieces of the city. Nothing is built until the `groups` of steps run, in order: ground, buildings, plants, objects, then the merge into square cells, which keeps few draw calls and lets the camera skip what it does not see.
+ * Prepares the drawing of some pieces of the city. Nothing is built until the `groups` of steps run, in order: ground, buildings, plants, objects, then the merge into square cells, which keeps few draw calls and lets the camera skip what it does not see.
  * The nodes that a look can change stay out of the cells, each with its own meshes: `applyLook` draws again those whose variant is new and tells whether there were any. The crown of the plants is the one of the starting look.
  * `bodies` fills up while the buildings are made. When the signal stops the work, the signs still being drawn are thrown away.
+ * `reveal` hides everything and returns what brings it out again, for the show of a piece that unrolls.
  */
-export function createCity(catalog: Catalog, unrolled: string[], palette: Palette, look: Look, signal: AbortSignal): City {
+export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Palette, look: Look, signal: AbortSignal): City {
   const root = new Group();
-  const pieces = openPieces(catalog, unrolled);
   const pieceRoots = new Map<string, Group>();
   const bodies: Body[] = [];
   const touchable = new Set([...Object.keys(catalog.places), ...listUsedNodes(catalog)]);
@@ -138,10 +174,12 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
   const changeable = listChangeableNodes(catalog);
   const looseNodes: LooseNode[] = [];
   const halos: Mesh[] = [];
+  const grounds: BufferGeometry[] = [];
   let { variants } = look;
   let drawnCells: DrawnCell[] = [];
   let turning: { parent: Group; pivot: Group; turn: Mover['turn'] }[] = [];
-  const plantOrder = new Map(listPlants(pieces).map((id, order) => [id, order]));
+  const plantsOf = new Map(pieces.map((piece) => [piece.id, listPlants(piece)]));
+  const plantOrder = new Map([...plantsOf.values()].flatMap((ids) => ids.map((id, order) => [id, order])));
   const ground: BuildStep[] = [];
   const buildings: BuildStep[] = [];
   const plants: BuildStep[] = [];
@@ -152,7 +190,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
 
   function cellAt(piece: PieceSheet, { x, z }: Point): Cell {
     const key = [piece.id, Math.floor(x / CELL_WIDTH), Math.floor(z / CELL_DEPTH + 0.5)].join();
-    const cell = cells.get(key) ?? { parent: pieceRoots.get(piece.id)!, scenery: [], plants: [] };
+    const cell = cells.get(key) ?? { parent: pieceRoots.get(piece.id)!, plantCount: plantsOf.get(piece.id)!.length, scenery: [], plants: [] };
     cells.set(key, cell);
     return cell;
   }
@@ -161,7 +199,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     const parent = new Group();
     pieceRoots.get(id)!.add(parent);
     parent.updateWorldMatrix(true, false);
-    return { parent, scenery: [], plants: [] };
+    return { parent, plantCount: plantsOf.get(id)!.length, scenery: [], plants: [] };
   }
 
   function draw(cell: Cell) {
@@ -215,10 +253,10 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     const parts = placeParts(buildItem(mover ? { ...item, variant: mover.still } : item), itemMatrix(item));
     if (parts.length === 0) return;
     const order = plantOrder.get(item.id);
-    const baked = bakeParts(parts);
+    const baked = { id: item.id, at: { x: item.x, z: item.z }, ...bakeParts(parts) };
     if (order === undefined) cell.scenery.push(baked);
     else cell.plants.push({ ...baked, order });
-    if (touchable.has(item.id) || TOUCHABLE_SHAPES.includes(item.shape)) bodies.push(createBody(item.id, baked.fill, parent.matrixWorld));
+    if (touchable.has(item.id) || item.shape === FRIEND_HOUSE) bodies.push(createBody(item.id, baked.fill, parent.matrixWorld));
     if (mover) addMover(parent, item, mover);
     for (const part of parts) if (part.sign) await addSign(parent, part);
   }
@@ -244,12 +282,16 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     root.add(pieceRoot);
 
     const places = Object.values(catalog.places).filter(({ at }) => at.area === piece.id);
-    const groundParts: Baked[] = [];
+    const groundParts: ReturnType<typeof bakeParts>[] = [];
     ground.push(
       ...groundWork(piece, places).map((work) => () => void groundParts.push(bakeParts(work()))),
       () => {
-        addFill(pieceRoot, mergeGeometries(groundParts.map(({ fill }) => fill)), palette);
-        addOutline(pieceRoot, mergeGeometries(withVertices(groundParts.map(({ outline }) => outline))));
+        const outline = mergeGeometries(withVertices(groundParts.map((baked) => baked.outline)));
+        const drawings = [
+          addFill(pieceRoot, mergeGeometries(withVertices(groundParts.map(({ fill }) => fill))), palette),
+          addOutline(pieceRoot, isRolledAtFirst(piece) ? openJoint(outline) : outline),
+        ];
+        grounds.push(...drawings.map(({ geometry }) => geometry));
         addHalo(piece);
       },
     );
@@ -266,7 +308,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
         looseNodes.push({ piece, node, parent: cell.parent });
         cells.set(node.id, cell);
       }
-      const group = plantOrder.has(node.id) ? plants : node.shape === 'friend-house' ? buildings : objects;
+      const group = plantOrder.has(node.id) ? plants : node.shape === FRIEND_HOUSE ? buildings : objects;
       const dressed = dress(node);
       group.push(() => addItem(cell, dressed));
     }
@@ -277,6 +319,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
   return {
     root,
     bodies,
+    pieces,
     groups: [ground, buildings, plants, objects, merges],
     pieceRoot: (id) => pieceRoots.get(id)!,
     applyLook(next) {
@@ -295,8 +338,9 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     animate(seconds) {
       for (const { pivot, turn } of turning) turn(pivot, seconds);
     },
-    showPlants(count) {
-      for (const { fill, outline, stops } of drawnCells) {
+    showPlants(quality) {
+      for (const { fill, outline, stops, plantCount } of drawnCells) {
+        const count = shownPlants(plantCount, quality);
         const stop = stops.findLast(({ order }) => order < count)!;
         fill.geometry.setDrawRange(0, stop.fill);
         outline?.geometry.setDrawRange(0, stop.outline);
@@ -308,6 +352,24 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
       for (const { outline, bounds } of drawnCells) {
         if (outline) outline.visible = outlines === 'all' || (outlines === 'near' && bounds.distanceToPoint(player) < NEAR_OUTLINES);
       }
+    },
+    reveal() {
+      const contents = drawnCells.flatMap((cell) => cell.contents);
+      const { setFront, setRise } = createReveal(grounds, contents, pieces.flatMap(({ show }) => show?.pop ?? []));
+      const moving = new Set([...grounds, ...contents.map(({ geometry }) => geometry)]);
+      const extras: Mesh[] = [];
+      root.traverse((node) => {
+        if (node instanceof Mesh && !moving.has(node.geometry)) extras.push(node);
+      });
+      const showExtras = (rise: number) => extras.forEach(({ scale }) => scale.setScalar(rise < 1 ? 0 : 1));
+      showExtras(0);
+      return {
+        setFront,
+        setRise(rise) {
+          setRise(rise);
+          showExtras(rise);
+        },
+      };
     },
   };
 }

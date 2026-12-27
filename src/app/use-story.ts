@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createHintClock, missionNotes, type Note, type StoryNote } from '../core/hints';
+import { unrollPiece } from '../core/rules';
 import type { Spot } from '../core/sheets';
 import { visibleSigns, type Sign } from '../core/signs';
 import type { GameState } from '../core/state';
@@ -7,7 +8,7 @@ import { currentStep, helpTarget } from '../core/story';
 import type { World, WorldEvent } from '../scene/world';
 import type { Controls } from './controls';
 import type { Game } from './game';
-import { interactWithStory, panelsAfter, type Interaction, type Panel } from './interactions';
+import { interactWithRoll, interactWithStory, panelsAfter, type Interaction, type Panel } from './interactions';
 
 export interface StoryPlay {
   panel: Panel | null;
@@ -24,6 +25,7 @@ export interface StoryPlay {
   order(pieces: string[]): void;
   follow(story: string): void;
   openPuzzle(story: string): void;
+  unroll(): void;
   goToSign(sign: Sign): void;
   takeThere(note: Note): void;
   countPlay(ms: number, isPlaying: boolean): void;
@@ -47,7 +49,8 @@ function useStoryState(game: Game): GameState {
 /**
  * Plays the stories on the screen: `panel` is the open one, the first of a queue that the events of the game fill, and it is shown only while the screen is `playing`; `turn` changes with each new one. Opening one stops the player and releases what is held down.
  * `signs`, `notes` and `followed`, the note of the followed story, change only with the stories, the time of day and the open pieces.
- * A talk goes to the story when its last line is closed with `finishTalk`; `close` leaves everything as it was. `goToSign` and `takeThere` follow the story and take the player there: on arrival the story goes on by itself, unless the player went elsewhere.
+ * A talk goes to the story when its last line is closed with `finishTalk`; `close` leaves everything as it was. `goToSign` and `takeThere` follow the story and take the player there: on arrival the story goes on, or the roll asks, by itself, unless the player went elsewhere.
+ * `unroll` opens the piece of the panel and saves at once; only then the world shows it, unless the save has failed because another page is ahead.
  * `countPlay` receives the milliseconds of every frame and shows the second hint after enough real play on the same step.
  */
 export function useStory(game: Game, world: World | null, controls: Controls, screen: string): StoryPlay {
@@ -55,7 +58,7 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
   const [panels, setPanels] = useState<Panel[]>([]);
   const queue = useRef(panels);
   const turn = useRef(0);
-  const errand = useRef<{ spot: Spot; story: string } | null>(null);
+  const errand = useRef<{ spot: Spot; arrive: () => Interaction | null } | null>(null);
   const [hintClock] = useState(createHintClock);
   const state = useStoryState(game);
   const signs = useMemo(() => visibleSigns(state, catalog), [state, catalog]);
@@ -91,16 +94,20 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
     if (interaction) play(interaction);
   }
 
-  function travel(spot: Spot, story: string | null): void {
-    errand.current = story === null ? null : { spot, story };
+  function travel(spot: Spot, arrive: () => Interaction | null): void {
+    errand.current = { spot, arrive };
     world?.travelTo(spot);
   }
 
+  const travelForStory = (spot: Spot, story: string) => travel(spot, () => interactWithStory(story, game.state, catalog));
+  const travelForRoll = (spot: Spot, piece: string) => travel(spot, () => interactWithRoll(piece, game.state, catalog));
+
   function handleWorldEvent(event: WorldEvent): void {
     if (event.type !== 'travelled' || event.spot !== errand.current?.spot) return;
-    const { story } = errand.current;
+    const { arrive } = errand.current;
     errand.current = null;
-    if (queue.current.length === 0) playStory(story);
+    const interaction = queue.current.length === 0 ? arrive() : null;
+    if (interaction) play(interaction);
   }
 
   const latestHandler = useRef(handleWorldEvent);
@@ -147,15 +154,25 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
     openPuzzle(story) {
       if (replacePanel()) playStory(story);
     },
+    unroll() {
+      if (panel?.kind !== 'unroll' || !replacePanel()) return;
+      const { piece } = panel;
+      game.change((before) => unrollPiece(before, catalog, piece));
+      if (game.saveStatus !== 'stale') world?.unroll(piece);
+    },
     goToSign(sign) {
-      if (sign.kind === 'story') game.story({ type: 'follow', story: sign.story });
-      travel(sign.spot, sign.kind === 'story' ? sign.story : null);
+      if (sign.kind === 'roll') {
+        travelForRoll(sign.spot, sign.piece);
+        return;
+      }
+      game.story({ type: 'follow', story: sign.story });
+      travelForStory(sign.spot, sign.story);
     },
     takeThere(note) {
       if (!replacePanel()) return;
       if (note.kind === 'roll') {
         const sign = signs.find((candidate) => candidate.kind === 'roll' && candidate.piece === note.piece);
-        if (sign) travel(sign.spot, null);
+        if (sign) travelForRoll(sign.spot, note.piece);
         return;
       }
       const { story } = note;
@@ -163,7 +180,7 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
       if (!target) return;
       game.story({ type: 'follow', story });
       game.change((before) => (target.time === null || target.time === before.time ? before : { ...before, time: target.time }));
-      travel(target.spot, story);
+      travelForStory(target.spot, story);
     },
     countPlay(ms, isPlaying) {
       if (hintClock.tick(Math.min(ms / 1000, MAX_FRAME_SECONDS), isPlaying && !document.hidden) && followed) game.story({ type: 'moreHelp', story: followed.story });

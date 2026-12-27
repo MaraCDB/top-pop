@@ -53,6 +53,7 @@ describe('App', () => {
     steer: vi.fn(),
     setView: vi.fn(),
     applyLook: vi.fn(),
+    unroll: vi.fn(),
     project: vi.fn<World['project']>(() => ({ left: 0, top: 0, visible: true })),
     frame: vi.fn(),
     resize: vi.fn(),
@@ -232,7 +233,7 @@ describe('App', () => {
     expect(visitButton()).toBeNull();
     moveTo(frontOfId('house-1'));
     expect(visitButton('Guarda: Casetta')).toBeTruthy();
-    moveTo(frontOfId('roll-east'));
+    moveTo(frontOfId('wood'));
     expect(visitButton('Guarda il rotolo')).toBeTruthy();
   });
 
@@ -645,6 +646,75 @@ describe('App', () => {
 
       expect(panel()).toBeNull();
       expect(world.leave).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a roll', () => {
+    const wood = { ...catalog.pieces.wood, opens: { cityLevel: 0 } };
+    const readyCatalog: Catalog = { ...catalog, pieces: { ...catalog.pieces, wood } };
+    const isUnrolled = () => game.state.unrolled.includes('wood');
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    async function openRoll(source: Catalog) {
+      game = createGame(source, storage, () => new Date());
+      await play();
+      moveTo(frontOfId('wood'));
+      click(texts['look-at-roll']);
+      await act(async () => {});
+      wait();
+    }
+
+    it('says why it is closed, and offers nothing else', async () => {
+      await openRoll(catalog);
+      expect(panel()!.textContent).toContain(catalog.pieces.wood.lockedLine);
+      expect(screen.queryByRole('button', { name: texts.unroll })).toBeNull();
+    });
+
+    it('that is ready is saved open before the show, and nothing covers the show', async () => {
+      await openRoll(readyCatalog);
+      expect(panel()!.textContent).toContain(wood.readyLine);
+      let wasSaved = false;
+      world.unroll.mockImplementationOnce(() => void (wasSaved = createGame(readyCatalog, storage, () => new Date()).state.unrolled.includes('wood')));
+      click(texts.unroll);
+      expect(world.unroll).toHaveBeenCalledExactlyOnceWith('wood');
+      expect(wasSaved).toBe(true);
+
+      sendWorldEvent({ type: 'unrolling', piece: 'wood' });
+      expect(panel()).toBeNull();
+      expect(screen.queryByRole('button', { name: texts.missions })).toBeNull();
+      sendWorldEvent({ type: 'unrolled', piece: 'wood' });
+      expect(screen.getByText(texts['new-piece']).closest('p')!.textContent).toBe('Un pezzo di città nuovo, da adesso per sempre');
+      act(() => void vi.advanceTimersByTime(6000));
+      expect(screen.queryByText(texts['new-piece'])).toBeNull();
+    });
+
+    it('asks by itself when the player arrives from its sign', async () => {
+      game = createGame(readyCatalog, storage, () => new Date());
+      await play();
+      wait();
+      fireEvent.click(screen.getByLabelText(texts['go-to-roll']));
+      const spot = world.travelTo.mock.lastCall![0];
+      expect(spot).toEqual(frontOfId('wood'));
+      sendWorldEvent({ type: 'travelled', spot });
+      await act(async () => {});
+      expect(screen.getByRole('button', { name: texts.unroll })).toBeTruthy();
+    });
+
+    it('stays closed when the player prefers later', async () => {
+      await openRoll(readyCatalog);
+      click(texts.later);
+      expect(panel()).toBeNull();
+      expect(isUnrolled()).toBe(false);
+      expect(world.unroll).not.toHaveBeenCalled();
+    });
+
+    it('has no show when another tab has newer progress', async () => {
+      await openRoll(readyCatalog);
+      createGame(readyCatalog, storage, () => new Date()).change((state) => ({ ...state, items: ['lamp'] }));
+      click(texts.unroll);
+      expect(game.saveStatus).toBe('stale');
+      expect(world.unroll).not.toHaveBeenCalled();
+      expect(screen.getByRole('alertdialog')).toBeTruthy();
     });
   });
 

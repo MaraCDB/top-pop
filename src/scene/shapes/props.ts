@@ -4,10 +4,10 @@ import { ball, box, gable, mat, part, ring, selectGroup, SIDES, slab, tube, TURN
 
 export const WINDMILL_HUB: Triple = [0, 9, 0.6];
 
-const ROLL_RADIUS = 2.6;
-const ROLL_CENTRE = ROLL_RADIUS - CARPET_THICKNESS;
+export const ROLL_RADIUS = 2.6;
+export const ROLL_CENTRE = ROLL_RADIUS - CARPET_THICKNESS;
 const ROLL_TOP = ROLL_CENTRE + ROLL_RADIUS;
-const ROLL_LENGTH = 26;
+export const ROLL_LENGTH = 32;
 const ROAD_WIDTH = 5.4;
 const PARKING_LINES = 6;
 
@@ -52,6 +52,8 @@ export const square: ShapeBuilder = ({ color = 'sand' }) => [
   part(mat(5.4, 3.4, 0.4), color, [0, 0.08, 0], { flat: true }),
 ];
 
+export const footpath: ShapeBuilder = ({ color = 'sand' }) => [part(mat(2.2, 4.4, 0.6), color, [0, 0.02, 0], { flat: true })];
+
 export const carPark: ShapeBuilder = ({ color = 'asphalt' }) => [
   part(mat(13, 5.2, 0.8), color, [0, 0.04, 0], { flat: true }),
   ...Array.from({ length: PARKING_LINES }, (_, index) =>
@@ -92,7 +94,7 @@ function rolledCarpet(): Part[] {
 function ribbon(slot: SlotName): Part[] {
   const knotHeight = ROLL_TOP + 0.3;
   return [
-    ...[-8, 0, 8].map((z) => part(tube(ROLL_RADIUS + 0.15, ROLL_RADIUS + 0.15, 1, 36), slot, [0, ROLL_CENTRE, z], TURNED_TO_FRONT)),
+    ...[-10, 0, 10].map((z) => part(tube(ROLL_RADIUS + 0.15, ROLL_RADIUS + 0.15, 1, 36), slot, [0, ROLL_CENTRE, z], TURNED_TO_FRONT)),
     part(ball(0.4), slot, [0, knotHeight, 0]),
     ...SIDES.map((side) =>
       part(ring(0.6, 0.2), slot, [0, knotHeight + 0.3, side * 0.85], { rotation: [side * -0.35, Math.PI / 2, 0], scale: [1.3, 0.8, 1] }),

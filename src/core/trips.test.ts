@@ -121,6 +121,47 @@ describe.each(cityCases)('trips to the friends and to the rolls, at $rate frames
   });
 });
 
+const unrolled = ['wood'];
+const openArea = buildCityArea(catalog, unrolled, {});
+const openGraph = buildStreetGraph(openPieces(catalog, unrolled));
+const { wood } = catalog.pieces;
+const woodSpots = [
+  [3, 0],
+  [10, 0],
+  [10, -8],
+  [24.6, 4.6],
+  [24.6, -4.6],
+  [31, 0],
+  [21, 8],
+].map(([x, z]) => toWorld(wood.anchor, { x, z }));
+const isInWood = ({ x, z }: Point) => isInside(wood.outline, { x: x - wood.anchor.x, z: z - wood.anchor.z });
+
+describe.each(cityCases)('trips between the city and the open wood, at $rate frames per second, $mode', ({ doors, rate, speed }) => {
+  const walkOpen = (from: Point, to: Point) => simulateTrip(from, findRoute(openGraph, from, to, openArea), openArea, speed, 1 / rate);
+
+  it('arrive in the wood from every door, and back', () => {
+    const outward = doors.flatMap((from) => woodSpots.map((to) => walkOpen(from, to)));
+    const back = woodSpots.flatMap((from) => doors.map((to) => walkOpen(from, to)));
+
+    expect(notArrived(outward)).toEqual([]);
+    expect(outward.every(({ at }) => isInWood(at))).toBe(true);
+    expect(notArrived(back)).toEqual([]);
+  });
+
+  it('cross the joint with the joystick, both ways and also away from the street', () => {
+    const steerAcross = (from: Point, x: number) => {
+      let walker = createWalker(from);
+      for (let frame = 0; frame < 3 * rate; frame++) walker = stepWalker(walker, { direction: { x, z: 0 }, speed }, openArea, 1 / rate).walker;
+      return walker.at;
+    };
+
+    for (const z of [0, 1.5, -1.5]) {
+      expect(steerAcross({ x: 45, z }, 1).x).toBeGreaterThan(55);
+      expect(steerAcross({ x: 55, z }, -1).x).toBeLessThan(45);
+    }
+  });
+});
+
 describe.each(cityCases)('after the joystick, at $rate frames per second, $mode', ({ doors, walk, rate, speed }) => {
   const [{ outline }] = cityArea.pieces;
   const isAtEdge = (point: Point) => !isInside(outline, point, 0.94);

@@ -1,8 +1,6 @@
-import { toLocal, toWorld } from './geometry';
-import { openPieces } from './movement';
 import { rollStatus } from './rules';
-import type { Catalog, PieceSheet, ShapeName, Spot, StorySheet, Time } from './sheets';
-import { frontOfPerson, visitNode, visitPlace } from './spots';
+import type { Catalog, ShapeName, Spot, StorySheet, Time } from './sheets';
+import { frontOfPerson, frontOfRoll, visitNode, visitPlace } from './spots';
 import type { GameState } from './state';
 import { openScenes, requiredTime, residentSpot, sceneOf, type StoryScene } from './story';
 
@@ -16,8 +14,6 @@ interface BaseSign {
 export type StorySign = BaseSign & { kind: 'story'; story: string };
 export type RollSign = BaseSign & { kind: 'roll'; piece: string };
 export type Sign = StorySign | RollSign;
-
-const IN_FRONT_OF_ROLL = { x: -3, z: 0 };
 
 /**
  * Returns the time of day that a story needs and that is not the present one, or null when it can go on now.
@@ -52,11 +48,6 @@ function storySignSpot(state: GameState, catalog: Catalog, scene: StoryScene, { 
   return residentSignSpot(state, catalog, scene, isStarted && awaited ? awaited : leader);
 }
 
-function rollFront({ anchor }: PieceSheet, state: GameState, catalog: Catalog): Spot {
-  const [piece] = openPieces(catalog, state.unrolled);
-  return { area: piece.id, ...toLocal(piece.anchor, toWorld(anchor, IN_FRONT_OF_ROLL)) };
-}
-
 /**
  * Returns the followed story when it has something to play now, otherwise the first one that has, or null.
  */
@@ -80,6 +71,6 @@ export function visibleSigns(state: GameState, catalog: Catalog): Sign[] {
   });
   const rolls = Object.values(catalog.pieces)
     .filter(({ id }) => rollStatus(state, catalog, id) === 'ready')
-    .map((sheet): Sign => ({ kind: 'roll', piece: sheet.id, object: 'roll', spot: rollFront(sheet, state, catalog), isFollowed: false, needs: null }));
+    .map((sheet): Sign => ({ kind: 'roll', piece: sheet.id, object: 'roll', spot: frontOfRoll(sheet, catalog), isFollowed: false, needs: null }));
   return [...signs, ...rolls];
 }

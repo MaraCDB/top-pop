@@ -1,0 +1,11 @@
+{
+  "id": "ines",
+  "name": "Ines",
+  "look": { "skin": "#f0c19c", "hairStyle": "bob", "hairColor": "#c39bff", "top": "#6a48b8", "bottom": "#16918d", "accessory": "glasses" },
+  "presence": "always",
+  "home": "video-shop",
+  "at": { "area": "town", "x": 8.4, "z": 15.6 },
+  "onlyInStory": true,
+  "lines": [],
+  "boardNotes": []
+}

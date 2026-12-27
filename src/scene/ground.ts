@@ -15,6 +15,7 @@ const JUNCTION_REACH = 1.6;
 const JUNCTION_CLEARANCE = 4;
 const CROSSING_CLEARANCE = 2.6;
 const CROSSING_STRIPES = [-2, -1, 0, 1, 2];
+const TOP_TOLERANCE = 0.01;
 const FLAT = { flat: true };
 
 function ribbon(points: StreetPoint[], width: number, height: number): BufferGeometry {
@@ -32,9 +33,32 @@ function ribbon(points: StreetPoint[], width: number, height: number): BufferGeo
 const nearestOf = (points: StreetPoint[], spot: Point) =>
   points.reduce((best, point) => (distanceBetween(point, spot) < distanceBetween(best, spot) ? point : best));
 
-function carpet(outline: PieceSheet['outline']): Part {
+function carpet(outline: PieceSheet['outline'], isJoined: boolean): Part {
   const shape = new Shape(smoothOutline(outline).map(([x, z]) => new Vector2(x, -z)));
-  return part(extrude(shape, CARPET_THICKNESS, CARPET_BEVEL), 'grass', [0, -CARPET_THICKNESS / 2, 0], { rotation: [-Math.PI / 2, 0, 0] });
+  const ground = part(extrude(shape, CARPET_THICKNESS, CARPET_BEVEL), 'grass', [0, -CARPET_THICKNESS / 2, 0], { rotation: [-Math.PI / 2, 0, 0] });
+  if (isJoined) flattenJoint(ground.geometry);
+  return ground;
+}
+
+function flattenJoint(geometry: BufferGeometry): void {
+  const [positions, normals] = [geometry.getAttribute('position'), geometry.getAttribute('normal')];
+  for (let index = 0; index < positions.count; index += 1) {
+    if (positions.getX(index) > 0 || positions.getY(index) < -CARPET_THICKNESS / 2) continue;
+    positions.setY(index, 0);
+    normals.setXYZ(index, 0, 1, 0);
+  }
+}
+
+/**
+ * Takes out of the outline of a piece the side where it joins the city, so that no line shows between the two, and the top, which is never seen and would show while the piece unrolls.
+ */
+export function openJoint(outline: BufferGeometry): BufferGeometry {
+  const positions = outline.getAttribute('position');
+  const corners = Array.from(outline.index!.array);
+  const isOnJoint = (corner: number) => positions.getX(corner) <= 0;
+  const isOnTop = (corner: number) => positions.getY(corner) > -TOP_TOLERANCE;
+  const isLeftOut = (triangle: number[]) => triangle.every(isOnJoint) || triangle.every(isOnTop);
+  return outline.setIndex(corners.filter((_, index) => !isLeftOut(corners.slice(index - (index % 3), index - (index % 3) + 3))));
 }
 
 function findJunctions(streets: Street[], samples: StreetPoint[][]): Point[] {
@@ -70,6 +94,11 @@ function paintCrossing({ x, z, tx, tz }: StreetPoint): Part[] {
   });
 }
 
+/**
+ * Tells whether a piece waits rolled up for a condition, instead of being open from the start.
+ */
+export const isRolledAtFirst = ({ opens }: Pick<PieceSheet, 'opens'>): boolean => Object.keys(opens).length > 0;
+
 const isShopHouse = ({ shape }: PlaceSheet) => shape === 'house';
 
 function layPath(place: PlaceSheet, streetPoints: StreetPoint[]): Part {
@@ -82,16 +111,16 @@ function layPath(place: PlaceSheet, streetPoints: StreetPoint[]): Part {
 }
 
 /**
- * Returns the pieces of work that build the ground of a carpet: the carpet itself, one street at a time, then crossings and paths to the doors. A place that is not a shop has a path as long as the way to the street, and a crossing there.
+ * Returns the pieces of work that build the ground of a carpet: the carpet itself, one street at a time, then crossings and paths to the doors. A place that is not a shop has a path as long as the way to the street, and a crossing there. A piece that opens later is flat on the side of its anchor, where it goes under the city.
  */
-export function groundWork({ outline, streets }: PieceSheet, places: PlaceSheet[]): (() => Part[])[] {
+export function groundWork({ outline, streets, opens }: PieceSheet, places: PlaceSheet[]): (() => Part[])[] {
   const samples = streets.map((street) => sampleStreet(street, STREET_SPACING));
   const streetPoints = samples.flat();
   const junctions = findJunctions(streets, samples);
   const hasStreets = streetPoints.length > 0;
   const crossings = hasStreets ? places.filter((place) => !isShopHouse(place)).map(({ door }) => nearestOf(streetPoints, door)) : [];
   return [
-    () => [carpet(outline)],
+    () => [carpet(outline, isRolledAtFirst({ opens }))],
     ...samples.filter((points) => points.length > 0).map((points) => () => paveStreet(points, junctions, crossings)),
     () => [...crossings.flatMap(paintCrossing), ...(hasStreets ? places.map((place) => layPath(place, streetPoints)) : [])],
   ];

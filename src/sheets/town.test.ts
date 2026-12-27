@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { isInside, smoothOutline } from '../core/geometry';
-import type { Block, Line, Point } from '../core/sheets';
+import type { Block, Line, PieceSheet, Point } from '../core/sheets';
 import { describeVisit } from '../core/lines';
+import { openPieces } from '../core/movement';
 import { listVisitables } from '../core/spots';
 import { newGame } from '../core/state';
 import { sampleStreet } from '../core/streets';
+import { ROLL_LENGTH } from '../scene/shapes/props';
 
 type Solid = Point & { id: string; block: Block };
 
@@ -18,11 +20,15 @@ const SQUARE_BLOCK = { halfWidth: 3, halfDepth: 2 };
 
 const catalog = loadCatalog();
 const { pieces, places } = catalog;
-const { nodes, outline, streets } = pieces.town;
-const streetPoints = streets.flatMap((street) => sampleStreet(street, 0.25));
+const { nodes, outline } = pieces.town;
+
+const pointsOf = (piece: PieceSheet) => piece.streets.flatMap((street) => sampleStreet(street, 0.25));
+const solidsOf = (piece: PieceSheet) => piece.nodes.flatMap(({ id, x, z, block }): Solid[] => (block ? [{ id, x, z, block }] : []));
+
+const streetPoints = pointsOf(pieces.town);
 const edge = smoothOutline(outline).map(([x, z]) => ({ x: x * WALKABLE_SCALE, z: z * WALKABLE_SCALE }));
 
-const solidNodes = nodes.flatMap(({ id, x, z, block }): Solid[] => (block ? [{ id, x, z, block }] : []));
+const solidNodes = solidsOf(pieces.town);
 const solidPlaces = Object.values(places).flatMap(({ id, at, block }): Solid[] => (block ? [{ id, x: at.x, z: at.z, block }] : []));
 const solids = [...solidPlaces, ...solidNodes];
 const byShape = (...shapes: string[]) => nodes.filter(({ shape }) => shapes.includes(shape));
@@ -113,15 +119,16 @@ describe('the town', () => {
   });
 
   it('ends the streets to the east and to the west against a closed roll, that says so', () => {
-    const rolls = byShape('roll');
-    const reach = Math.max(...edge.map(({ x }) => x));
+    const rolls = listVisitables(catalog, newGame()).filter(({ kind }) => kind === 'roll');
+    const lineOf = (id: string) => rolls.filter((roll) => roll.id === id).map((roll) => describeVisit(roll, newGame(), catalog, new Date(2026, 5, 1)).line);
 
-    expect(rolls.map(({ x, z }) => [x, z])).toEqual([
-      [52.6, 0],
-      [-52.6, 0],
+    expect(byShape('roll')).toEqual([]);
+    expect(rolls.map(({ id, front }) => [id, front.area, Math.round(front.x), Math.round(front.z) + 0]).sort()).toEqual([
+      ['beach', 'town', -47, 0],
+      ['wood', 'town', 47, 0],
     ]);
-    expect(rolls.every(({ variant, lines }) => variant === undefined && lines?.[0].text === 'Questo pezzo di città è ancora chiuso.')).toBe(true);
-    for (const { x, block } of withId(rolls.map(({ id }) => id))) expect(Math.abs(x) - sizeOf(block).halfWidth - reach).toBeLessThan(NARROWEST_GAP * 2);
+    expect(lineOf('beach')).toEqual(['Questo pezzo di città è ancora chiuso.']);
+    expect(lineOf('wood')).toEqual(['Questo pezzo di città è ancora chiuso. Si srotola quando aiuti Nilo a ritrovare il gusto segreto.']);
   });
 
   it('has a sentence for everything the player can visit', () => {
@@ -129,7 +136,7 @@ describe('the town', () => {
     const inCity = listVisitables(catalog, state).filter(({ kind }) => kind !== 'resident');
     const visits = inCity.map((visitable) => ({ id: visitable.id, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
 
-    expect(visits).toHaveLength(Object.keys(places).length + byShape('friend-house', 'roll').length);
+    expect(visits).toHaveLength(Object.keys(places).length + byShape('friend-house').length);
     expect(visits.filter(({ id, label, title, line }) => ![label, title, ...(id === 'park' ? [] : [line])].every((text) => text?.trim()))).toEqual([]);
   });
 
@@ -138,6 +145,68 @@ describe('the town', () => {
 
     expect(isInside(outline, { x, z }, WALKABLE_SCALE)).toBe(true);
     expect(solids.filter((solid) => gapBetween(solid, { x, z, block: { radius: PLAYER_RADIUS } }) <= 0)).toEqual([]);
+  });
+});
+
+describe('the rolled pieces', () => {
+  const rolled = Object.values(pieces).filter((piece) => !openPieces(catalog, []).includes(piece));
+
+  it.each(rolled.map((piece) => ({ piece, id: piece.id })))('$id is as wide as its roll and is straight where it joins the city', ({ piece }) => {
+    const alongEdge = piece.outline.map(([, z]) => z);
+
+    expect(Math.max(...alongEdge) - Math.min(...alongEdge)).toBe(ROLL_LENGTH);
+    expect(piece.outline.filter(([x]) => x <= 0).map(([x]) => x)).toEqual([-0.6, -0.6, -0.6, -0.6, -0.6]);
+  });
+
+  it('are locked in the new game by the story of Nilo and by the one of Ines', () => {
+    expect(rolled.map(({ id, opens }) => [id, opens]).sort()).toEqual([
+      ['beach', { stars: { ines: 3 } }],
+      ['wood', { stars: { nilo: 3 } }],
+    ]);
+  });
+});
+
+describe('the wood', () => {
+  const TOWER: Solid = { id: 'tower', x: 10, z: -10.2, block: { radius: 2.4 } };
+  const { wood } = pieces;
+  const woodSolids = solidsOf(wood);
+  const woodStreet = pointsOf(wood);
+  const woodEdge = smoothOutline(wood.outline).map(([x, z]) => ({ x: x * WALKABLE_SCALE, z: z * WALKABLE_SCALE }));
+  const isTree = ({ id }: { id: string }) => /^(tree|pine)-/.test(id);
+
+  it('keeps trees and lamps off the street, with no narrow gap around them', () => {
+    expect(woodSolids.filter(isTree).length).toBeGreaterThan(30);
+    expect(woodSolids.filter((solid) => gapToPoints(solid, woodStreet) < KERB_HALF_WIDTH).map(({ id }) => id)).toEqual([]);
+    expect(pairsOf(woodSolids, woodSolids).filter(({ gap }) => gap < NARROWEST_GAP)).toEqual([]);
+    expect(woodSolids.filter((solid) => isWedge(gapToPoints(solid, woodEdge.filter(({ x }) => x > 1)))).map(({ id }) => id)).toEqual([]);
+    expect(woodSolids.filter(({ x, z }) => !isInside(wood.outline, { x, z }, WALKABLE_SCALE))).toEqual([]);
+  });
+
+  it('starts its street where the one of the city ends and leaves room for the tower at the end of the path', () => {
+    const path = wood.nodes.find(({ shape }) => shape === 'footpath')!;
+
+    expect(wood.streets[0].points[0]).toEqual([0, 0]);
+    expect(path.x).toBe(TOWER.x);
+    expect(woodSolids.filter((solid) => gapBetween(TOWER, solid) < NARROWEST_GAP).map(({ id }) => id)).toEqual([]);
+  });
+
+  it('shows in the show every tree once, from the joint to the far end', () => {
+    const treesOfWood = woodSolids.filter(isTree);
+    const popped = wood.show!.pop.map((id) => treesOfWood.find((tree) => tree.id === id)!);
+
+    expect(wood.show!.pop.toSorted()).toEqual(treesOfWood.map(({ id }) => id).sort());
+    expect(popped[0].x).toBeLessThan(popped.at(-1)!.x);
+  });
+});
+
+describe('the plants without a block', () => {
+  it.each(Object.values(pieces).map((piece) => ({ piece, id: piece.id })))('do not stand inside an obstacle or one inside the other in $id', ({ piece }) => {
+    const SHARED = 0.4;
+    const plants = piece.nodes.filter(({ shape, block }) => !block && ['bush', 'flower'].includes(shape)).map((plant): Solid => ({ ...plant, block: { radius: 0 } }));
+    const obstacles = [...solidsOf(piece), ...(piece.id === 'town' ? solidPlaces : [])];
+
+    expect(pairsOf(plants, obstacles).filter(({ gap }) => gap <= 0)).toEqual([]);
+    expect(pairsOf(plants, plants).filter(({ gap }) => gap < SHARED)).toEqual([]);
   });
 });
 
@@ -156,7 +225,7 @@ describe('the phrases of the shops', () => {
 });
 
 describe('the shopkeepers', () => {
-  const keepers = Object.values(catalog.residents).filter(({ onlyInStory }) => onlyInStory);
+  const keepers = Object.values(catalog.residents).filter(({ home, onlyInStory }) => onlyInStory && places[home!].kind === 'shop');
 
   it('stand beside the door of their shop, not on it, and only in a story', () => {
     expect(keepers.map(({ home }) => home).sort()).toEqual(['bakery', 'flower-shop', 'newsstand', 'pizzeria']);

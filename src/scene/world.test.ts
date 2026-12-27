@@ -6,10 +6,11 @@ import { distanceBetween } from '../core/geometry';
 import { BASE_LOOK } from '../core/look';
 import { buildCityArea, isWayClear, openPieces } from '../core/movement';
 import type { Spot, Step } from '../core/sheets';
+import { unrollPiece } from '../core/rules';
 import { exitOf, visitPlace } from '../core/spots';
 import { FakeStorage } from '../test/fake-storage';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
-import { listPlants } from './city';
+import { listHiddenPlants } from './city';
 import { startingQuality } from './quality';
 import { createSignTexture } from './sign-texture';
 import { createStage, type Stage } from './stage';
@@ -272,7 +273,7 @@ describe('createWorld', () => {
 
   it('lets the player through where a lower quality no longer draws a plant', async () => {
     const world = await open();
-    const hidden = listPlants(openPieces(catalog, [])).slice(30);
+    const hidden = listHiddenPlants(openPieces(catalog, []), { trees: 30 });
     const area = buildCityArea(catalog, [], {});
     const plant = catalog.pieces.town.nodes.find(
       ({ id, x, z, block }) =>
@@ -811,6 +812,149 @@ describe('createWorld', () => {
       expect(needed()).toEqual([]);
       expect(world.visitables.some(({ id }) => id === 'baker')).toBe(false);
       expect(events).toEqual([{ type: 'changed' }]);
+    });
+  });
+
+  describe('a piece to unroll', () => {
+    const readyCatalog = { ...catalog, pieces: { ...catalog.pieces, wood: { ...catalog.pieces.wood, opens: { cityLevel: 0 } } } };
+    const nearRoll: Spot = { area: 'town', x: 46, z: 0 };
+    const inWood: Spot = { area: 'wood', x: 12, z: 0 };
+    const setCalm = (calm: boolean) => game.change((state) => ({ ...state, settings: { ...state.settings, calm } }));
+    const openWood = () => game.change((state) => unrollPiece(state, game.catalog, 'wood'));
+    const shows = () => events.filter(({ type }) => type === 'unrolling' || type === 'unrolled').map(({ type }) => type);
+    const rolls = (world: World) => world.visitables.filter(({ kind }) => kind === 'roll').map(({ id }) => id);
+
+    beforeEach(() => {
+      game = createGame(readyCatalog, new FakeStorage(), () => new Date(2026, 5, 1));
+      game.change((state) => ({ ...state, where: nearRoll }));
+    });
+
+    async function openPrepared(): Promise<World> {
+      const world = await open();
+      let framesBefore: number;
+      do {
+        framesBefore = framesPassed;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      } while (framesPassed > framesBefore);
+      return world;
+    }
+
+    async function playShow(world: World) {
+      await vi.waitFor(
+        () => {
+          play(world, 1);
+          expect(shows()).toContain('unrolled');
+        },
+        { timeout: 10_000 },
+      );
+    }
+
+    function expectWoodToBeReached(world: World) {
+      world.goTo(inWood);
+      play(world, 6);
+      expect(world.status.where.area).toBe('wood');
+      expect(distanceBetween(world.status.where, inWood)).toBeLessThan(0.5);
+    }
+
+    it('is closed at the start, and its street cannot be reached', async () => {
+      const world = await open();
+      expect(rolls(world)).toEqual(['beach', 'wood']);
+      world.steer({ x: 1, z: 0 });
+      play(world, 3);
+      expect(world.status.where.area).toBe('town');
+      expect(world.status.where.x).toBeLessThan(50);
+    });
+
+    it('is open from the start in a save that has it', async () => {
+      openWood();
+      const world = await open();
+      expect(shows()).toEqual([]);
+      expect(rolls(world)).toEqual(['beach']);
+      expectWoodToBeReached(world);
+    });
+
+    it('comes out of its roll in front of a player who stands still, and then can be walked', async () => {
+      const world = await openPrepared();
+      openWood();
+      world.unroll('wood');
+      expect(shows()).toEqual(['unrolling']);
+      expect(world.status.view).toBe('show');
+      world.steer({ x: 1, z: 0 });
+      play(world, 2);
+      expect(world.status.where).toEqual(nearRoll);
+      world.steer(null);
+      expect(shows()).toEqual(['unrolling']);
+
+      await playShow(world);
+      expect(shows()).toEqual(['unrolling', 'unrolled']);
+      expect(world.status.view).toBe('city');
+      expect(world.status.isReady).toBe(true);
+      expect(rolls(world)).toEqual(['beach']);
+      expectWoodToBeReached(world);
+    });
+
+    it('waits for the piece to be drawn when the tap comes first', async () => {
+      const world = await open();
+      openWood();
+      world.unroll('wood');
+      play(world, 8);
+      expect(shows()).toEqual(['unrolling']);
+      await playShow(world);
+      expectWoodToBeReached(world);
+    });
+
+    it('is open at once in a calm game, with the camera on the player', async () => {
+      const world = await openPrepared();
+      setCalm(true);
+      openWood();
+      world.unroll('wood');
+      expect(world.status.view).toBe('city');
+      world.frame(FRAME);
+      expect(shows()).toEqual(['unrolling', 'unrolled']);
+      expectWoodToBeReached(world);
+    });
+
+    it('keeps the quality during the show, however slow the frames are', async () => {
+      const world = await openPrepared();
+      const { quality } = world.status;
+      openWood();
+      world.unroll('wood');
+      play(world, 12, 100);
+      expect(shows()).toEqual(['unrolling']);
+      expect(world.status.quality).toBe(quality);
+    });
+
+    it('is drawn, without the show, after a lost graphics context', async () => {
+      const world = await openPrepared();
+      openWood();
+      world.unroll('wood');
+      play(world, 1);
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      expect(shows()).toEqual(['unrolling', 'unrolled']);
+      canvas.dispatchEvent(new Event('webglcontextrestored'));
+      await settle();
+      world.frame(FRAME);
+      expect(world.status.view).toBe('city');
+      expectWoodToBeReached(world);
+    });
+
+    it('is drawn, without the show, when the progress of another tab has it open', async () => {
+      const world = await open();
+      openWood();
+      expect(rolls(world)).toEqual(['beach']);
+      world.frame(FRAME);
+      expect(world.status.isReady).toBe(false);
+      await settle();
+      world.frame(FRAME);
+      expect(shows()).toEqual([]);
+      expectWoodToBeReached(world);
+    });
+
+    it('has no show while it is still closed', async () => {
+      const world = await open();
+      world.unroll('wood');
+      world.unroll('moon');
+      expect(shows()).toEqual([]);
     });
   });
 });

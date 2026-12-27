@@ -1,17 +1,18 @@
 import { toWorld } from './geometry';
-import { buildCityArea, buildRoomArea, SPEEDS } from './movement';
-import { SHAPE_NAMES, SLOT_NAMES } from './names';
+import { buildCityArea, buildRoomArea, isUncovered, SPEEDS } from './movement';
+import { SHAPE_NAMES, SLOT_NAMES, VARIANT_NAMES } from './names';
 import { findBlockedSteps } from './playthrough';
-import type { Catalog, Condition, Line, LookLayer, SceneNode, SheetFolder, Spot, Step, StorySheet } from './sheets';
+import type { Catalog, Condition, Line, LookLayer, SceneNode, ShapeName, SheetFolder, Spot, Step, StorySheet } from './sheets';
 import { buildStreetGraph, findDetachedStreets, findRoute } from './streets';
 import { simulateTrip } from './trips';
 
+const HIDDEN = 'hidden';
 const MAX_TEXT_LENGTH = 140;
 const MIN_GUIDE_DISTANCE = 3;
 const TRIP_FRAME_SECONDS = 1 / 30;
 
 /**
- * Returns a function that walks from the door of `home`, with every piece open, and tells whether a spot can be reached; spots of unknown areas count as reached, because they are reported elsewhere.
+ * Returns a function that walks from the door of `home`, with every piece open, and tells whether a spot can be reached and no obstacle covers it; spots of unknown areas count as reached, because they are reported elsewhere.
  */
 function createReachCheck(catalog: Catalog): (spot: Spot) => boolean {
   const { pieces, places } = catalog;
@@ -24,13 +25,18 @@ function createReachCheck(catalog: Catalog): (spot: Spot) => boolean {
   return (spot) => {
     if (Object.hasOwn(pieces, spot.area)) {
       const target = toWorld(pieces[spot.area].anchor, spot);
-      return simulateTrip(start, findRoute(graph, start, target, cityArea), cityArea, SPEEDS.city.walking, TRIP_FRAME_SECONDS).ended === 'arrived';
+      return (
+        isUncovered(cityArea, target) &&
+        simulateTrip(start, findRoute(graph, start, target, cityArea), cityArea, SPEEDS.city.walking, TRIP_FRAME_SECONDS).ended === 'arrived'
+      );
     }
     const place = Object.hasOwn(places, spot.area) ? places[spot.area] : undefined;
     if (!place?.interior) return true;
     const target = { x: spot.x, z: spot.z };
+    const roomArea = buildRoomArea(place);
     return (
-      simulateTrip(place.interior.entry, [target], buildRoomArea(place), SPEEDS.room.walking, TRIP_FRAME_SECONDS).ended === 'arrived'
+      isUncovered(roomArea, target) &&
+      simulateTrip(place.interior.entry, [target], roomArea, SPEEDS.room.walking, TRIP_FRAME_SECONDS).ended === 'arrived'
     );
   };
 }
@@ -70,6 +76,10 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
   const checkNodeReference = (file: string, field: string, id: string) => checkReference(file, field, 'il nodo', nodeFiles.has(id), id);
   const checkShape = (file: string, field: string, shape: string) =>
     checkReference(file, field, 'la forma', (SHAPE_NAMES as readonly string[]).includes(shape), shape);
+  function checkVariant(file: string, field: string, shape: ShapeName, variant: string | undefined) {
+    const known = VARIANT_NAMES[shape];
+    if (known && variant !== undefined && variant !== HIDDEN) checkReference(file, field, `l'aspetto di ${shape}`, known.includes(variant), variant);
+  }
   const checkSlot = (file: string, field: string, slot: string) =>
     checkReference(file, field, 'il colore', (SLOT_NAMES as readonly string[]).includes(slot), slot);
 
@@ -112,6 +122,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
 
   function checkNode(file: string, field: string, node: SceneNode) {
     checkShape(file, `${field}.shape`, node.shape);
+    checkVariant(file, `${field}.variant`, node.shape, node.variant);
     if (node.color !== undefined) checkSlot(file, `${field}.color`, node.color);
     if (node.label !== undefined) checkText(file, `${field}.label`, node.label);
     checkLines(file, `${field}.lines`, node.lines ?? []);
@@ -207,6 +218,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
   for (const { file, sheet } of sheetsOf('pieces')) {
     checkText(file, 'name', sheet.name);
     checkText(file, 'lockedLine', sheet.lockedLine);
+    if (sheet.readyLine !== undefined) checkText(file, 'readyLine', sheet.readyLine);
     checkCondition(file, 'opens', sheet.opens);
     claimLocalIds(file, 'streets', sheet.streets);
     sheet.streets.forEach(({ points }, index) => {
@@ -214,8 +226,8 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     });
     sheet.nodes.forEach(({ shape, block, lines }, index) => {
       if (!lines) return;
-      if (shape !== 'friend-house' && shape !== 'roll') report(file, `nodes.${index}.lines`, 'in città solo una casetta o un rotolo mostra una frase');
-      else if (!block) report(file, `nodes.${index}.block`, 'una casetta o un rotolo con una frase vuole un ostacolo');
+      if (shape !== 'friend-house') report(file, `nodes.${index}.lines`, 'in città solo una casetta mostra una frase');
+      else if (!block) report(file, `nodes.${index}.block`, 'una casetta con una frase vuole un ostacolo');
     });
     sheet.show?.pop.forEach((node, index) => checkNodeReference(file, `show.pop.${index}`, node));
     sheet.winterShow?.pop.forEach((node, index) => checkNodeReference(file, `winterShow.pop.${index}`, node));
@@ -225,6 +237,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     checkText(file, 'name', sheet.name);
     checkSpot(file, 'at', sheet.at);
     checkShape(file, 'shape', sheet.shape);
+    checkVariant(file, 'variant', sheet.shape, sheet.variant);
     if (sheet.color !== undefined) checkSlot(file, 'color', sheet.color);
     checkCondition(file, 'opens', sheet.opens);
     checkLines(file, 'lines', sheet.lines);

@@ -18,7 +18,7 @@ interface SignsProps {
   onSign: (sign: Sign) => void;
 }
 
-const SIGN_HEIGHT = { city: 5, room: 4.2 };
+const SIGN_HEIGHT = { city: 5, room: 4.2, show: 5 };
 
 const DRAWINGS: Record<string, JSX.Element> = {
   'purple-jar': (

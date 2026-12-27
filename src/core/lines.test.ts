@@ -166,8 +166,8 @@ describe('describeVisit', () => {
 
   it("describes a friend's house and a roll", () => {
     expect(describeId('house-1')).toEqual({ label: 'Guarda: Casetta', title: 'Casetta', line: 'Persiane chiuse. Chissà chi verrà ad abitare qui.' });
-    for (const id of ['roll-east', 'roll-west']) {
-      expect(describeId(id)).toEqual({ label: 'Guarda il rotolo', title: 'Zona arrotolata', line: 'Questo pezzo di città è ancora chiuso.' });
+    for (const id of ['wood', 'beach']) {
+      expect(describeId(id)).toEqual({ label: 'Guarda il rotolo', title: 'Zona arrotolata', line: catalog.pieces[id].lockedLine });
     }
   });
 });

@@ -186,10 +186,17 @@ function covers(obstacle: Point & Block, { x, z }: Point): boolean {
 }
 
 /**
+ * Tells whether the player can stand on a point without touching an obstacle.
+ */
+export function isUncovered({ obstacles }: CityArea | RoomArea, point: Point): boolean {
+  return !obstacles.some((obstacle) => covers(obstacle, point));
+}
+
+/**
  * Returns the point itself when no obstacle covers the player there, otherwise the nearest free point of the carpet, searched in rings. An obstacle can appear on the player when the look of the city changes.
  */
 export function findFreePoint(area: CityArea, point: Point): Point {
-  const isFree = (candidate: Point) => !area.obstacles.some((obstacle) => covers(obstacle, candidate)) && isOnCarpet(area, candidate);
+  const isFree = (candidate: Point) => isUncovered(area, candidate) && isOnCarpet(area, candidate);
   if (isFree(point)) return point;
   for (let index = 0; index < SEARCH_RINGS * SEARCH_DIRECTIONS; index++) {
     const distance = (Math.floor(index / SEARCH_DIRECTIONS) + 1) * SEARCH_SPACING;

@@ -78,11 +78,12 @@ export function describeVisit({ kind, id, front }: Visitable, state: GameState, 
       const title = nextChapter(state, catalog, id)?.title ?? '';
       return { label: texts['try-again'].replace('{title}', () => title), title, line: null };
     }
+    case 'roll':
+      return { label: texts['look-at-roll'], title: texts['rolled-zone'], line: pieces[id].lockedLine };
     default: {
       const { lines = [] } = pieces[front.area].nodes.find((node) => node.id === id)!;
-      const isRoll = kind === 'roll';
-      const title = texts[isRoll ? 'rolled-zone' : 'friend-house'];
-      return { label: isRoll ? texts['look-at-roll'] : withName(texts['look-at'], title), title, line: pickLine(lines, state, catalog, date) };
+      const title = texts['friend-house'];
+      return { label: withName(texts['look-at'], title), title, line: pickLine(lines, state, catalog, date) };
     }
   }
 }

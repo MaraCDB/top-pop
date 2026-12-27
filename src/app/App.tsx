@@ -26,10 +26,11 @@ import { startLoop } from './loop';
 import { useFrame } from './use-frame';
 import { useGameValue } from './use-game-value';
 import { useStory } from './use-story';
+import { useUnrolling } from './use-unrolling';
 import { useVisits } from './use-visits';
 import { useWorld } from './use-world';
 
-type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'visiting' | 'story';
+type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story';
 
 export function App({ game }: { game: Game }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -41,9 +42,11 @@ export function App({ game }: { game: Game }) {
   const isRiding = useGameValue(game, ({ state }) => state.riding);
   const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
+  const { isUnrolling, hasNews } = useUnrolling(world);
   const { texts } = game.catalog;
 
-  let screen: Screen = isStale ? 'stale' : 'playing';
+  let screen: Screen = isUnrolling ? 'unrolling' : 'playing';
+  if (isStale) screen = 'stale';
   if (!world || progress.done < progress.total) screen = 'loading';
   if (isLoopBroken) screen = 'broken';
   if (failure) screen = failure;
@@ -51,7 +54,8 @@ export function App({ game }: { game: Game }) {
   if (story.panel) screen = 'story';
   const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play);
   if (opened) screen = 'visiting';
-  const isRunning = screen === 'playing' || screen === 'visiting' || screen === 'story';
+  const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story';
+  const hint = hasNews ? { goal: texts['new-piece'], hint: texts['new-piece-forever'] } : story.followed;
   const placeSigns = useRef<(() => void) | null>(null);
   const countPlay = useRef<(ms: number) => void>(() => {});
   countPlay.current = (ms) => story.countPlay(ms, screen === 'playing' && !isCovered);
@@ -102,7 +106,7 @@ export function App({ game }: { game: Game }) {
       {frame && <FrameSwitch texts={texts} frame={frame} onChoose={chooseFrame} />}
       <ConsoleFrame controls={controls} frame={frame}>
         <canvas ref={canvas} role="img" aria-label={place ? game.catalog.places[place].name : texts['city-view']} onPointerDownCapture={dropEarlyTap(settle)} />
-        {isRunning && world && <Signs catalog={game.catalog} signs={story.signs} world={world} isCalm={game.isCalm} placeSigns={placeSigns} onSign={goToSign} />}
+        {isRunning && world && !isUnrolling && <Signs catalog={game.catalog} signs={story.signs} world={world} isCalm={game.isCalm} placeSigns={placeSigns} onSign={goToSign} />}
         <Curtain isClosed={isCovered} />
         {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
         {screen !== 'loading' && (
@@ -111,9 +115,9 @@ export function App({ game }: { game: Game }) {
         {screen === 'playing' && <ClockButton texts={texts} time={time} onSwitch={switchTime} />}
         {screen === 'playing' && (isTouch || frame === 'phone') && <Joystick label={texts.joystick} onSteer={controls.point} />}
         {isRunning && <NoteButton texts={texts} isHidden={screen !== 'playing'} onOpen={settle(story.openNote)} />}
-        {screen === 'playing' && story.followed && <HintLine goal={story.followed.goal} hint={story.followed.hint} />}
+        {screen === 'playing' && hint && <HintLine goal={hint.goal} hint={hint.hint} />}
         {isRunning && (
-          <Visits texts={texts} near={describe(near)} opened={describe(opened)} isInterrupted={story.panel !== null} onOpen={openNear} onClose={close} />
+          <Visits texts={texts} near={isUnrolling ? null : describe(near)} opened={describe(opened)} isInterrupted={story.panel !== null} onOpen={openNear} onClose={close} />
         )}
         {story.panel && <StoryPanels catalog={game.catalog} controls={controls} story={story} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}

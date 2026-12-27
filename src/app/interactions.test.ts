@@ -6,7 +6,7 @@ import { newGame, type GameState } from '../core/state';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { loadCatalog } from './catalog';
-import { interact, interactWithStory, mixPieces, panelsAfter, type Panel } from './interactions';
+import { interact, interactWithRoll, interactWithStory, mixPieces, panelsAfter, type Panel } from './interactions';
 
 const catalog: Catalog = { ...threeStoriesCatalog(), texts: loadCatalog().texts };
 const { texts } = catalog;
@@ -89,6 +89,24 @@ describe('interact', () => {
     const { panel } = visit('order', 'nilo', state, catalog)!;
     expect(panel).toMatchObject({ kind: 'order', story: 'nilo', title: 'Un capitolo', prompt: 'In ordine!', wrongAnswers: 0 });
     expect(panel?.kind === 'order' && panel.pieces.map(({ id }) => id)).not.toEqual(['milk', 'cartoon', 'park']);
+  });
+});
+
+describe('interactWithRoll', () => {
+  const ready = reach('nilo', 'nilo-3');
+
+  it('asks only when the piece is ready, with the sentence of the piece or the common one', () => {
+    expect(interactWithRoll('wood', newGame(), catalog)).toBeNull();
+    expect(interactWithRoll('wood', { ...ready, unrolled: ['wood'] }, catalog)).toBeNull();
+    expect(interactWithRoll('wood', ready, catalog)).toEqual({ panel: { kind: 'unroll', piece: 'wood', question: texts['roll-ready'] }, action: null });
+
+    const pieces = { ...catalog.pieces, wood: { ...catalog.pieces.wood, readyLine: 'Pronti?' } };
+    expect(interactWithRoll('wood', ready, { ...catalog, pieces })).toMatchObject({ panel: { question: 'Pronti?' } });
+  });
+
+  it('answers also to a visit, and leaves the sentence of a closed roll to the visits', () => {
+    expect(visit('roll', 'wood', ready, catalog)).toMatchObject({ panel: { kind: 'unroll', piece: 'wood' } });
+    expect(visit('roll', 'wood', newGame(), catalog)).toBeNull();
   });
 });
 

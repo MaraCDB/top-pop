@@ -1,6 +1,7 @@
 import type { SlotName } from '../../core/sheets';
 import { ball, box, cone, gable, lettering, part, placement, placeParts, SIDES, signBoard, tube, type Part, type ShapeBuilder } from '../kit';
 import { LIGHT_SLOTS } from '../../core/look';
+import type { HOUSE_VARIANTS } from '../../core/names';
 
 interface HouseStyle {
   width: number;
@@ -18,7 +19,9 @@ interface HouseBody {
   roof: SlotName;
 }
 
-export const HOUSE_STYLES: Record<string, HouseStyle> = {
+type HouseVariant = (typeof HOUSE_VARIANTS)[number];
+
+export const HOUSE_STYLES: Record<HouseVariant, HouseStyle> = {
   plain: { width: 5.4, wall: 'white', roof: 'red' },
   school: { width: 7, wall: 'butter', roof: 'red' },
   pizzeria: { width: 5.4, wall: 'cream', roof: 'red', awning: true },
@@ -53,7 +56,7 @@ function awning(width: number, front: number, roof: SlotName): Part[] {
 }
 
 export const house: ShapeBuilder = ({ color, label, variant = 'plain' }) => {
-  const style = HOUSE_STYLES[variant] ?? HOUSE_STYLES.plain;
+  const style = HOUSE_STYLES[variant as HouseVariant] ?? HOUSE_STYLES.plain;
   const { width, wall } = style;
   const roof = color ?? style.roof;
   const depth = 4;

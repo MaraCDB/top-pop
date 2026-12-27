@@ -1,7 +1,7 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import type { Point } from '../core/sheets';
 
-export type View = 'city' | 'room';
+export type View = 'city' | 'room' | 'show';
 
 export interface Framing {
   eye: Vector3;
@@ -28,6 +28,12 @@ const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; 
     halfWidth: { narrow: 9, wide: 19 },
     halfHeight: 11.5,
     aimOf: ({ x, z }) => new Vector3(x, 1.5, z - 2),
+  },
+  show: {
+    direction: new Vector3(0, 0.95, 1).normalize(),
+    halfWidth: { narrow: 17, wide: 24 },
+    halfHeight: 17,
+    aimOf: ({ x, z }) => new Vector3(x, 1.5, z),
   },
   room: {
     direction: new Vector3(0, 0.62, 1).normalize(),

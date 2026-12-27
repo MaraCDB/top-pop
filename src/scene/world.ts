@@ -1,22 +1,26 @@
-import { Scene, Vector3 } from 'three';
+import { MathUtils, Scene, Vector3 } from 'three';
 import type { Game } from '../app/game';
 import { dayKey } from '../core/calendar';
-import { distanceBetween, isInside, toLocal } from '../core/geometry';
+import { distanceBetween, isInside, toLocal, toWorld } from '../core/geometry';
 import { layersFor, resolveLook } from '../core/look';
-import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from '../core/movement';
+import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker, type CityArea } from '../core/movement';
+import { rollStatus } from '../core/rules';
 import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, toGround, visitPlace, wayTo, type Visitable } from '../core/spots';
-import type { Look, PlaceSheet, Point, Spot } from '../core/sheets';
+import type { Look, PieceSheet, PlaceSheet, Point, Spot } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
 import { CITY_AVATAR_SCALE, createAvatar, DEFAULT_LOOK, ROOM_AVATAR_SCALE, type Avatar } from './avatar';
 import { runInSlices, type BuildStep } from './build-steps';
 import { createFollowCamera, type View } from './camera';
 import { createCast, type Cast } from './cast';
-import { createCity, listPlants, type City } from './city';
+import { createCity, listHiddenPlants, type City } from './city';
 import { addLights, type Lights } from './lights';
 import { createPalette, updateOutlineWidth, type Palette } from './palette';
+import { createFlock, type Flock } from './particles';
 import { distanceTo, findGround, findTarget, listenForTaps, rayThrough, type ScreenPoint, type Target } from './pick';
 import { createPlaceView, type PlaceView } from './place-view';
 import { createSlownessDetector, lowerQuality, type Quality } from './quality';
+import type { Reveal } from './reveal';
+import { createRoll, rollPose, type Roll } from './roll';
 import { createStage, emptyScene } from './stage';
 import { createTraffic, LANE_SPACING, type Traffic } from './traffic';
 
@@ -24,6 +28,7 @@ export type { Target, View };
 export type WorldEvent =
   | { type: 'arrived' | 'tapped'; target: Target }
   | { type: 'travelled'; spot: Spot }
+  | { type: 'unrolling' | 'unrolled'; piece: string }
   | { type: 'curtain'; isClosed: boolean }
   | { type: 'changed' }
   | { type: 'failed' };
@@ -44,6 +49,7 @@ export interface World {
   travelTo(spot: Spot): void;
   enter(place: string): void;
   leave(): void;
+  unroll(piece: string): void;
   steer(direction: Point | null): void;
   setView(view: View): void;
   applyLook(look: Look): void;
@@ -55,7 +61,9 @@ export interface World {
 }
 
 interface Actors {
-  city: City;
+  cities: City[];
+  rolls: Map<string, Roll>;
+  prepared: Map<string, PreparedCity>;
   lights: Lights;
   avatar: Avatar;
   traffic: Traffic[];
@@ -64,12 +72,34 @@ interface Actors {
   room: { place: PlaceSheet; view: PlaceView } | null;
 }
 
+interface PreparedCity {
+  city: City;
+  isComplete: boolean;
+}
+
+interface Show {
+  piece: PieceSheet;
+  roll: Roll;
+  length: number;
+  front: number;
+  seconds: number;
+  shadowAge: number;
+  reveal: Reveal | null;
+  flock: Flock | null;
+}
+
 const MAX_FRAME_SECONDS = 0.05;
 const HIDDEN = 'hidden';
 const RING = 'ring';
 const SAME_SPOT = 0.01;
 const COVER_SECONDS = 0.35;
 const EXIT_REACH = 0.9;
+const UNTIE_SECONDS = 0.7;
+const UNROLL_SECONDS = 3;
+const FLIGHT_SECONDS = 2.6;
+const SHADOW_SECONDS = 1 / 15;
+const FLOCK_START = 0.45;
+const SHOW_AIM = { start: 5.5, share: 0.38 };
 
 const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && distanceBetween(first, second) < SAME_SPOT;
 
@@ -81,6 +111,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * The look follows the stories, the time and the date of the game by itself; `applyLook` puts another one until the next of these changes. A new crown of the plants builds the city again, from the loading screen.
  * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
  * `goTo` walks on the ground where the player is, the city or a room; `travelTo` also goes through the doors, waits for a curtain already closed, and ends when the player steers. `travelled` tells that such a trip has reached its spot, the same object given to `travelTo`; it never comes for a trip that ended earlier. `enter` and `leave` close a curtain with the `curtain` event, change the ground and open it again; with the calm setting they are immediate. Walking on the doormat of a room leaves it.
+ * `unroll` plays the show of a piece that the game has just opened: `unrolling` tells that it starts and `unrolled` that it is over, also when something interrupts it. Nobody moves meanwhile. With the calm setting the piece is open at once.
  * `project` gives the point of the screen where a spot is seen at a height; for a spot behind the camera the point is on the side where the spot is, but not at its true distance.
  * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
  */
@@ -92,12 +123,6 @@ export async function createWorld(
   movesOnRoadTap: boolean,
 ): Promise<World> {
   const { catalog } = game;
-  const { unrolled } = game.state;
-  const pieces = openPieces(catalog, unrolled);
-  const plants = listPlants(pieces);
-  const graph = buildStreetGraph(pieces);
-  const buildWalkableCity = () =>
-    buildCityArea(catalog, unrolled, { ...look.variants, ...Object.fromEntries(plants.slice(quality.trees).map((id) => [id, HIDDEN])) });
 
   const stage = createStage(canvas);
   const scene = new Scene();
@@ -109,6 +134,9 @@ export async function createWorld(
   let quality = startingQuality;
   let dressedFor = lookSources();
   let look = lookOfGame();
+  let loadedFor = game.state.unrolled;
+  let pieces = openPieces(catalog, game.state.unrolled);
+  let graph = buildStreetGraph(pieces);
   let cityArea = buildWalkableCity();
   let where = findSafeSpot(game.state.where, game.state, catalog, cityArea);
   let area = areaAround();
@@ -122,9 +150,21 @@ export async function createWorld(
   let passage: { to: Spot; seconds: number } | null = null;
   let decorationTime = 0;
   let actors: Actors | null = null;
+  let show: Show | null = null;
   let isReady = false;
   let work = new AbortController();
   let startBuilding = () => {};
+
+  function buildWalkableCity(): CityArea {
+    const hiddenPlants = listHiddenPlants(pieces, quality).map((id) => [id, HIDDEN]);
+    return buildCityArea(catalog, game.state.unrolled, { ...look.variants, ...Object.fromEntries(hiddenPlants) });
+  }
+
+  function loadPieces(): void {
+    pieces = openPieces(catalog, game.state.unrolled);
+    graph = buildStreetGraph(pieces);
+    cityArea = buildWalkableCity();
+  }
 
   function lookSources() {
     const { stories, followed, time, albumDay } = game.state;
@@ -176,7 +216,7 @@ export async function createWorld(
 
   function applyQuality(): void {
     actors?.lights.useShadows(quality.shadows === 'static');
-    actors?.city.showPlants(quality.trees);
+    actors?.cities.forEach((city) => city.showPlants(quality));
     stage.refreshShadows();
     resize();
   }
@@ -188,10 +228,7 @@ export async function createWorld(
     area = areaAround();
     saveWhere(findSafeSpot(where, game.state, catalog, cityArea));
     if (hasNewCrown && !work.signal.aborted) {
-      clear();
-      refreshVisitables();
-      onProgress(0, 1);
-      startBuilding();
+      rebuild();
       return;
     }
     if (actors) {
@@ -200,14 +237,23 @@ export async function createWorld(
         actors.room.view.setLook(look);
         stage.refreshShadows();
       }
-      if (actors.city.applyLook(look)) applyQuality();
+      const hasNewDrawings = actors.cities.map((city) => city.applyLook(look)).includes(true);
+      if (hasNewDrawings) applyQuality();
     }
     refreshVisitables();
+  }
+
+  function rebuild(): void {
+    clear();
+    refreshVisitables();
+    onProgress(0, 1);
+    startBuilding();
   }
 
   function refreshVisitables(): void {
     visitables = listVisitables(catalog, game.state, look.variants);
     showCast();
+    updateRolls();
     emit({ type: 'changed' });
   }
 
@@ -216,6 +262,103 @@ export async function createWorld(
     const present = listActors(catalog, game.state).filter(({ at }) => isOnSameGround(at, where));
     const placed = present.map((actor) => ({ ...actor, point: pointOf(actor.at) }));
     if (actors.cast.show(placed, actors.room ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE)) stage.refreshShadows();
+  }
+
+  function updateRolls(): void {
+    if (!actors) return;
+    for (const [id, roll] of actors.rolls) {
+      const status = rollStatus(game.state, catalog, id);
+      if (status === 'open') continue;
+      roll.setStatus(status);
+      if (status === 'ready') void prepareCity(catalog.pieces[id], actors);
+    }
+  }
+
+  async function prepareCity(piece: PieceSheet, { prepared, palette }: Actors): Promise<void> {
+    if (!isReady || prepared.has(piece.id)) return;
+    const { signal } = work;
+    const city = createCity(catalog, [piece], palette, look, signal);
+    const preparing: PreparedCity = { city, isComplete: false };
+    prepared.set(piece.id, preparing);
+    try {
+      preparing.isComplete = await runInSlices(city.groups, () => {}, signal);
+      slowness.reset();
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error(error);
+      clear();
+      emit({ type: 'failed' });
+    }
+  }
+
+  function unroll(id: string): void {
+    const roll = actors?.rolls.get(id);
+    if (!actors || !roll || show || rollStatus(game.state, catalog, id) !== 'open') return;
+    const piece = catalog.pieces[id];
+    const length = Math.max(...piece.outline.map(([x]) => x));
+    roll.setStatus('ready');
+    void prepareCity(piece, actors);
+    walker = createWalker(walker.at);
+    destination = journey = null;
+    show = { piece, roll, length, front: 0, seconds: 0, shadowAge: 0, reveal: null, flock: null };
+    if (!game.isCalm) setView('show');
+    emit({ type: 'unrolling', piece: id });
+  }
+
+  function endShow(): void {
+    if (!show) return;
+    const { piece, flock } = show;
+    show = null;
+    if (flock) flock.mesh.visible = false;
+    setView(roomAround() ? 'room' : 'city');
+    stage.refreshShadows();
+    slowness.reset();
+    emit({ type: 'unrolled', piece: piece.id });
+  }
+
+  function takePreparedCity(current: Show): Reveal | null {
+    const ready = actors?.prepared.get(current.piece.id);
+    if (!actors || !ready?.isComplete) return null;
+    const { city } = ready;
+    const { piece, length } = current;
+    actors.prepared.delete(piece.id);
+    actors.cities.push(city);
+    scene.add(city.root);
+    city.applyLook(look);
+    city.showPlants(quality);
+    if (piece.show?.finish === 'birds' && !game.isCalm) {
+      current.flock = createFlock(toWorld(piece.anchor, { x: length * FLOCK_START, z: 0 }));
+      scene.add(current.flock.mesh);
+    }
+    return city.reveal();
+  }
+
+  function continueShow(seconds: number): void {
+    if (!show) return;
+    show.reveal ??= takePreparedCity(show);
+    const { roll, length, reveal, flock } = show;
+    if (!reveal) return;
+    show.seconds = game.isCalm ? Infinity : show.seconds + seconds;
+    const rolling = show.seconds - UNTIE_SECONDS;
+    const { front, rise, ...pose } = rollPose(MathUtils.clamp(rolling / UNROLL_SECONDS, 0, 1), length);
+    show.front = front;
+    roll.untie(Math.min(1, show.seconds / UNTIE_SECONDS));
+    roll.setPose({ front, rise, ...pose });
+    reveal.setFront(rise > 0 ? Infinity : front);
+    reveal.setRise(rise);
+    const flight = flock ? MathUtils.clamp((rolling - UNROLL_SECONDS) / FLIGHT_SECONDS, 0, 1) : 1;
+    flock?.fly(flight);
+    show.shadowAge += seconds;
+    if (rise < 1 && show.shadowAge >= SHADOW_SECONDS) {
+      show.shadowAge = 0;
+      stage.refreshShadows();
+    }
+    if (rise === 1 && flight === 1) endShow();
+  }
+
+  function pointToWatch(): Point {
+    if (!show || view !== 'show') return walker.at;
+    return toWorld(show.piece.anchor, { x: SHOW_AIM.start + show.front * SHOW_AIM.share, z: 0 });
   }
 
   function showGround(): void {
@@ -231,7 +374,7 @@ export async function createWorld(
       scene.add(roomView.root);
       actors.room = { place, view: roomView };
     }
-    for (const { root } of [actors.city, ...actors.traffic]) root.visible = !place;
+    for (const { root } of [...actors.cities, ...actors.rolls.values(), ...actors.traffic]) root.visible = !place;
     actors.avatar.setScale(place ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE);
     setView(place ? 'room' : 'city');
     follower.jump();
@@ -308,21 +451,27 @@ export async function createWorld(
   function updateScene(seconds: number, heading: Point | null): void {
     if (!actors) return;
     const { isCalm } = game;
-    const { city, avatar, traffic, room, cast } = actors;
+    const { cities, rolls, avatar, traffic, room, cast } = actors;
     if (!isCalm) decorationTime += seconds;
     if (room?.view.animate(seconds)) stage.refreshShadows();
     avatar.root.visible = cast.root.visible = !room || room.view.isOpen;
-    if (!room) city.animate(decorationTime);
-    city.showOutlines(quality.outlines, walker.at);
+    if (!room) {
+      cities.forEach((city) => city.animate(decorationTime));
+      rolls.forEach((roll) => roll.animate(decorationTime));
+      continueShow(seconds);
+    }
+    cities.forEach((city) => city.showOutlines(quality.outlines, walker.at));
     if (!room) for (const { update } of traffic) update(seconds, walker.at);
     avatar.update({ at: walker.at, heading, riding: game.state.riding }, seconds);
-    follower.follow(walker.at, seconds, isCalm);
+    follower.follow(pointToWatch(), seconds, isCalm);
     updateOutlineWidth(follower.distance);
   }
 
   async function build(signal: AbortSignal): Promise<boolean> {
     const palette = createPalette();
-    const city = createCity(catalog, unrolled, palette, look, signal);
+    loadPieces();
+    area = areaAround();
+    const city = createCity(catalog, pieces, palette, look, signal);
     const addActors: BuildStep = () => {
       const lights = addLights(scene, look.light);
       const avatar = createAvatar(game.state.player?.look ?? DEFAULT_LOOK);
@@ -339,8 +488,10 @@ export async function createWorld(
           }),
       );
       const cast = createCast(catalog, palette, look.crown);
-      scene.add(city.root, avatar.root, cast.root);
-      actors = { city, lights, avatar, traffic, cast, palette, room: null };
+      const closed = Object.values(catalog.pieces).filter((piece) => !pieces.includes(piece));
+      const rolls = new Map(closed.map((piece) => [piece.id, createRoll(piece, palette, rollStatus(game.state, catalog, piece.id) === 'ready' ? 'ready' : 'locked')]));
+      scene.add(city.root, avatar.root, cast.root, ...[...rolls.values()].map(({ root }) => root));
+      actors = { cities: [city], rolls, prepared: new Map(), lights, avatar, traffic, cast, palette, room: null };
     };
     const drawFirstTime: BuildStep = async () => {
       city.applyLook(look);
@@ -353,6 +504,7 @@ export async function createWorld(
     if (isComplete) {
       slowness.reset();
       isReady = true;
+      updateRolls();
     }
     return isComplete;
   }
@@ -362,6 +514,7 @@ export async function createWorld(
     isReady = false;
     actors = null;
     emptyScene(scene);
+    endShow();
   }
 
   function walkTo(spot: Spot): void {
@@ -387,14 +540,14 @@ export async function createWorld(
   }
 
   function isWaiting(): boolean {
-    return passage !== null || actors?.room?.view.isOpen === false;
+    return show !== null || passage !== null || actors?.room?.view.isOpen === false;
   }
 
   function handleTap(point: ScreenPoint): void {
     if (!isReady || !actors || isWaiting()) return;
-    const { city, room, cast } = actors;
+    const { cities, rolls, room, cast } = actors;
     const ray = rayThrough(follower.camera, point, { width: canvas.clientWidth, height: canvas.clientHeight });
-    const scenery = room ? room.view.bodies : city.bodies;
+    const scenery = room ? room.view.bodies : [...cities.flatMap(({ bodies }) => bodies), ...Array.from(rolls.values(), ({ body }) => body)];
     const targets = visitables.flatMap(({ kind, id, front }) => {
       const bodies = kind === 'resident' || kind === 'object' ? cast.bodies : scenery;
       const body = bodies.find((candidate) => candidate.id === id);
@@ -447,7 +600,25 @@ export async function createWorld(
     return steering ?? (step.moved > 0 ? { x: walker.at.x - at.x, z: walker.at.z - at.z } : null);
   }
 
+  function followPieces(): void {
+    if (game.state.unrolled === loadedFor) return;
+    loadedFor = game.state.unrolled;
+    const open = openPieces(catalog, loadedFor);
+    if (open.length === pieces.length && open.every((piece) => pieces.includes(piece))) return;
+    loadPieces();
+    area = areaAround();
+    refreshVisitables();
+  }
+
+  const isEveryPieceDrawn = ({ cities }: Actors) => {
+    const drawn = cities.flatMap((city) => city.pieces);
+    return drawn.length === pieces.length && pieces.every((piece) => drawn.includes(piece));
+  };
+
+  const isPreparing = ({ prepared }: Actors) => [...prepared.values()].some(({ isComplete }) => !isComplete);
+
   const stopWatchingGame = game.subscribe(() => {
+    followPieces();
     if (game.state.where === savedWhere) return;
     savedWhere = findSafeSpot(game.state.where, game.state, catalog, cityArea);
     if (passage) emit({ type: 'curtain', isClosed: false });
@@ -514,6 +685,7 @@ export async function createWorld(
     travelTo,
     enter,
     leave,
+    unroll,
     steer(direction) {
       steering = direction && (direction.x !== 0 || direction.z !== 0) ? direction : null;
     },
@@ -531,8 +703,13 @@ export async function createWorld(
     },
     frame(ms) {
       followLook();
-      if (!isReady) return;
-      const lowered = slowness.addFrame(ms) ? lowerQuality(quality) : quality;
+      if (!isReady || !actors) return;
+      if (!show && !isEveryPieceDrawn(actors)) {
+        rebuild();
+        return;
+      }
+      const isBusy = show !== null || isPreparing(actors);
+      const lowered = !isBusy && slowness.addFrame(ms) ? lowerQuality(quality) : quality;
       if (lowered !== quality) {
         const hasFewerTrees = lowered.trees !== quality.trees;
         quality = lowered;

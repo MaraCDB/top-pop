@@ -1,4 +1,5 @@
 import type { Catalog, Time } from '../core/sheets';
+import { rollStatus } from '../core/rules';
 import { missingTime, visibleSigns } from '../core/signs';
 import type { Visitable } from '../core/spots';
 import type { GameState } from '../core/state';
@@ -15,6 +16,7 @@ export type Panel =
   | { kind: 'time'; story: string; needs: Time }
   | { kind: 'order'; story: string; title: string; prompt: string; pieces: Piece[]; wrongAnswers: number }
   | { kind: 'closing'; title: string; lines: string[] }
+  | { kind: 'unroll'; piece: string; question: string }
   | { kind: 'note' };
 
 export interface Interaction {
@@ -84,8 +86,16 @@ function storyAtDoor({ front }: Visitable, state: GameState, catalog: Catalog): 
 }
 
 /**
+ * Returns the question of a piece ready to unroll, or null when it is still closed or already open.
+ */
+export function interactWithRoll(piece: string, state: GameState, catalog: Catalog): Interaction | null {
+  if (rollStatus(state, catalog, piece) !== 'ready') return null;
+  return opening({ kind: 'unroll', piece, question: catalog.pieces[piece].readyLine ?? catalog.texts['roll-ready'] });
+}
+
+/**
  * Returns what the stories do with the thing the player opens, or null when no story needs it and it shows its usual sentence. The tap, the arrival, the approach button and Enter all come here.
- * A house or a shop answers for the resident whose sign is over it. For an object to take and a node to use, the panel shows the sentence of the step and the action goes to the story at once.
+ * A house or a shop answers for the resident whose sign is over it. A roll that is ready asks to be unrolled. For an object to take and a node to use, the panel shows the sentence of the step and the action goes to the story at once.
  */
 export function interact(visitable: Visitable, state: GameState, catalog: Catalog): Interaction | null {
   const { kind, id } = visitable;
@@ -108,8 +118,8 @@ export function interact(visitable: Visitable, state: GameState, catalog: Catalo
       const story = kind === 'resident' ? storyOfResident(id, state, catalog) : storyAtDoor(visitable, state, catalog);
       return story === undefined ? null : interactWithStory(story, state, catalog);
     }
-    default:
-      return null;
+    case 'roll':
+      return interactWithRoll(id, state, catalog);
   }
 }
 

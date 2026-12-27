@@ -70,6 +70,7 @@ export const pieceSchema = z.strictObject({
   nodes: z.array(sceneNode),
   opens: condition,
   lockedLine: z.string(),
+  readyLine: z.string().optional(),
   show: unrollShow.optional(),
   winterShow: unrollShow.optional(),
   tune: z.string().optional(),

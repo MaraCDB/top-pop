@@ -84,7 +84,7 @@ describe('the view of a room', () => {
   it('is closer than the one of the city, and goes back to it', () => {
     const follower = settledCamera(1440 / 900);
     const inCity = follower.distance;
-    const distanceIn = (view: 'city' | 'room') => {
+    const distanceIn = (view: 'city' | 'room' | 'show') => {
       follower.setView(view);
       follower.jump();
       follower.follow(PLAYER, 0, false);
@@ -92,6 +92,7 @@ describe('the view of a room', () => {
     };
 
     expect(distanceIn('room')).toBeLessThan(inCity);
+    expect(distanceIn('show')).toBeGreaterThan(inCity);
     expect(distanceIn('city')).toBeCloseTo(inCity);
   });
 });

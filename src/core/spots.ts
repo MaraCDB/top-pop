@@ -1,7 +1,7 @@
 import { distanceBetween, toLocal, toWorld } from './geometry';
 import { findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
 import { isAreaOpen } from './rules';
-import type { Block, Catalog, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
+import type { Block, Catalog, PieceSheet, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
 import { newGame, type GameState } from './state';
 import { residentSpot, scenesInProgress, stepsInProgress } from './story';
 
@@ -23,12 +23,12 @@ export interface Actor {
 const HIDDEN = 'hidden';
 const CITY = 'city';
 const STEP_BEFORE_FRONT = 1.5;
-const STEP_BEFORE_ROLL = 3;
 const STEP_BEFORE_PERSON = 1.4;
 const STEP_BEFORE_FURNITURE = 0.3;
 const VISIT_DISTANCE = 3.4;
 const CLOSE_VISIT_DISTANCE = 2;
 const EXIT_Z = 9.4;
+const IN_FRONT_OF_ROLL = { x: -3, z: 0 };
 
 /**
  * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior or still closed, a piece still rolled up or a point off the carpet. When an obstacle covers the spot, returns the nearest free one.
@@ -71,11 +71,11 @@ export function frontOf({ x, z, block }: Point & { block: Block }): Point {
 }
 
 /**
- * Returns the point where the player stops in front of a roll, in the coordinates of its piece: on the side of the centre, because the rest is off the carpet.
+ * Returns the spot where the player stops in front of a piece still rolled up: on the starting piece, just before the edge where the roll waits.
  */
-function frontOfRoll({ x, z, block }: Point & { block: Block }): Point {
-  const halfWidth = 'radius' in block ? block.radius : block.halfWidth;
-  return { x: x - Math.sign(x) * (halfWidth + STEP_BEFORE_ROLL), z };
+export function frontOfRoll({ anchor }: PieceSheet, catalog: Catalog): Spot {
+  const [start] = openPieces(catalog, []);
+  return { area: start.id, ...toLocal(start.anchor, toWorld(anchor, IN_FRONT_OF_ROLL)) };
 }
 
 /**
@@ -102,12 +102,11 @@ export function wayTo(spot: Spot, where: Spot, catalog: Catalog): Spot {
 }
 
 /**
- * Returns the friend's house or the roll as a thing to visit, or null when it is hidden, not solid or has nothing to say. The nodes of other shapes are never visited.
+ * Returns the friend's house as a thing to visit, or null when it is hidden, not solid or has nothing to say. The nodes of other shapes are never visited.
  */
 export function visitNode(area: string, { id, shape, x, z, block, lines, variant }: SceneNode): Visitable | null {
-  if (!block || !lines || variant === HIDDEN) return null;
-  if (shape === 'roll') return { kind: shape, id, front: { area, ...frontOfRoll({ x, z, block }) } };
-  return shape === 'friend-house' ? { kind: shape, id, front: { area, ...frontOf({ x, z, block }) } } : null;
+  if (shape !== 'friend-house' || !block || !lines || variant === HIDDEN) return null;
+  return { kind: shape, id, front: { area, ...frontOf({ x, z, block }) } };
 }
 
 function visitUsedNode(area: string, isRoom: boolean, { id, x, z, block }: SceneNode): Visitable {
@@ -139,7 +138,7 @@ function visitActor({ kind, id, at, isNeeded }: Actor): Visitable {
 }
 
 /**
- * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, rolls, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. A puzzle has the id of its story and stands at the guide of its step.
+ * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the rolls of the pieces still closed, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
  * `variants` are the ones of the look in force: what they hide is left out, and what a step needs is marked with `isNeeded`.
  */
 export function listVisitables(catalog: Catalog, state: GameState, variants: Record<string, string> = {}): Visitable[] {
@@ -147,7 +146,11 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
   const used = new Set(stepsInProgress(state, catalog).flatMap((step) => (step.kind === 'use' ? [step.node] : [])));
   const withLook = <Item extends { id: string; variant?: string }>(items: Item[]) =>
     items.map((item) => ({ ...item, variant: variants[item.id] ?? item.variant })).filter(({ variant }) => variant !== HIDDEN);
-  const inPieces = openPieces(catalog, state.unrolled).flatMap((piece) => [
+  const open = openPieces(catalog, state.unrolled);
+  const rolls = Object.values(catalog.pieces)
+    .filter((piece) => !open.includes(piece))
+    .map((piece): Visitable => ({ kind: 'roll', id: piece.id, front: frontOfRoll(piece, catalog) }));
+  const inPieces = open.flatMap((piece) => [
     ...withLook(places.filter(({ at }) => at.area === piece.id)).map(visitPlace),
     ...withLook(piece.nodes).flatMap((node) => (used.has(node.id) ? visitUsedNode(piece.id, false, node) : (visitNode(piece.id, node) ?? []))),
   ]);
@@ -157,7 +160,7 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
   const puzzles = scenesInProgress(state, catalog).flatMap(({ story, step }): Visitable[] =>
     step.kind === 'order' ? [{ kind: 'order', id: story, front: step.guide, isNeeded: true }] : [],
   );
-  return [...inPieces, ...inRooms, ...listActors(catalog, state).map(visitActor), ...puzzles];
+  return [...inPieces, ...rolls, ...inRooms, ...listActors(catalog, state).map(visitActor), ...puzzles];
 }
 
 /**

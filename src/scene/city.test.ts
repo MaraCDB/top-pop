@@ -8,7 +8,8 @@ import { listVisitables } from '../core/spots';
 import { newGame } from '../core/state';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { useStep, withSteps } from '../test/with-steps';
-import { createCity, listPlants, type City } from './city';
+import { createCity, listHiddenPlants, listPlants, type City } from './city';
+import { startingQuality } from './quality';
 import { createPalette, outlineMaterial } from './palette';
 import type { Body } from './pick';
 import { createSignTexture } from './sign-texture';
@@ -18,7 +19,7 @@ vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
 const catalog = loadCatalog();
 
 async function build(source = catalog, signal = new AbortController().signal, look = BASE_LOOK): Promise<City> {
-  const city = createCity(source, [], createPalette(), look, signal);
+  const city = createCity(source, openPieces(source, []), createPalette(), look, signal);
   for (const step of city.groups.flat()) await step();
   return city;
 }
@@ -45,13 +46,23 @@ describe('listPlants', () => {
     const { town } = tinyCatalog().pieces;
     const nodes = ['tree-2', 'bench-1', 'flower-1', 'tree-1', 'pine-house'].map((id) => ({ id, shape: 'tree' as const, x: 0, z: 0 }));
 
-    expect(listPlants([{ ...town, nodes }])).toEqual(['tree-2', 'flower-1', 'tree-1']);
+    expect(listPlants({ ...town, nodes })).toEqual(['tree-2', 'flower-1', 'tree-1']);
+  });
+});
+
+describe('listHiddenPlants', () => {
+  it('hides nothing at the starting quality, also in the wood, and the same share of each piece later', () => {
+    const { town, wood } = catalog.pieces;
+
+    expect(listHiddenPlants([town, wood], startingQuality(2))).toEqual([]);
+    expect(listHiddenPlants([town, wood], { trees: 0 })).toEqual([...listPlants(town), ...listPlants(wood)]);
+    expect(listHiddenPlants([wood], { trees: 30 })).toEqual(listPlants(wood).slice(Math.round((listPlants(wood).length * 30) / 95)));
   });
 });
 
 describe('createCity', () => {
   it('makes nothing before its steps run', () => {
-    expect(meshesOf(createCity(catalog, [], createPalette(), BASE_LOOK, new AbortController().signal).root)).toHaveLength(0);
+    expect(meshesOf(createCity(catalog, openPieces(catalog, []), createPalette(), BASE_LOOK, new AbortController().signal).root)).toHaveLength(0);
   });
 
   it('draws the whole town with few meshes', async () => {
@@ -63,12 +74,12 @@ describe('createCity', () => {
     expect(max.z - min.z).toBeGreaterThan(50);
   });
 
-  it('has a solid to tap for every place, every house of a friend and every roll, near its front', async () => {
+  it('has a solid to tap for every place and every house of a friend, near its front', async () => {
     const { bodies } = await build();
-    const visitables = listVisitables(catalog, newGame()).filter(({ kind }) => kind !== 'resident');
+    const visitables = listVisitables(catalog, newGame()).filter(({ kind }) => kind !== 'resident' && kind !== 'roll');
 
     expect(bodies.map(({ id }) => id).sort()).toEqual(visitables.map(({ id }) => id).sort());
-    expect(bodies.map(({ id }) => id)).toEqual(expect.arrayContaining(['school', 'house-7', 'roll-east', 'roll-west']));
+    expect(bodies.map(({ id }) => id)).toEqual(expect.arrayContaining(['school', 'house-7']));
     for (const { id, front } of visitables) {
       const door = toWorld(catalog.pieces[front.area].anchor, front);
       expect(boundsOf(bodies.find((body) => body.id === id)!).distanceToPoint(new Vector3(door.x, 0, door.z)), id).toBeLessThan(4);
@@ -93,20 +104,33 @@ describe('createCity', () => {
 
   it('draws only the first plants, and all of them again', async () => {
     const { root, showPlants } = await build();
-    const plants = listPlants(openPieces(catalog, []));
-    showPlants(plants.length);
+    showPlants({ trees: 95 });
     const all = verticesDrawn(root);
 
-    showPlants(30);
+    showPlants({ trees: 30 });
     const some = verticesDrawn(root);
-    showPlants(0);
+    showPlants({ trees: 0 });
     const none = verticesDrawn(root);
-    showPlants(plants.length);
+    showPlants({ trees: 95 });
 
     expect(none).toBeGreaterThan(0);
     expect(some).toBeGreaterThan(none);
     expect(all).toBeGreaterThan(some);
     expect(verticesDrawn(root)).toBe(all);
+  });
+
+  it('draws the wood by itself, and hides and shows it again without another drawing', async () => {
+    const wood = createCity(catalog, [catalog.pieces.wood], createPalette(), BASE_LOOK, new AbortController().signal);
+    for (const step of wood.groups.flat()) await step();
+    const pictures = () => meshesOf(wood.root).filter(({ visible }) => visible).map(({ geometry }) => Array.from(geometry.getAttribute('position').array));
+    const drawn = pictures();
+    const reveal = wood.reveal();
+    expect(pictures()).not.toEqual(drawn);
+
+    reveal.setFront(Infinity);
+    reveal.setRise(1);
+    expect(pictures()).toEqual(drawn);
+    expect(meshesOf(wood.root).length).toBeLessThan(30);
   });
 
   it('keeps every outline, only the near ones or none', async () => {
@@ -235,16 +259,16 @@ describe('createCity', () => {
 
     it('keeps the number of plants of the quality for a plant that can change', async () => {
       const { root, showPlants, applyLook } = await build(changeableCatalog());
-      showPlants(0);
+      showPlants({ trees: 0 });
       const none = verticesDrawn(root);
 
       applyLook(lookWith({ 'tree-1': 'hidden' }));
-      showPlants(0);
+      showPlants({ trees: 0 });
       expect(verticesDrawn(root)).toBe(none);
       applyLook(BASE_LOOK);
-      showPlants(0);
+      showPlants({ trees: 0 });
       expect(verticesDrawn(root)).toBe(none);
-      showPlants(1);
+      showPlants({ trees: 1 });
       expect(verticesDrawn(root)).toBeGreaterThan(none);
     });
   });

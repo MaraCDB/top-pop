@@ -7,6 +7,7 @@ import { CARPET_THICKNESS } from '../ground';
 import { LIGHT_SLOTS } from '../../core/look';
 import { shapes, type Part } from './index';
 import { HOUSE_STYLES } from './buildings';
+import { ROLL_LENGTH } from './props';
 
 const CROWNS: Crown[] = ['green', 'blossom', 'autumn', 'snow'];
 const VARIANTS: Partial<Record<ShapeName, string[]>> = {
@@ -122,6 +123,12 @@ describe('shapes', () => {
     expect(lock.max.y).toBeGreaterThan(ribbon.max.y);
     expect(lock.min.z).toBeGreaterThan(1.7);
     expect(keyhole.max.z).toBe(lock.max.z);
+  });
+
+  it('draws the roll as long as the side it opens on', () => {
+    const { min, max } = boundsOf(shapes.roll({ crown: 'green', variant: 'carpet' }));
+
+    expect(max.z - min.z).toBeCloseTo(ROLL_LENGTH, 0);
   });
 
   it.each([

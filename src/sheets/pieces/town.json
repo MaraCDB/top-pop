@@ -153,7 +153,7 @@
     { "id": "tree-20", "shape": "tree", "x": -43.57, "z": -7.59, "scale": 0.88, "color": "leaves-dark", "block": { "radius": 0.7 } },
     { "id": "flower-12", "shape": "flower", "x": -39.06, "z": 20.85 },
     { "id": "tree-21", "shape": "tree", "x": -41.91, "z": 18.68, "scale": 1, "color": "leaves-dark", "block": { "radius": 0.7 } },
-    { "id": "tree-22", "shape": "tree", "x": -20.9, "z": 6.74, "scale": 0.86, "color": "leaves", "block": { "radius": 0.7 } },
+    { "id": "tree-22", "shape": "tree", "x": -20.4, "z": 9.6, "scale": 0.86, "color": "leaves", "block": { "radius": 0.7 } },
     { "id": "tree-23", "shape": "tree", "x": -31.82, "z": 24.04, "scale": 0.86, "color": "leaves-dark", "block": { "radius": 0.7 } },
     { "id": "tree-24", "shape": "tree", "x": -25.61, "z": 25.78, "scale": 0.92, "color": "leaves", "block": { "radius": 0.7 } },
     { "id": "tree-25", "shape": "tree", "x": 29.34, "z": 30.16, "scale": 1.23, "color": "leaves", "block": { "radius": 0.7 } },
@@ -185,9 +185,7 @@
     { "id": "flower-18", "shape": "flower", "x": -24.39, "z": 5.8 },
     { "id": "tree-34", "shape": "tree", "x": -1.93, "z": 6.7, "scale": 0.92, "color": "leaves-light", "block": { "radius": 0.7 } },
     { "id": "tree-35", "shape": "tree", "x": 17.57, "z": -28.13, "scale": 0.97, "color": "leaves-light", "block": { "radius": 0.7 } },
-    { "id": "flower-19", "shape": "flower", "x": -35.68, "z": -24.82 },
-    { "id": "roll-east", "shape": "roll", "x": 52.6, "z": 0, "block": { "halfWidth": 2.6, "halfDepth": 13 }, "lines": [{ "text": "Questo pezzo di città è ancora chiuso." }] },
-    { "id": "roll-west", "shape": "roll", "x": -52.6, "z": 0, "block": { "halfWidth": 2.6, "halfDepth": 13 }, "lines": [{ "text": "Questo pezzo di città è ancora chiuso." }] }
+    { "id": "flower-19", "shape": "flower", "x": -35.68, "z": -24.82 }
   ],
   "opens": {},
   "lockedLine": "Questa parte della città è ancora arrotolata."
