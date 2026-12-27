@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { tinyCatalog } from '../test/tiny-catalog';
+import { woodPiece } from '../test/wood-piece';
 import { checkCatalog } from './check-catalog';
-import type { Catalog, ItemSheet, ShapeName, SlotName, Step } from './sheets';
+import type { Block, Catalog, ItemSheet, ShapeName, SlotName, Step } from './sheets';
 
 function changed(change: (catalog: Catalog) => void): Catalog {
   const catalog = tinyCatalog();
@@ -22,6 +23,16 @@ const withLineOf = (length: number) =>
   changed((catalog) => {
     catalog.residents.nilo.lines = [{ text: 'a'.repeat(length) }];
   });
+
+const withDetachedStreet = changed((catalog) => {
+  catalog.pieces.town.streets.push({
+    id: 'lonely-street',
+    points: [
+      [0, 10],
+      [8, 10],
+    ],
+  });
+});
 
 const flowerItem = (earnedBy: ItemSheet['earnedBy']): ItemSheet => ({
   id: 'vase',
@@ -298,5 +309,83 @@ describe('checkCatalog', () => {
   it('reports a released id that disappeared', () => {
     expect(checkCatalog(tinyCatalog(), ['pieces/gone'])[0]).toContain('pieces/gone');
     expect(checkCatalog(tinyCatalog(), ['pieces/town'])).toEqual([]);
+  });
+
+  it('reports a street that touches no other and one without two points', () => {
+    expect(checkCatalog(withDetachedStreet)[0]).toContain('strada');
+    expect(checkCatalog(withDetachedStreet)).toEqual([
+      'pieces/town.json, campo streets.1: la strada "lonely-street" non è collegata alle altre',
+    ]);
+    const dot = changed((catalog) => catalog.pieces.town.streets.push({ id: 'dot', points: [[0, 0]] }));
+    expect(checkCatalog(dot)).toEqual(['pieces/town.json, campo streets.1.points: una strada vuole almeno due punti']);
+  });
+
+  it('wants round obstacles in the interiors', () => {
+    const withBlock = (block: Block) =>
+      changed((catalog) => {
+        catalog.places.home.interior!.nodes[0].block = block;
+      });
+
+    expect(checkCatalog(withBlock({ radius: 1 }))).toEqual([]);
+    expect(checkCatalog(withBlock({ halfWidth: 1, halfDepth: 1 }))).toEqual([
+      'places/home.json, campo interior.nodes.0.block: in un interno gli ostacoli sono solo rotondi',
+    ]);
+  });
+
+  it('reports doors, residents, guides and objects that cannot be reached', () => {
+    const errors = checkCatalog(
+      changed((catalog) => {
+        catalog.places.park = { ...catalog.places.home, id: 'park', kind: 'soon', interior: undefined, door: { x: 40, z: 0 } };
+        catalog.residents.nilo.at.x = -40;
+        talkStep(catalog).guide.z = 30;
+        findStep(catalog).at.z = -30;
+      }),
+    );
+
+    expect(errors).toEqual([
+      'places/park.json, campo door: porta irraggiungibile',
+      'residents/nilo.json, campo at: abitante irraggiungibile',
+      'stories/nilo.json, campo chapters.0.steps.0.guide: guida irraggiungibile',
+      'stories/nilo.json, campo chapters.0.steps.1.at: oggetto irraggiungibile',
+    ]);
+  });
+
+  it('reports a spot behind an obstacle, in the city and in a room', () => {
+    const errors = checkCatalog(
+      changed((catalog) => {
+        catalog.pieces.town.nodes[0] = { id: 'bench-1', shape: 'bench', x: 5, z: 0, block: { halfWidth: 1, halfDepth: 15 } };
+        catalog.places.home.interior!.nodes[0] = { id: 'home-plant', shape: 'bush', x: 0, z: 1, block: { radius: 6 } };
+        catalog.residents.nilo.at = { area: 'home', x: 0, z: 1 };
+      }),
+    );
+
+    expect(errors).toEqual([
+      'residents/nilo.json, campo at: abitante irraggiungibile',
+      'stories/nilo.json, campo chapters.0.steps.1.at: oggetto irraggiungibile',
+    ]);
+  });
+
+  it('counts the pieces that open later as open', () => {
+    const withWood = (anchorX: number) =>
+      changed((catalog) => {
+        catalog.pieces.town.streets[0].points = [
+          [-18, 0],
+          [20, 0],
+        ];
+        catalog.pieces.wood = woodPiece({ x: anchorX, z: 0, angle: 0 });
+        catalog.residents.nilo.at = { area: 'wood', x: 20, z: 0 };
+      });
+
+    expect(checkCatalog(withWood(20))).toEqual([]);
+    expect(checkCatalog(withWood(60))).toHaveLength(2);
+  });
+
+  it('skips the walks when home is missing', () => {
+    const catalog = changed((changedCatalog) => {
+      changedCatalog.places = {};
+      changedCatalog.residents.nilo.at.x = 500;
+    });
+
+    expect(checkCatalog(catalog)).toEqual([]);
   });
 });

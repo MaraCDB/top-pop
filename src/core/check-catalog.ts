@@ -1,8 +1,38 @@
+import { toWorld } from './geometry';
+import { buildCityArea, buildRoomArea, SPEEDS } from './movement';
 import { SHAPE_NAMES, SLOT_NAMES } from './names';
 import type { Catalog, Condition, Line, LookLayer, SceneNode, SheetFolder, Spot, Step, StorySheet } from './sheets';
+import { buildStreetGraph, findDetachedStreets, findRoute } from './streets';
+import { simulateTrip } from './trips';
 
 const MAX_TEXT_LENGTH = 140;
 const MIN_GUIDE_DISTANCE = 3;
+const TRIP_FRAME_SECONDS = 1 / 30;
+
+/**
+ * Returns a function that walks from the door of `home`, with every piece open, and tells whether a spot can be reached; spots of unknown areas count as reached, because they are reported elsewhere.
+ */
+function createReachCheck(catalog: Catalog): (spot: Spot) => boolean {
+  const { pieces, places } = catalog;
+  const home = Object.hasOwn(places, 'home') ? places.home : undefined;
+  if (!home || !Object.hasOwn(pieces, home.at.area)) return () => true;
+  const start = toWorld(pieces[home.at.area].anchor, home.door);
+  const cityArea = buildCityArea(catalog, Object.keys(pieces), {});
+  const graph = buildStreetGraph(Object.values(pieces));
+
+  return (spot) => {
+    if (Object.hasOwn(pieces, spot.area)) {
+      const target = toWorld(pieces[spot.area].anchor, spot);
+      return simulateTrip(start, findRoute(graph, start, target), cityArea, SPEEDS.city.walking, TRIP_FRAME_SECONDS).ended === 'arrived';
+    }
+    const place = Object.hasOwn(places, spot.area) ? places[spot.area] : undefined;
+    if (!place?.interior) return true;
+    const target = { x: spot.x, z: spot.z };
+    return (
+      simulateTrip(place.interior.entry, [target], buildRoomArea(place), SPEEDS.room.walking, TRIP_FRAME_SECONDS).ended === 'arrived'
+    );
+  };
+}
 
 /**
  * Checks references, texts and story rules across the whole catalog and returns one Italian message for each problem.
@@ -174,6 +204,9 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     checkText(file, 'lockedLine', sheet.lockedLine);
     checkCondition(file, 'opens', sheet.opens);
     claimLocalIds(file, 'streets', sheet.streets);
+    sheet.streets.forEach(({ points }, index) => {
+      if (points.length < 2) report(file, `streets.${index}.points`, 'una strada vuole almeno due punti');
+    });
     sheet.show?.pop.forEach((node, index) => checkNodeReference(file, `show.pop.${index}`, node));
     sheet.winterShow?.pop.forEach((node, index) => checkNodeReference(file, `winterShow.pop.${index}`, node));
   }
@@ -191,6 +224,9 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     if ((sheet.kind === 'room' || sheet.kind === 'lookout') && !sheet.interior) {
       report(file, 'interior', `un luogo di tipo ${sheet.kind} vuole un interno`);
     }
+    sheet.interior?.nodes.forEach(({ block }, index) => {
+      if (block && !('radius' in block)) report(file, `interior.nodes.${index}.block`, 'in un interno gli ostacoli sono solo rotondi');
+    });
   }
 
   for (const { file, sheet } of sheetsOf('residents')) {
@@ -268,6 +304,28 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
   }
 
   for (const [key, text] of Object.entries(catalog.texts)) checkText('texts', key, text);
+
+  const pieces = sheetsOf('pieces');
+  for (const { piece, street } of findDetachedStreets(pieces.map(({ sheet }) => sheet))) {
+    const { file, sheet } = pieces[piece];
+    report(file, `streets.${street}`, `la strada "${sheet.streets[street].id}" non è collegata alle altre`);
+  }
+
+  const isReachable = createReachCheck(catalog);
+  const checkReach = (file: string, field: string, target: string, spot: Spot) => {
+    if (!isReachable(spot)) report(file, field, `${target} irraggiungibile`);
+  };
+  for (const { file, sheet } of sheetsOf('places')) checkReach(file, 'door', 'porta', { ...sheet.door, area: sheet.at.area });
+  for (const { file, sheet } of sheetsOf('residents')) checkReach(file, 'at', 'abitante', sheet.at);
+  for (const { file, sheet } of sheetsOf('stories')) {
+    sheet.chapters.forEach(({ steps }, chapterIndex) =>
+      steps.forEach((step, index) => {
+        const field = `chapters.${chapterIndex}.steps.${index}`;
+        checkReach(file, `${field}.guide`, 'guida', step.guide);
+        if (step.kind === 'find') checkReach(file, `${field}.at`, 'oggetto', step.at);
+      }),
+    );
+  }
 
   for (const releasedId of releasedIds) {
     const [folder, id] = releasedId.split('/');
