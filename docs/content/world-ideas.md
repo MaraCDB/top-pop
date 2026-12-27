@@ -294,6 +294,35 @@ Proposte di Claude per il giardino, da approvare:
 - Il gioco dei fiori salva l'elenco dei vasi con gli identificativi delle piante. Top Pop Ville legge solo quell'elenco, come legge il pet scelto da Top-Pet.
 - La velocità con i sei vasi si misura sul telefono prima di decidere.
 
+Da dove partono i giochi, idea di Mara del 27 dicembre 2026:
+
+- **Il vaso di Vasco:** il negozio del fioraio si apre come il parco. Dentro c’è il banco da lavoro con sopra Vasco: toccandolo parte il gioco. Deciso da Mara il 27 dicembre 2026; la versione in cui arriva è da decidere.
+- **Top-Pet:** parte dalla cuccia o cesta, nella casa del giocatore.
+- **Personaggio:** si cambia dall’armadio, nella casa del giocatore, come già deciso.
+
+I sei vasi fuori, accanto alla porta, restano una proposta di Claude da approvare.
+
+**Il ristorante Rosmarino** è un'idea di Mara del 27 dicembre 2026, con un gioco di cucina che Mara sta già disegnando. Prende il posto della pizzeria. La versione è da decidere.
+
+Nell'idea di Mara:
+
+- Il gioco è fatto di ricette, con passaggi di preparazione e di cottura.
+- **Nonna Regina** gestisce il ristorante. Una ragazza che ha appena finito la scuola arriva in città per imparare da lei.
+- Ai tavoli si siedono personaggi della città. Nel primo disegno ci sono un signore con il berretto blu e i baffi, un pappagallino verde e un gatto arancione, Polpetta.
+- Nel disegno ci sono anche un cuore con un numero e i pulsanti Orto, Spesa, Dispensa e Ricordi.
+- Ricette e oggetti si trovano in giro per la città. Le missioni sbloccano prodotti, prodotti dell'orto o ricette come premi. Lo stesso vale per i fiori di Vasco.
+
+Deciso da Mara il 27 dicembre 2026:
+
+- Rocco, il pizzaiolo, lavora al Rosmarino con Nonna Regina. La pizzeria non si sposta: diventa il ristorante, e nel capitolo 2 di Nilo si parla con Rocco sulla porta.
+- La ragazza è una studentessa e arriva in autobus, dopo la fine del capitolo 2 di Nilo. Quel giorno Nonna Regina apre il Rosmarino.
+- La prima lezione è la pizza, insegnata da Rocco: lei impara i passaggi e chi gioca li impara con lei. È la prima ricetta.
+- Nel capitolo 2 di Nilo Rocco fa solo un accenno: Nonna Regina cerca qualcuno che abbia voglia di imparare.
+
+Proposte di Claude, da approvare:
+
+- Le missioni di Top Pop Ville danno i premi e i giochi li leggono, con un solo elenco per fiori e cucina. Da solo, sul Lab, ogni gioco funziona anche senza quei premi.
+
 **Il tiro a canestro** è un'idea di Mara del 27 dicembre 2026, non ancora approvata né assegnata a una versione. Al campo da basket, che in città c'è già, si gioca al classico tiro a canestro. Diventa più difficile andando avanti: il canestro si sposta su e giù e a destra e sinistra. Da decidere: come si tira sul telefono, se c'è un premio, come finisce una partita e in quale uscita arriva.
 
 **L'allevamento dei pesci** è un'idea di Mara del 27 dicembre 2026, da tenere per il porto, non ancora approvata né assegnata a una versione. Lo cura un vecchio pescatore che ha smesso di pescare e si è messo ad allevare pesci: si era affezionato, e ributtava in mare tutto quello che prendeva. Forse è il fratello di Elio, il barcaiolo. Mara pensa anche a un gioco dei pesci da solo, sul Lab, come vorrebbe fare con i fiori.
