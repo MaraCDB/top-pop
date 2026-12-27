@@ -78,7 +78,8 @@ function storyOfResident(resident: string, state: GameState, catalog: Catalog): 
 }
 
 function storyAtDoor({ front }: Visitable, state: GameState, catalog: Catalog): string | undefined {
-  const sign = visibleSigns(state, catalog).find(({ spot }) => spot.area === front.area && spot.x === front.x && spot.z === front.z);
+  const signs = visibleSigns(state, catalog).filter(({ spot }) => spot.area === front.area && spot.x === front.x && spot.z === front.z);
+  const sign = signs.find(({ isFollowed }) => isFollowed) ?? signs[0];
   return sign?.kind === 'story' ? sign.story : undefined;
 }
 
@@ -113,7 +114,7 @@ export function interact(visitable: Visitable, state: GameState, catalog: Catalo
 }
 
 function closingWith(panels: Panel[], line: string): Panel[] {
-  return panels.map((panel) => (panel.kind === 'closing' && panel === panels.at(-1) ? { ...panel, lines: [...panel.lines, line] } : panel));
+  return panels.map((panel) => (panel.kind === 'closing' && panel === panels.at(-1) && !panel.lines.includes(line) ? { ...panel, lines: [...panel.lines, line] } : panel));
 }
 
 /**

@@ -152,7 +152,7 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
       travel(sign.spot, sign.kind === 'story' ? sign.story : null);
     },
     takeThere(note) {
-      replacePanel();
+      if (!replacePanel()) return;
       if (note.kind === 'roll') {
         const sign = signs.find((candidate) => candidate.kind === 'roll' && candidate.piece === note.piece);
         if (sign) travel(sign.spot, null);

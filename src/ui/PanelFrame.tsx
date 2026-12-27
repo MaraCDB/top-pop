@@ -35,11 +35,15 @@ export function PanelFrame({ controls, title, closeLabel, onClose, children }: P
     else moveFocus(1);
   }
 
-  function handleTab(event: KeyboardEvent): void {
-    if (event.key !== 'Tab') return;
-    event.preventDefault();
-    moveFocus(event.shiftKey ? -1 : 1);
-  }
+  useLayoutEffect(() => {
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      event.preventDefault();
+      moveFocus(event.shiftKey ? -1 : 1);
+    };
+    window.addEventListener('keydown', handleTab);
+    return () => window.removeEventListener('keydown', handleTab);
+  }, []);
 
   useLayoutEffect(() => {
     dialog.current!.querySelector('button')?.focus();
@@ -56,7 +60,7 @@ export function PanelFrame({ controls, title, closeLabel, onClose, children }: P
 
   return (
     <div class="visit-cover">
-      <div ref={dialog} class="notice visit-panel story-panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" onKeyDown={handleTab}>
+      <div ref={dialog} class="notice visit-panel story-panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
         <h2 id="panel-title">{title}</h2>
         {children}
         {closeLabel && (

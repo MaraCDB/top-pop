@@ -532,6 +532,10 @@ nav button {
   display: none;
 }
 
+.sign.followed {
+  z-index: 1;
+}
+
 .followed .bubble,
 .followed .bubble::after {
   background: #ffe08a;
@@ -578,6 +582,7 @@ nav button {
   pointer-events: none;
 }
 
+.at-edge .sign-arrow::before,
 .at-edge .sign-arrow::after {
   content: '';
   position: absolute;
@@ -587,6 +592,13 @@ nav button {
   border: 10px solid transparent;
   border-right-width: 0;
   border-left: 14px solid var(--ink);
+}
+
+.at-edge .sign-arrow::before {
+  right: -25px;
+  margin-top: -15px;
+  border-width: 15px 0 15px 21px;
+  border-left-color: #fff;
 }
 
 @media (prefers-reduced-motion: no-preference) {

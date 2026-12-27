@@ -66,6 +66,7 @@ export function App({ game }: { game: Game }) {
   const reload = settle(reloadPage);
   const goToSign = (sign: Sign) =>
     settle(() => {
+      if (screen !== 'playing') return;
       stop();
       story.goToSign(sign);
     })();

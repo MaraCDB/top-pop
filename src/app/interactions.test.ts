@@ -71,6 +71,14 @@ describe('interact', () => {
     expect(visit('place', 'bakery', newGame(), loadCatalog())).toBeNull();
   });
 
+  it.each(['first', 'second'])('gives at the door the talk of the followed story when the shopkeeper is awaited by two, here the %s', (followed) => {
+    const talks = ['first', 'second'].map((id): Step => ({ ...talkStep('baker'), id, lines: [id] }) as Step);
+    const { catalog: busy, state } = withSteps(loadCatalog(), talks);
+    const following = { ...state, followed: `story-${followed}` };
+    expect(visit('place', 'bakery', following, busy)).toMatchObject({ panel: { lines: [followed] } });
+    expect(visit('resident', 'baker', following, busy)).toMatchObject({ panel: { lines: [followed] } });
+  });
+
   it('offers to change the time at the door of a shopkeeper who is not there now', () => {
     const { catalog: busy, state } = withSteps(loadCatalog(), [talkStep('baker')]);
     expect(visit('place', 'bakery', { ...state, time: 'night' }, busy)).toEqual({ panel: { kind: 'time', story: 'story-talk-baker', needs: 'day' }, action: null });
@@ -118,6 +126,7 @@ describe('panelsAfter', () => {
       { type: 'reward', item: 'ice-cream-lamp' },
       { type: 'storyDone', story: 'nilo', id: 'nilo' },
       { type: 'rollReady', piece: 'wood' },
+      { type: 'rollReady', piece: 'beach' },
     ] as const;
     const panels = events.reduce<Panel[]>((queue, event) => panelsAfter(queue, event, state, catalog), [talk]);
 

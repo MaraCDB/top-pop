@@ -916,6 +916,26 @@ describe('App', () => {
       expect(screen.getByRole('dialog', { name: 'Duilio' }).textContent).toContain('Ciao.');
     });
 
+    it('ignores a sign while the sentence of a shop is open', async () => {
+      await play();
+      sendWorldEvent({ type: 'tapped', target: VIDEO_SHOP });
+      expect(screen.getByRole('dialog', { name: 'Videoteca' })).toBeTruthy();
+      wait();
+      fireEvent.click(screen.getByLabelText('Vai da Duilio'));
+      expect(world.travelTo).not.toHaveBeenCalled();
+      expect(game.state.followed).toBeNull();
+    });
+
+    it('forgets the building tapped before the note was opened', async () => {
+      await play();
+      sendWorldEvent({ type: 'tapped', target: SCHOOL });
+      click(texts.missions);
+      wait();
+      pressKey('Escape');
+      sendWorldEvent({ type: 'arrived', target: SCHOOL });
+      expect(panel()).toBeNull();
+    });
+
     it('offers to change the time when nobody is there now', async () => {
       act(() => game.change((state) => ({ ...state, time: 'night' })));
       await play();

@@ -91,6 +91,14 @@ describe('TalkPanel', () => {
     expect(screen.getByRole('dialog').textContent).toContain('Due.');
   });
 
+  it('brings Tab back inside when a tap on the panel has taken the focus away', () => {
+    open(['Uno.', 'Due.']);
+    act(() => (document.activeElement as HTMLElement).blur());
+    expect(document.activeElement).toBe(document.body);
+    expect(fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(button('Avanti'));
+  });
+
   it('answers a second finger while the first is still on the joystick', () => {
     open(['Uno.']);
     wait();

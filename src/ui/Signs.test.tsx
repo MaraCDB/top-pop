@@ -70,6 +70,15 @@ describe('Signs', () => {
     expect(button('Vai da Duilio, di notte').hidden).toBe(true);
   });
 
+  it('keeps every sign at the edge when its point is on the screen but under the controls', () => {
+    project.mockReturnValue({ left: 300, top: 50, visible: true });
+    show([niloSign, bakerSign]);
+    const other = button('Vai da Duilio, di notte');
+    expect(other.hidden).toBe(false);
+    expect(other.classList).toContain('at-edge');
+    expect(other.style.transform).toBe('translate(200px, 50px)');
+  });
+
   it('stands at the door of the place where the story goes on', () => {
     show([{ ...niloSign, spot: inPark }]);
     expect(project).toHaveBeenCalledWith(visitPlace(catalog.places.park).front, expect.any(Number));

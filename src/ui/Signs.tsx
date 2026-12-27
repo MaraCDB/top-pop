@@ -62,7 +62,7 @@ function labelOf(sign: Sign, { texts, stories, residents }: Catalog): string {
 }
 
 /**
- * The speech bubbles over the houses, the residents and the rolls: a tap takes the player there. The one of the followed story moves and, when its point is off the screen, stays at the edge with an arrow; the others are hidden there. A sun or a moon tells the time of day to change to.
+ * The speech bubbles over the houses, the residents and the rolls: a tap takes the player there. The one of the followed story moves and, when its point is off the screen, stays at the edge with an arrow; the others are hidden there. A point on the screen but under the controls keeps its sign, at the edge too. A sun or a moon tells the time of day to change to.
  * The page calls `placeSigns` after every drawing of the city, so that the bubbles follow it without a new render.
  */
 export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: SignsProps) {
@@ -78,7 +78,7 @@ export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: Sig
         const bubble = layer.current!.children[index] as HTMLElement;
         const { visible, ...point } = world.project(wayTo(spot, where, catalog), SIGN_HEIGHT[view]);
         const { left, top, angle } = pinToEdge(point, visible, box);
-        bubble.hidden = angle !== null && !isFollowed;
+        bubble.hidden = angle !== null && !isFollowed && !visible;
         bubble.classList.toggle('at-edge', angle !== null);
         bubble.style.transform = `translate(${left}px, ${top}px)`;
         bubble.style.setProperty('--arrow', `${angle ?? 0}rad`);

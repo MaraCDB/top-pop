@@ -85,7 +85,9 @@ export function useVisits(game: Game, world: World | null, controls: Controls, s
   }, [game, world]);
 
   useLayoutEffect(() => {
-    if (!isPlaying) setChosen(null);
+    if (isPlaying) return;
+    wanted.current = null;
+    setChosen(null);
   }, [isPlaying]);
 
   return {
