@@ -1,5 +1,5 @@
 import { curveThrough, distanceBetween, toWorld } from './geometry';
-import { isWayClear, type CityArea } from './movement';
+import { isWayClear, staysOnCarpet, type CityArea } from './movement';
 import type { PieceSheet, Point } from './sheets';
 
 export type Street = PieceSheet['streets'][number];
@@ -66,16 +66,9 @@ export function buildStreetGraph(pieces: PieceSheet[]): StreetGraph {
 }
 
 function nearestNode({ nodes }: StreetGraph, point: Point, isReachable: (node: Point) => boolean = () => true): number {
-  let nearest = -1;
-  let shortest = Infinity;
-  nodes.forEach((node, index) => {
-    const distance = distanceBetween(node, point);
-    if (distance < shortest && isReachable(node)) {
-      shortest = distance;
-      nearest = index;
-    }
-  });
-  return nearest;
+  const distances = nodes.map((node) => distanceBetween(node, point));
+  const byDistance = [...distances.keys()].sort((first, second) => distances[first] - distances[second]);
+  return byDistance.find((index) => isReachable(nodes[index])) ?? -1;
 }
 
 function shortestPath({ nodes, links }: StreetGraph, start: number, end: number): Point[] {
@@ -110,19 +103,25 @@ function shortestPath({ nodes, links }: StreetGraph, start: number, end: number)
 }
 
 /**
- * Returns the points to follow along the streets, ending with the target; a near or unconnected target is reached in a straight line. With the obstacles of the city, the route leaves and reaches the streets where no rectangle is in the way, if such a place exists.
+ * Returns the points to follow along the streets, ending with the target; a near or unconnected target is reached in a straight line. The route leaves and reaches the streets where the way is clear; if there is no such place, at the nearest node that can be reached without leaving the carpet, or at the nearest of all.
  */
-export function findRoute(graph: StreetGraph, from: Point, to: Point, obstacles: CityArea['obstacles'] = []): Point[] {
+export function findRoute(graph: StreetGraph, from: Point, to: Point, area: CityArea): Point[] {
   const target = { x: to.x, z: to.z };
   const isNear = distanceBetween(from, target) < STRAIGHT_DISTANCE;
-  if (graph.nodes.length === 0 || (isNear && isWayClear(obstacles, from, target))) return [target];
-  const clearNodes = [from, target].map((end) => nearestNode(graph, end, (node) => isWayClear(obstacles, end, node)));
+  if (graph.nodes.length === 0 || (isNear && isWayClear(area, from, target))) return [target];
+  const ends = [from, target];
+  const nearestOpenNode = (end: Point, isOpen: typeof isWayClear) => nearestNode(graph, end, (node) => isOpen(area, end, node));
+  const clearNodes = ends.map((end) => nearestOpenNode(end, isWayClear));
   if (isNear && clearNodes.includes(-1)) return [target];
-  const [first, last] = clearNodes.map((node, index) => (node < 0 ? nearestNode(graph, [from, target][index]) : node));
+  const [first, last] = clearNodes.map((clearNode, index) => {
+    if (clearNode >= 0) return clearNode;
+    const nodeOnCarpet = nearestOpenNode(ends[index], staysOnCarpet);
+    return nodeOnCarpet < 0 ? nearestNode(graph, ends[index]) : nodeOnCarpet;
+  });
   const route = [...shortestPath(graph, first, last), target];
   const isDetour = (index: number) =>
     distanceBetween(from, route[index + 1]) < distanceBetween(route[index], route[index + 1]) + BACKTRACK_TOLERANCE &&
-    isWayClear(obstacles, from, route[index + 1]);
+    isWayClear(area, from, route[index + 1]);
   let start = 0;
   while (start < route.length - 2 && isDetour(start)) start++;
   return route.slice(start);

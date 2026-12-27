@@ -9,6 +9,7 @@ import {
   createWalker,
   isWayClear,
   SPEEDS,
+  staysOnCarpet,
   stepWalker,
   type CityArea,
   type RoomArea,
@@ -113,7 +114,7 @@ describe('SPEEDS', () => {
 });
 
 describe('isWayClear', () => {
-  const wall = [{ x: 0, z: 0, halfWidth: 3, halfDepth: 1 }];
+  const wall = townArea([{ x: 0, z: 0, halfWidth: 3, halfDepth: 1 }]);
 
   it('finds the rectangles between two points', () => {
     expect(isWayClear(wall, { x: 0, z: -5 }, { x: 1, z: 5 })).toBe(false);
@@ -128,6 +129,36 @@ describe('isWayClear', () => {
     expect(isWayClear(wall, { x: 3.7, z: -5 }, { x: 3.7, z: 5 })).toBe(true);
     expect(isWayClear(wall, { x: 0, z: 1.7 }, { x: 0, z: 8 })).toBe(true);
     expect(isWayClear(wall, { x: 0, z: 1.7 }, { x: 0, z: -8 })).toBe(false);
+  });
+
+  it('is false where the straight line leaves the carpet', () => {
+    const [north, south] = [
+      { x: 48.2, z: -9 },
+      { x: 48.2, z: 9 },
+    ];
+
+    expect(isWayClear(townArea(), { x: 40, z: -12 }, { x: 40, z: 12 })).toBe(true);
+    expect(isWayClear(townArea(), { x: 0, z: 0 }, { x: 60, z: 0 })).toBe(false);
+    expect(staysOnCarpet(townArea(), north, north)).toBe(true);
+    expect(staysOnCarpet(townArea(), south, south)).toBe(true);
+    expect(isWayClear(townArea(), north, south)).toBe(false);
+  });
+
+  it('sees a gap in the carpet narrower than a step', () => {
+    const outline: [number, number][] = [
+      [-20, -12],
+      [-0.1, -12],
+      [-0.1, 0],
+      [0.1, 0],
+      [0.1, -12],
+      [20, -12],
+      [20, 12],
+      [-20, 12],
+    ];
+    const area: CityArea = { kind: 'city', pieces: [{ anchor: { x: 0, z: 0, angle: 0 }, outline }], obstacles: [] };
+
+    expect([5, 5.13, 5.27, 5.4].map((x) => staysOnCarpet(area, { x: -x, z: -6 }, { x: 6, z: -6 }))).toEqual([false, false, false, false]);
+    expect(staysOnCarpet(area, { x: -5, z: 6 }, { x: 6, z: 6 })).toBe(true);
   });
 });
 
@@ -245,6 +276,11 @@ describe('the seam between two pieces', () => {
     }
   });
 
+  it('is a clear way only while both pieces are open', () => {
+    expect(isWayClear(open, { x: 44, z: 5 }, { x: 56, z: 5 })).toBe(true);
+    expect(isWayClear(closed, { x: 44, z: 5 }, { x: 56, z: 5 })).toBe(false);
+  });
+
   it('is crossed by the trips along the streets', () => {
     const graph = buildStreetGraph(Object.values(catalog.pieces));
     const [town, wood] = [
@@ -252,8 +288,8 @@ describe('the seam between two pieces', () => {
       { x: 78, z: 0 },
     ];
 
-    expect(simulateTrip(town, findRoute(graph, town, wood, open.obstacles), open, 13, FRAME).ended).toBe('arrived');
-    expect(simulateTrip(wood, findRoute(graph, wood, town, open.obstacles), open, 13, FRAME).ended).toBe('arrived');
+    expect(simulateTrip(town, findRoute(graph, town, wood, open), open, 13, FRAME).ended).toBe('arrived');
+    expect(simulateTrip(wood, findRoute(graph, wood, town, open), open, 13, FRAME).ended).toBe('arrived');
   });
 
   it.each(rhythms)('keeps the player in the town while the wood is closed, at $rate frames per second and speed $speed', ({ rate, speed }) => {

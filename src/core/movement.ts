@@ -38,6 +38,7 @@ const PLAYER_RADIUS = 0.7;
 const OUTLINE_SCALE = 0.96;
 const SEAM_REACH = 2.5;
 const CONTACT_TOLERANCE = 0.05;
+const CARPET_CHECK_SPACING = 0.1;
 const SLIDE = 0.7;
 const ROOM = { minX: -6.8, maxX: 6.8, minZ: 0.6, maxZ: 9.8 };
 
@@ -117,24 +118,35 @@ function pushOutOfRectangle(spot: Point, { x, z, halfWidth, halfDepth }: Point &
   return gapX < gapZ ? { x: spot.x + Math.sign(dx) * gapX, z: spot.z } : { x: spot.x, z: spot.z + Math.sign(dz) * gapZ };
 }
 
-/**
- * Tells whether the player can walk straight between two points of the city without meeting a rectangle; round obstacles do not count, because the player slides around them.
- */
-export function isWayClear(obstacles: CityArea['obstacles'], from: Point, to: Point): boolean {
+function meetsRectangle(from: Point, to: Point, { x, z, halfWidth, halfDepth }: Point & Rectangle): boolean {
   const halfX = (to.x - from.x) / 2;
   const halfZ = (to.z - from.z) / 2;
-  return !obstacles.some((obstacle) => {
-    if (isRound(obstacle)) return false;
-    const middleX = from.x + halfX - obstacle.x;
-    const middleZ = from.z + halfZ - obstacle.z;
-    const reachX = obstacle.halfWidth + PLAYER_RADIUS - CONTACT_TOLERANCE;
-    const reachZ = obstacle.halfDepth + PLAYER_RADIUS - CONTACT_TOLERANCE;
-    return (
-      Math.abs(middleX) < reachX + Math.abs(halfX) &&
-      Math.abs(middleZ) < reachZ + Math.abs(halfZ) &&
-      Math.abs(halfX * middleZ - halfZ * middleX) < reachX * Math.abs(halfZ) + reachZ * Math.abs(halfX)
-    );
-  });
+  const middleX = from.x + halfX - x;
+  const middleZ = from.z + halfZ - z;
+  const reachX = halfWidth + PLAYER_RADIUS - CONTACT_TOLERANCE;
+  const reachZ = halfDepth + PLAYER_RADIUS - CONTACT_TOLERANCE;
+  return (
+    Math.abs(middleX) < reachX + Math.abs(halfX) &&
+    Math.abs(middleZ) < reachZ + Math.abs(halfZ) &&
+    Math.abs(halfX * middleZ - halfZ * middleX) < reachX * Math.abs(halfZ) + reachZ * Math.abs(halfX)
+  );
+}
+
+/**
+ * Tells whether the straight line between two points of the city never leaves the part of the carpet where the player can walk.
+ */
+export function staysOnCarpet(area: CityArea, from: Point, to: Point): boolean {
+  const count = Math.max(1, Math.ceil(distanceBetween(from, to) / CARPET_CHECK_SPACING));
+  return Array.from({ length: count + 1 }, (_, index) => index / count).every((share) =>
+    isOnCarpet(area, { x: from.x + (to.x - from.x) * share, z: from.z + (to.z - from.z) * share }),
+  );
+}
+
+/**
+ * Tells whether the player can walk straight between two points of the city without meeting a rectangle or leaving the carpet; round obstacles do not count, because the player slides around them.
+ */
+export function isWayClear(area: CityArea, from: Point, to: Point): boolean {
+  return !area.obstacles.some((obstacle) => !isRound(obstacle) && meetsRectangle(from, to, obstacle)) && staysOnCarpet(area, from, to);
 }
 
 function slideAround(spot: Point, center: Point, limit: number, move: Point, step: number, touchesBackWall: boolean): Point {

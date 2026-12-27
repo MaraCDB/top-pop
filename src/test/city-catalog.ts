@@ -44,11 +44,11 @@ const friendHouses = [
 ].map(([x, z], index) => node(`house-${index + 1}`, 'friend-house', x, z, { halfWidth: 2.5, halfDepth: 2.1 }));
 
 const hills = [
-  [-31, -28.5, 4.6],
-  [-24, -30, 3.6],
-  [-8, -29, 4],
-  [11, -29.5, 3.4],
-  [29, -29, 4.8],
+  [-31, -30.2, 4.6],
+  [-24, -31.2, 3.6],
+  [-8, -30.6, 4],
+  [11, -31.1, 3.4],
+  [29, -30.2, 4.8],
 ].map(([x, z, radius], index) => node(`hill-${index + 1}`, 'hill', x, z, { halfWidth: radius * 1.25, halfDepth: radius * 0.75 }));
 
 const landmarks = [
@@ -60,25 +60,32 @@ const landmarks = [
   node('car-2', 'car', 2.2, 27.6, { halfWidth: 0.9, halfDepth: 1.6 }),
 ];
 
+const TREE_RADIUS = 0.7;
+const CLEARANCE = 1.5;
+const TREE_REACH = TREE_RADIUS + CLEARANCE;
+const WALKABLE_SCALE = 0.96;
+
 function plantTrees(town: PieceSheet, obstacles: { x: number; z: number; block?: Block }[]): SceneNode[] {
   let seed = 41;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const outline = smoothOutline(town.outline);
+  const edge = outline.map(([x, z]) => ({ x: x * WALKABLE_SCALE, z: z * WALKABLE_SCALE }));
   const roads = town.streets.flatMap((street) => sampleStreet(street, 1));
   const trees: SceneNode[] = [];
-  for (let attempt = 0; attempt < 900 && trees.length < 60; attempt++) {
+  for (let attempt = 0; attempt < 2000 && trees.length < 60; attempt++) {
     const spot = { x: random() * 100 - 50, z: random() * 68 - 34 };
     const isCrowded =
-      !isInside(outline, spot, 0.95) ||
+      !isInside(outline, spot, WALKABLE_SCALE) ||
+      edge.some((point) => distanceBetween(point, spot) < TREE_REACH) ||
       roads.some((road) => distanceBetween(road, spot) < 4.3) ||
       places.some(({ door }) => distanceBetween(door, spot) < 3.6) ||
-      trees.some((tree) => distanceBetween(tree, spot) < 2.4) ||
+      trees.some((tree) => distanceBetween(tree, spot) < TREE_REACH + TREE_RADIUS) ||
       obstacles.some(({ x, z, block }) => {
         if (!block) return false;
-        if ('radius' in block) return distanceBetween({ x, z }, spot) < block.radius + 1.4;
-        return Math.abs(x - spot.x) < block.halfWidth + 1.4 && Math.abs(z - spot.z) < block.halfDepth + 1.6;
+        if ('radius' in block) return distanceBetween({ x, z }, spot) < block.radius + TREE_REACH;
+        return Math.abs(x - spot.x) < block.halfWidth + TREE_REACH && Math.abs(z - spot.z) < block.halfDepth + TREE_REACH;
       });
-    if (!isCrowded) trees.push(node(`tree-${trees.length + 1}`, 'tree', spot.x, spot.z, { radius: 0.7 }));
+    if (!isCrowded) trees.push(node(`tree-${trees.length + 1}`, 'tree', spot.x, spot.z, { radius: TREE_RADIUS }));
   }
   return trees;
 }
@@ -89,9 +96,7 @@ function plantTrees(town: PieceSheet, obstacles: { x: number; z: number; block?:
 export function cityCatalog(): Catalog {
   const town = townSheet as unknown as PieceSheet;
   const nodes = [...friendHouses, ...hills, ...landmarks];
-  const trees = plantTrees(town, [...nodes, ...places.map(({ at, block }) => ({ ...at, block }))]).map((tree) =>
-    tree.id === 'tree-3' ? { ...tree, x: -37.7, z: -22.9 } : tree,
-  );
+  const trees = plantTrees(town, [...nodes, ...places.map(({ at, block }) => ({ ...at, block }))]);
   return {
     ...tinyCatalog(),
     pieces: { town: { ...town, nodes: [...nodes, ...trees] } },
