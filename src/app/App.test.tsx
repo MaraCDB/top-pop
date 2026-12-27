@@ -54,6 +54,7 @@ describe('App', () => {
     setView: vi.fn(),
     applyLook: vi.fn(),
     unroll: vi.fn(),
+    skipShow: vi.fn(),
     project: vi.fn<World['project']>(() => ({ left: 0, top: 0, visible: true })),
     frame: vi.fn(),
     resize: vi.fn(),
@@ -686,6 +687,32 @@ describe('App', () => {
       expect(screen.getByText(texts['new-piece']).closest('p')!.textContent).toBe('Un pezzo di città nuovo, da adesso per sempre');
       act(() => void vi.advanceTimersByTime(6000));
       expect(screen.queryByText(texts['new-piece'])).toBeNull();
+    });
+
+    it('lets Enter ask for the end of the show, and gives the arrows back after it', async () => {
+      await openRoll(readyCatalog);
+      click(texts.unroll);
+      sendWorldEvent({ type: 'unrolling', piece: 'wood' });
+      pressKey('Enter');
+      expect(world.skipShow).toHaveBeenCalledOnce();
+
+      world.steer.mockClear();
+      pressKey('ArrowRight');
+      expect(world.steer).not.toHaveBeenCalled();
+      sendWorldEvent({ type: 'unrolled', piece: 'wood' });
+      expect(world.steer).toHaveBeenLastCalledWith({ x: 1, z: 0 });
+      wait();
+      pressKey('Enter');
+      expect(world.skipShow).toHaveBeenCalledOnce();
+    });
+
+    it('has its show also when the device cannot save', async () => {
+      await openRoll(readyCatalog);
+      storage.isFull = true;
+      click(texts.unroll);
+      expect(game.saveStatus).toBe('failed');
+      expect(isUnrolled()).toBe(true);
+      expect(world.unroll).toHaveBeenCalledExactlyOnceWith('wood');
     });
 
     it('asks by itself when the player arrives from its sign', async () => {

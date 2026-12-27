@@ -1,5 +1,5 @@
-import { Matrix4, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { Matrix4, Scene, Vector3, type Material } from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import { createFlock } from './particles';
 
 describe('createFlock', () => {
@@ -23,5 +23,18 @@ describe('createFlock', () => {
     expect(averageHeight()).toBeGreaterThan(low);
     fly(1);
     expect(seen()).toEqual([]);
+  });
+
+  it('leaves the scene and frees what it has on the graphics card', () => {
+    const flock = createFlock({ x: 0, z: 0 });
+    const scene = new Scene().add(flock.mesh);
+    const freed = vi.fn();
+    flock.mesh.addEventListener('dispose', freed);
+    flock.mesh.geometry.addEventListener('dispose', freed);
+    (flock.mesh.material as Material).addEventListener('dispose', freed);
+    flock.dispose();
+
+    expect(freed).toHaveBeenCalledTimes(3);
+    expect(scene.children).toEqual([]);
   });
 });

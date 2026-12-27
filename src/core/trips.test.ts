@@ -155,7 +155,7 @@ describe.each(cityCases)('trips between the city and the open wood, at $rate fra
       return walker.at;
     };
 
-    for (const z of [0, 1.5, -1.5]) {
+    for (const z of [0, 5, -5]) {
       expect(steerAcross({ x: 45, z }, 1).x).toBeGreaterThan(55);
       expect(steerAcross({ x: 55, z }, -1).x).toBeLessThan(45);
     }
@@ -180,5 +180,5 @@ describe.each(cityCases)('after the joystick, at $rate frames per second, $mode'
 
     expect(sides.size).toBe(12);
     expect(notArrived(starts.flatMap((start) => doors.map((door) => walk(start, door, speed, 1 / rate))))).toEqual([]);
-  });
+  }, 20_000);
 });

@@ -10,7 +10,7 @@ import { createLampHalos } from './lights';
 import { outlineMaterial, type Palette } from './palette';
 import { createBody, type Body } from './pick';
 import { shownPlants, type Quality } from './quality';
-import { createReveal, type Reveal, type RisingVertices } from './reveal';
+import { createReveal, POP_LENGTH, type Reveal, type RisingVertices } from './reveal';
 import { shapes } from './shapes';
 import { WINDMILL_HUB } from './shapes/props';
 import { createSignTexture } from './sign-texture';
@@ -361,7 +361,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
       root.traverse((node) => {
         if (node instanceof Mesh && !moving.has(node.geometry)) extras.push(node);
       });
-      const showExtras = (rise: number) => extras.forEach(({ scale }) => scale.setScalar(rise < 1 ? 0 : 1));
+      const showExtras = (rise: number) => extras.forEach(({ scale }) => scale.setScalar(rise < POP_LENGTH ? 0 : 1));
       showExtras(0);
       return {
         setFront,

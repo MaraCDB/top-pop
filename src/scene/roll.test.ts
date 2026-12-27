@@ -1,5 +1,5 @@
-import { Mesh, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { Mesh, Scene, Vector3 } from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import { woodPiece } from '../test/wood-piece';
 import { createPalette } from './palette';
 import { createRoll, popTimes, rollPose } from './roll';
@@ -103,5 +103,16 @@ describe('createRoll', () => {
     expect(axis.position.x).toBeGreaterThan(10);
     roll.setPose(rollPose(1, 36));
     expect(axis.visible).toBe(false);
+  });
+
+  it('leaves the scene and frees its drawings', () => {
+    const roll = createRoll(woodPiece(), createPalette(), 'ready');
+    const scene = new Scene().add(roll.root);
+    const freed = vi.fn();
+    meshesOf(roll).forEach(({ geometry }) => geometry.addEventListener('dispose', freed));
+    roll.dispose();
+
+    expect(freed).toHaveBeenCalledTimes(4);
+    expect(scene.children).toEqual([]);
   });
 });

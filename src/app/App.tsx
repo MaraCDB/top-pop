@@ -86,6 +86,7 @@ export function App({ game }: { game: Game }) {
     if (screen === 'stale') return controls.connect({ steer() {}, confirm: continueHere, cancel() {} });
     if (screen === 'broken') return controls.connect({ steer() {}, confirm: reload, cancel() {} });
     if (screen === 'visiting') return controls.connect({ steer() {}, confirm: close, cancel: close });
+    if (screen === 'unrolling' && world) return controls.connect({ steer() {}, confirm: world.skipShow, cancel() {} });
     if (screen === 'playing' && world) return controls.connect({ steer, confirm: openNear, cancel: place ? leave : stop });
   }, [controls, game, isCovered, near, place, screen, world]);
 

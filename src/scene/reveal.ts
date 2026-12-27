@@ -16,7 +16,7 @@ export interface Reveal {
   setRise(rise: number): void;
 }
 
-const POP_LENGTH = 1 - LAST_POP;
+export const POP_LENGTH = 1 - LAST_POP;
 const OUT_OF_SIGHT = -5000;
 
 const positionsOf = (geometry: BufferGeometry) => geometry.getAttribute('position') as BufferAttribute;

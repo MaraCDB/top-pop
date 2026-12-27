@@ -23,6 +23,7 @@ export interface Roll {
   animate(seconds: number): void;
   untie(share: number): void;
   setPose(pose: RollPose): void;
+  dispose(): void;
 }
 
 const ROLLING_SHARE = 0.75;
@@ -126,5 +127,9 @@ export function createRoll({ id, anchor }: PieceSheet, palette: Palette, status:
       ribbon.scale.set(1 + share * 0.5, 1 + share * 0.5, Math.max(0.001, 1 - share));
     },
     setPose,
+    dispose() {
+      erase();
+      root.removeFromParent();
+    },
   };
 }

@@ -924,6 +924,85 @@ describe('createWorld', () => {
       expect(world.status.quality).toBe(quality);
     });
 
+    it('cannot be hurried while it comes out, and then a tap ends the show with the camera on the player', async () => {
+      const world = await openPrepared();
+      openWood();
+      world.unroll('wood');
+      play(world, 3);
+      world.skipShow();
+      tap(world.project(nearRoll, 0));
+      expect(shows()).toEqual(['unrolling']);
+
+      play(world, 1);
+      tap(world.project({ area: 'town', x: 40, z: 0 }, 0));
+      expect(shows()).toEqual(['unrolling', 'unrolled']);
+      expect(world.status.view).toBe('city');
+      world.frame(FRAME);
+      expect(camera.position.x).toBeCloseTo(nearRoll.x);
+      play(world, 1);
+      expect(world.status.where).toEqual(nearRoll);
+      expectWoodToBeReached(world);
+    });
+
+    it('leaves in the scene only the piece, without the roll and the birds', async () => {
+      const world = await openPrepared();
+      openWood();
+      const before = scene.children.length;
+      world.unroll('wood');
+      play(world, 1);
+      expect(scene.children).toHaveLength(before + 2);
+      await playShow(world);
+      expect(scene.children).toHaveLength(before);
+    });
+
+    it.each([
+      ['during the show', 1],
+      ['before it starts', 0],
+    ])('ends the show, with the piece complete, when the player is taken to a room %s', async (_, seconds) => {
+      const world = await openPrepared();
+      openWood();
+      world.unroll('wood');
+      play(world, seconds);
+      game.change((state) => ({ ...state, where: parkEntry }));
+      expect(shows()).toEqual(['unrolling', 'unrolled']);
+      expect(world.status.view).toBe('room');
+      world.frame(FRAME);
+      await settle();
+      world.steer({ x: 0, z: -1 });
+      play(world, 2);
+      world.steer(null);
+      expect(world.status.where.z).toBeLessThan(parkEntry.z);
+
+      setCalm(true);
+      world.leave();
+      expectWoodToBeReached(world);
+    });
+
+    it('follows the night that comes during the show', async () => {
+      const world = await openPrepared();
+      openWood();
+      world.unroll('wood');
+      play(world, 1);
+      game.change((state) => ({ ...state, time: 'night' }));
+      play(world, 1);
+      expect((scene.background as Color).getHexString()).toBe('27305f');
+      expect(shows()).toEqual(['unrolling']);
+      await playShow(world);
+      expectWoodToBeReached(world);
+    });
+
+    it('is drawn, without the show, when the graphics context is lost while it is being prepared', async () => {
+      const world = await open();
+      openWood();
+      world.unroll('wood');
+      world.frame(FRAME);
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      canvas.dispatchEvent(new Event('webglcontextrestored'));
+      await settle();
+      expect(shows()).toEqual(['unrolling', 'unrolled']);
+      expectWoodToBeReached(world);
+    });
+
     it('is drawn, without the show, after a lost graphics context', async () => {
       const world = await openPrepared();
       openWood();

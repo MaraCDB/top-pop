@@ -1,4 +1,4 @@
-import { AdditiveBlending, Box3, Mesh, Texture, Vector3, type BufferAttribute, type Object3D } from 'three';
+import { AdditiveBlending, Box3, Mesh, Texture, Vector3, type BufferAttribute, type Material, type Object3D } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { toWorld } from '../core/geometry';
@@ -131,6 +131,23 @@ describe('createCity', () => {
     reveal.setRise(1);
     expect(pictures()).toEqual(drawn);
     expect(meshesOf(wood.root).length).toBeLessThan(30);
+  });
+
+  it('lights the lamps of a piece that comes up when they stand, before the last trees', async () => {
+    const night = { ...BASE_LOOK, glow: { ...BASE_LOOK.glow, lamp: 1 } };
+    const wood = createCity(catalog, [catalog.pieces.wood], createPalette(), night, new AbortController().signal);
+    for (const step of wood.groups.flat()) await step();
+    wood.applyLook(night);
+    const pools = meshesOf(wood.root).filter(({ material }) => (material as Material).blending === AdditiveBlending);
+    const areLit = () => pools.every(({ visible, scale }) => visible && scale.x === 1);
+    expect(pools.length).toBeGreaterThan(0);
+    expect(areLit()).toBe(true);
+
+    const reveal = wood.reveal();
+    reveal.setRise(0.2);
+    expect(areLit()).toBe(false);
+    reveal.setRise(0.4);
+    expect(areLit()).toBe(true);
   });
 
   it('keeps every outline, only the near ones or none', async () => {

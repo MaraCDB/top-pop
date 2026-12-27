@@ -1,4 +1,4 @@
-import { MathUtils, Scene, Vector3 } from 'three';
+import { Scene, Vector3 } from 'three';
 import type { Game } from '../app/game';
 import { dayKey } from '../core/calendar';
 import { distanceBetween, isInside, toLocal, toWorld } from '../core/geometry';
@@ -15,14 +15,14 @@ import { createCast, type Cast } from './cast';
 import { createCity, listHiddenPlants, type City } from './city';
 import { addLights, type Lights } from './lights';
 import { createPalette, updateOutlineWidth, type Palette } from './palette';
-import { createFlock, type Flock } from './particles';
+import { createFlock } from './particles';
 import { distanceTo, findGround, findTarget, listenForTaps, rayThrough, type ScreenPoint, type Target } from './pick';
 import { createPlaceView, type PlaceView } from './place-view';
 import { createSlownessDetector, lowerQuality, type Quality } from './quality';
-import type { Reveal } from './reveal';
-import { createRoll, rollPose, type Roll } from './roll';
+import { createRoll, type Roll } from './roll';
 import { createStage, emptyScene } from './stage';
 import { createTraffic, LANE_SPACING, type Traffic } from './traffic';
+import { createUnrollShow, type UnrollShow } from './unroll-show';
 
 export type { Target, View };
 export type WorldEvent =
@@ -50,6 +50,7 @@ export interface World {
   enter(place: string): void;
   leave(): void;
   unroll(piece: string): void;
+  skipShow(): void;
   steer(direction: Point | null): void;
   setView(view: View): void;
   applyLook(look: Look): void;
@@ -80,12 +81,7 @@ interface PreparedCity {
 interface Show {
   piece: PieceSheet;
   roll: Roll;
-  length: number;
-  front: number;
-  seconds: number;
-  shadowAge: number;
-  reveal: Reveal | null;
-  flock: Flock | null;
+  unrolling: UnrollShow | null;
 }
 
 const MAX_FRAME_SECONDS = 0.05;
@@ -94,10 +90,6 @@ const RING = 'ring';
 const SAME_SPOT = 0.01;
 const COVER_SECONDS = 0.35;
 const EXIT_REACH = 0.9;
-const UNTIE_SECONDS = 0.7;
-const UNROLL_SECONDS = 3;
-const FLIGHT_SECONDS = 2.6;
-const SHADOW_SECONDS = 1 / 15;
 const FLOCK_START = 0.45;
 const SHOW_AIM = { start: 5.5, share: 0.38 };
 
@@ -111,7 +103,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * The look follows the stories, the time and the date of the game by itself; `applyLook` puts another one until the next of these changes. A new crown of the plants builds the city again, from the loading screen.
  * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
  * `goTo` walks on the ground where the player is, the city or a room; `travelTo` also goes through the doors, waits for a curtain already closed, and ends when the player steers. `travelled` tells that such a trip has reached its spot, the same object given to `travelTo`; it never comes for a trip that ended earlier. `enter` and `leave` close a curtain with the `curtain` event, change the ground and open it again; with the calm setting they are immediate. Walking on the doormat of a room leaves it.
- * `unroll` plays the show of a piece that the game has just opened: `unrolling` tells that it starts and `unrolled` that it is over, also when something interrupts it. Nobody moves meanwhile. With the calm setting the piece is open at once.
+ * `unroll` plays the show of a piece that the game has just opened: `unrolling` tells that it starts and `unrolled` that it is over, also when something interrupts it. Nobody moves meanwhile. With the calm setting the piece is open at once. `skipShow`, or a tap, ends the show at once, with the camera back on the player, but only when the contents of the piece are already up; before that it does nothing.
  * `project` gives the point of the screen where a spot is seen at a height; for a spot behind the camera the point is on the side where the spot is, but not at its true distance.
  * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
  */
@@ -277,10 +269,10 @@ export async function createWorld(
   async function prepareCity(piece: PieceSheet, { prepared, palette }: Actors): Promise<void> {
     if (!isReady || prepared.has(piece.id)) return;
     const { signal } = work;
-    const city = createCity(catalog, [piece], palette, look, signal);
-    const preparing: PreparedCity = { city, isComplete: false };
-    prepared.set(piece.id, preparing);
     try {
+      const city = createCity(catalog, [piece], palette, look, signal);
+      const preparing: PreparedCity = { city, isComplete: false };
+      prepared.set(piece.id, preparing);
       preparing.isComplete = await runInSlices(city.groups, () => {}, signal);
       slowness.reset();
     } catch (error) {
@@ -293,72 +285,65 @@ export async function createWorld(
 
   function unroll(id: string): void {
     const roll = actors?.rolls.get(id);
-    if (!actors || !roll || show || rollStatus(game.state, catalog, id) !== 'open') return;
+    if (!actors || !roll || show || roomAround() || rollStatus(game.state, catalog, id) !== 'open') return;
     const piece = catalog.pieces[id];
-    const length = Math.max(...piece.outline.map(([x]) => x));
     roll.setStatus('ready');
     void prepareCity(piece, actors);
     walker = createWalker(walker.at);
     destination = journey = null;
-    show = { piece, roll, length, front: 0, seconds: 0, shadowAge: 0, reveal: null, flock: null };
+    show = { piece, roll, unrolling: null };
     if (!game.isCalm) setView('show');
     emit({ type: 'unrolling', piece: id });
   }
 
   function endShow(): void {
     if (!show) return;
-    const { piece, flock } = show;
+    const { piece, unrolling } = show;
     show = null;
-    if (flock) flock.mesh.visible = false;
+    if (unrolling) {
+      unrolling.finish();
+      actors?.rolls.delete(piece.id);
+    }
     setView(roomAround() ? 'room' : 'city');
     stage.refreshShadows();
     slowness.reset();
     emit({ type: 'unrolled', piece: piece.id });
   }
 
-  function takePreparedCity(current: Show): Reveal | null {
-    const ready = actors?.prepared.get(current.piece.id);
+  function skipShow(): void {
+    if (!show?.unrolling?.hasContentsUp) return;
+    endShow();
+    follower.jump();
+  }
+
+  function startUnrolling({ piece, roll }: Show): UnrollShow | null {
+    const ready = actors?.prepared.get(piece.id);
     if (!actors || !ready?.isComplete) return null;
     const { city } = ready;
-    const { piece, length } = current;
+    const length = Math.max(...piece.outline.map(([x]) => x));
     actors.prepared.delete(piece.id);
     actors.cities.push(city);
     scene.add(city.root);
     city.applyLook(look);
     city.showPlants(quality);
-    if (piece.show?.finish === 'birds' && !game.isCalm) {
-      current.flock = createFlock(toWorld(piece.anchor, { x: length * FLOCK_START, z: 0 }));
-      scene.add(current.flock.mesh);
-    }
-    return city.reveal();
+    const hasFlock = piece.show?.finish === 'birds' && !game.isCalm;
+    const flock = hasFlock ? createFlock(toWorld(piece.anchor, { x: length * FLOCK_START, z: 0 })) : null;
+    if (flock) scene.add(flock.mesh);
+    return createUnrollShow(length, roll, city.reveal(), flock);
   }
 
   function continueShow(seconds: number): void {
     if (!show) return;
-    show.reveal ??= takePreparedCity(show);
-    const { roll, length, reveal, flock } = show;
-    if (!reveal) return;
-    show.seconds = game.isCalm ? Infinity : show.seconds + seconds;
-    const rolling = show.seconds - UNTIE_SECONDS;
-    const { front, rise, ...pose } = rollPose(MathUtils.clamp(rolling / UNROLL_SECONDS, 0, 1), length);
-    show.front = front;
-    roll.untie(Math.min(1, show.seconds / UNTIE_SECONDS));
-    roll.setPose({ front, rise, ...pose });
-    reveal.setFront(rise > 0 ? Infinity : front);
-    reveal.setRise(rise);
-    const flight = flock ? MathUtils.clamp((rolling - UNROLL_SECONDS) / FLIGHT_SECONDS, 0, 1) : 1;
-    flock?.fly(flight);
-    show.shadowAge += seconds;
-    if (rise < 1 && show.shadowAge >= SHADOW_SECONDS) {
-      show.shadowAge = 0;
-      stage.refreshShadows();
-    }
-    if (rise === 1 && flight === 1) endShow();
+    show.unrolling ??= startUnrolling(show);
+    const { unrolling } = show;
+    if (!unrolling) return;
+    if (unrolling.advance(game.isCalm ? Infinity : seconds)) stage.refreshShadows();
+    if (unrolling.isOver) endShow();
   }
 
   function pointToWatch(): Point {
     if (!show || view !== 'show') return walker.at;
-    return toWorld(show.piece.anchor, { x: SHOW_AIM.start + show.front * SHOW_AIM.share, z: 0 });
+    return toWorld(show.piece.anchor, { x: SHOW_AIM.start + (show.unrolling?.front ?? 0) * SHOW_AIM.share, z: 0 });
   }
 
   function showGround(): void {
@@ -393,6 +378,7 @@ export async function createWorld(
     area = areaAround();
     walker = createWalker(pointOf(where));
     destination = null;
+    endShow();
     if (hasNewGround) showGround();
     else follower.jump();
   }
@@ -544,6 +530,10 @@ export async function createWorld(
   }
 
   function handleTap(point: ScreenPoint): void {
+    if (show) {
+      skipShow();
+      return;
+    }
     if (!isReady || !actors || isWaiting()) return;
     const { cities, rolls, room, cast } = actors;
     const ray = rayThrough(follower.camera, point, { width: canvas.clientWidth, height: canvas.clientHeight });
@@ -686,6 +676,7 @@ export async function createWorld(
     enter,
     leave,
     unroll,
+    skipShow,
     steer(direction) {
       steering = direction && (direction.x !== 0 || direction.z !== 0) ? direction : null;
     },

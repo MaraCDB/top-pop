@@ -4,6 +4,7 @@ import type { Point } from '../core/sheets';
 export interface Flock {
   mesh: InstancedMesh;
   fly(share: number): void;
+  dispose(): void;
 }
 
 const BIRDS = 16;
@@ -25,7 +26,9 @@ function birdGeometry(): BufferGeometry {
  * Creates the flock that takes off from the middle of a new piece; `fly` goes from 0 to 1 and the birds are out of sight at both ends. One drawing for all of them.
  */
 export function createFlock({ x, z }: Point): Flock {
-  const mesh = new InstancedMesh(birdGeometry(), new MeshBasicMaterial({ color: '#ffb020', side: DoubleSide }), BIRDS);
+  const geometry = birdGeometry();
+  const material = new MeshBasicMaterial({ color: '#ffb020', side: DoubleSide });
+  const mesh = new InstancedMesh(geometry, material, BIRDS);
   mesh.frustumCulled = false;
   const bird = new Object3D();
 
@@ -49,6 +52,13 @@ export function createFlock({ x, z }: Point): Flock {
     mesh.instanceMatrix.needsUpdate = true;
   }
 
+  function dispose() {
+    geometry.dispose();
+    material.dispose();
+    mesh.dispose();
+    mesh.removeFromParent();
+  }
+
   fly(0);
-  return { mesh, fly };
+  return { mesh, fly, dispose };
 }
