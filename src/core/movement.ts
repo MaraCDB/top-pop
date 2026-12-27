@@ -39,6 +39,9 @@ const OUTLINE_SCALE = 0.96;
 const SEAM_REACH = 2.5;
 const CONTACT_TOLERANCE = 0.05;
 const CARPET_CHECK_SPACING = 0.1;
+const SEARCH_SPACING = 0.25;
+const SEARCH_RINGS = 60;
+const SEARCH_DIRECTIONS = 32;
 const SLIDE = 0.7;
 const ROOM = { minX: -6.8, maxX: 6.8, minZ: 0.6, maxZ: 9.8 };
 
@@ -173,6 +176,28 @@ function isOnSeam(pieces: CarpetPiece[], joined: CarpetPiece, point: Point): boo
 
 function isOnCarpet({ pieces }: CityArea, point: Point): boolean {
   return pieces.some((piece) => isOnPiece(piece, point)) || pieces.some((piece) => isOnSeam(pieces, piece, point));
+}
+
+function covers(obstacle: Point & Block, { x, z }: Point): boolean {
+  const reach = PLAYER_RADIUS - CONTACT_TOLERANCE;
+  const dx = Math.abs(x - obstacle.x);
+  const dz = Math.abs(z - obstacle.z);
+  return isRound(obstacle) ? Math.hypot(dx, dz) < obstacle.radius + reach : dx < obstacle.halfWidth + reach && dz < obstacle.halfDepth + reach;
+}
+
+/**
+ * Returns the point itself when no obstacle covers the player there, otherwise the nearest free point of the carpet, searched in rings. An obstacle can appear on the player when the look of the city changes.
+ */
+export function findFreePoint(area: CityArea, point: Point): Point {
+  const isFree = (candidate: Point) => !area.obstacles.some((obstacle) => covers(obstacle, candidate)) && isOnCarpet(area, candidate);
+  if (isFree(point)) return point;
+  for (let index = 0; index < SEARCH_RINGS * SEARCH_DIRECTIONS; index++) {
+    const distance = (Math.floor(index / SEARCH_DIRECTIONS) + 1) * SEARCH_SPACING;
+    const angle = (index * 2 * Math.PI) / SEARCH_DIRECTIONS;
+    const candidate = { x: point.x + Math.cos(angle) * distance, z: point.z + Math.sin(angle) * distance };
+    if (isFree(candidate)) return candidate;
+  }
+  return point;
 }
 
 function moveInCity(area: CityArea, from: Point, wanted: Point): Point {

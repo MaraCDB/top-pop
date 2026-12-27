@@ -410,6 +410,18 @@ describe('App', () => {
     expect(clock()).toBeNull();
   });
 
+  it('takes a fast double tap on the clock as one', async () => {
+    const clock = () => screen.getByRole('button', { name: /^È (giorno|notte)/ });
+    await play();
+    wait();
+    fireEvent.click(clock());
+    fireEvent.click(clock());
+    expect(game.state.time).toBe('night');
+    wait();
+    fireEvent.click(clock());
+    expect(game.state.time).toBe('day');
+  });
+
   it('has the joystick only on a touch screen, where a tap on the road does not move the player', async () => {
     const { unmount } = await play();
     expect(screen.queryByRole('group', { name: texts.joystick })).toBeNull();

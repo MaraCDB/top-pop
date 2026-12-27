@@ -1,4 +1,4 @@
-import { Box3, Mesh, Texture, Vector3, type Object3D } from 'three';
+import { AdditiveBlending, Box3, Mesh, Texture, Vector3, type Object3D } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { toWorld } from '../core/geometry';
@@ -143,6 +143,29 @@ describe('createCity', () => {
     expect(halos[0].visible).toBe(true);
     applyLook(BASE_LOOK);
     expect(halos[0].visible).toBe(false);
+  });
+
+  it('takes away the light under a lamp that a look hides, and brings it back', async () => {
+    const source = loadCatalog();
+    const lamp = source.pieces.town.nodes.find(({ shape }) => shape === 'street-lamp')!;
+    source.seasons.winter.layer.variants = { [lamp.id]: 'hidden' };
+    const { root, applyLook } = await build(source);
+    const lit = { ...BASE_LOOK, glow: { ...BASE_LOOK.glow, lamp: 1 } };
+    const [halo] = meshesOf(root).filter(({ visible }) => !visible);
+    const freed = vi.fn();
+    halo.geometry.addEventListener('dispose', freed);
+    const litLamps = () =>
+      meshesOf(root)
+        .filter(({ visible, material }) => visible && 'blending' in material && material.blending === AdditiveBlending)
+        .map(({ geometry }) => geometry.getAttribute('position').count / 4);
+
+    applyLook(lit);
+    expect(litLamps()).toEqual([24]);
+    applyLook({ ...lit, variants: { [lamp.id]: 'hidden' } });
+    expect(litLamps()).toEqual([23]);
+    expect(freed).toHaveBeenCalledOnce();
+    applyLook(lit);
+    expect(litLamps()).toEqual([24]);
   });
 
   it('dresses the plants with the crown of the look it is built with', async () => {

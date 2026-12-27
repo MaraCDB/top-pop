@@ -8,7 +8,7 @@ import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
 import { LoadingScreen } from '../ui/LoadingScreen';
 import { Notice } from '../ui/Notice';
-import { dropEarlyTap } from '../ui/use-tap-settle';
+import { dropEarlyTap, useTapSettle } from '../ui/use-tap-settle';
 import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
 import { hasTouch, reloadPage } from './device';
@@ -42,7 +42,8 @@ export function App({ game }: { game: Game }) {
   const isRunning = screen === 'playing' || screen === 'visiting';
 
   const toggleRiding = settle(() => game.change((state) => ({ ...state, riding: !state.riding })));
-  const switchTime = settle(() => game.change((state) => ({ ...state, time: state.time === 'day' ? 'night' : 'day' })));
+  const settleClock = useTapSettle(time);
+  const switchTime = settle(settleClock(() => game.change((state) => ({ ...state, time: state.time === 'day' ? 'night' : 'day' }))));
   const continueHere = settle(() => {
     game.continueHere();
     if (game.saveStatus === 'stale') reloadPage();

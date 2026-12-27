@@ -7,6 +7,7 @@ import {
   buildCityArea,
   buildRoomArea,
   createWalker,
+  findFreePoint,
   isWayClear,
   SPEEDS,
   staysOnCarpet,
@@ -110,6 +111,33 @@ describe('SPEEDS', () => {
     const path = steer(start, EAST, area === 'city' ? townArea() : roomWith([]), 0.99, SPEEDS[area][mode]);
 
     expect(distanceBetween(start, path[60])).toBeCloseTo(distance);
+  });
+});
+
+describe('findFreePoint', () => {
+  const area = buildCityArea(loadCatalog(), [], {});
+
+  it('keeps a point that nothing covers, also against an obstacle', () => {
+    const { x, z } = loadCatalog().places.home.door;
+    const free = { x, z };
+    expect(findFreePoint(area, free)).toBe(free);
+    const alone: CityArea = { ...area, obstacles: [{ x: x + 1.7, z, radius: 1 }] };
+    expect(findFreePoint(alone, free)).toBe(free);
+  });
+
+  it.each([60, 30, 20])('frees a player covered next to the edge of the carpet, at %i frames per second', (rate) => {
+    const covered = { x: -34.2, z: -32.2 };
+    const free = findFreePoint(area, covered);
+    expect(distanceBetween(free, covered)).toBeLessThan(5);
+    expect(staysOnCarpet(area, free, free)).toBe(true);
+
+    const reached = [0, 1, 2, 3, 4, 5, 6, 7].map((turn) => {
+      const direction = { x: Math.cos((turn * Math.PI) / 4), z: Math.sin((turn * Math.PI) / 4) };
+      let walker = createWalker(free);
+      for (let frame = 0; frame < rate; frame++) walker = stepWalker(walker, { direction, speed: SPEEDS.city.riding }, area, 1 / rate).walker;
+      return distanceBetween(walker.at, free);
+    });
+    expect(reached.filter((distance) => distance > 2).length).toBeGreaterThanOrEqual(3);
   });
 });
 

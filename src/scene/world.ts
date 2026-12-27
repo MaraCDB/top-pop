@@ -144,6 +144,8 @@ export async function createWorld(
     const hasNewCrown = next.crown !== look.crown;
     look = next;
     area = buildArea();
+    const free = findSafeSpot(where, catalog, unrolled, area);
+    if (free !== where) game.change((state) => ({ ...state, where: free }));
     if (hasNewCrown && !work.signal.aborted) {
       clear();
       onProgress(0, 1);

@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, MeshBasicMaterial, Vector3, type BufferGeometry } from 'three';
+import { Box3, Group, Mesh, MeshBasicMaterial, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { listChangeableNodes } from '../core/look';
 import { openPieces } from '../core/movement';
@@ -180,8 +180,12 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     turning = turning.filter((mover) => mover.parent !== parent);
     const target = targets.findIndex(({ target: { id } }) => id === node.id);
     if (target >= 0) targets.splice(target, 1);
-    parent.removeFromParent();
-    parent.traverse((mesh) => {
+    discard(parent);
+  }
+
+  function discard(drawing: Object3D) {
+    drawing.removeFromParent();
+    drawing.traverse((mesh) => {
       if (!(mesh instanceof Mesh)) return;
       mesh.geometry.dispose();
       if (mesh.material !== palette.material && mesh.material !== outlineMaterial) disposeMaterial(mesh.material);
@@ -195,6 +199,14 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     loose.parent = cell.parent;
     void addItem(cell, dress(node), visitNode(piece.id, dress(node)));
     draw(cell);
+  }
+
+  function addHalo({ id, nodes }: PieceSheet) {
+    const lamps = nodes.filter((node) => node.shape === LAMP && dress(node).variant !== HIDDEN);
+    if (lamps.length === 0) return;
+    const halo = createLampHalos(lamps);
+    halos.push(halo);
+    pieceRoots.get(id)!.add(halo);
   }
 
   async function addSign(parent: Group, { geometry, sign }: Part) {
@@ -246,11 +258,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
       () => {
         addFill(pieceRoot, mergeGeometries(groundParts.map(({ fill }) => fill)), palette);
         addOutline(pieceRoot, mergeGeometries(withVertices(groundParts.map(({ outline }) => outline))));
-        const lamps = piece.nodes.filter(({ shape }) => shape === LAMP);
-        if (lamps.length === 0) return;
-        const halo = createLampHalos(lamps);
-        halos.push(halo);
-        pieceRoot.add(halo);
+        addHalo(piece);
       },
     );
     buildings.push(
@@ -283,9 +291,13 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
       const before = variants;
       variants = next.variants;
       palette.apply(next.palette, next.glow);
-      for (const halo of halos) halo.visible = next.glow.lamp > 0;
       const changed = looseNodes.filter(({ node: { id } }) => before[id] !== variants[id]);
       changed.forEach(redraw);
+      if (changed.some(({ node }) => node.shape === LAMP)) {
+        halos.splice(0).forEach(discard);
+        pieces.forEach(addHalo);
+      }
+      for (const halo of halos) halo.visible = next.glow.lamp > 0;
       return changed.length > 0;
     },
     animate(seconds) {

@@ -30,6 +30,15 @@ describe('findSafeSpot', () => {
     expect(find(area, x, z)).toEqual(start);
   });
 
+  it('moves a spot covered by an obstacle to a free one near it, in the coordinates of its piece', () => {
+    const area = buildCityArea(catalog, ['wood'], {});
+    const { x, z } = catalog.pieces.wood.anchor;
+    const spot = findSafeSpot({ area: 'wood', x: 0, z: 0 }, catalog, ['wood'], { ...area, obstacles: [{ x, z, radius: 1 }] });
+    expect(spot.area).toBe('wood');
+    expect(Math.hypot(spot.x, spot.z)).toBeGreaterThan(1.6);
+    expect(Math.hypot(spot.x, spot.z)).toBeLessThan(2.1);
+  });
+
   it('keeps a spot of another piece only when it is unrolled', () => {
     expect(find('wood', 0, 0)).toEqual(start);
     expect(find('wood', 0, 0, ['wood'])).toEqual({ area: 'wood', x: 0, z: 0 });

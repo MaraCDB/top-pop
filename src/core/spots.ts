@@ -1,5 +1,5 @@
-import { distanceBetween, toWorld } from './geometry';
-import { openPieces, staysOnCarpet, type CityArea } from './movement';
+import { distanceBetween, toLocal, toWorld } from './geometry';
+import { findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
 import type { Block, Catalog, PlaceSheet, Point, SceneNode, Spot } from './sheets';
 import { newGame } from './state';
 
@@ -14,15 +14,15 @@ const STEP_BEFORE_ROLL = 3;
 const VISIT_DISTANCE = 3.4;
 
 /**
- * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior, a piece still rolled up or a point off the carpet.
+ * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior, a piece still rolled up or a point off the carpet. When an obstacle covers the spot, returns the nearest free one.
  */
 export function findSafeSpot(spot: Spot, catalog: Catalog, unrolled: string[], area: CityArea): Spot {
   const piece = openPieces(catalog, unrolled).find(({ id }) => id === spot.area);
-  const point = piece && toWorld(piece.anchor, spot);
-  const isSafe = point
-    ? staysOnCarpet(area, point, point)
-    : Object.hasOwn(catalog.places, spot.area) && catalog.places[spot.area].interior !== undefined;
-  return isSafe ? spot : newGame().where;
+  if (!piece) return Object.hasOwn(catalog.places, spot.area) && catalog.places[spot.area].interior ? spot : newGame().where;
+  const point = toWorld(piece.anchor, spot);
+  if (!staysOnCarpet(area, point, point)) return newGame().where;
+  const free = findFreePoint(area, point);
+  return free === point ? spot : { area: piece.id, ...toLocal(piece.anchor, free) };
 }
 
 /**

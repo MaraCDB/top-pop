@@ -85,6 +85,19 @@ describe('createWorld', () => {
     }
   }
 
+  function catalogHidingLamp(season: 'summer' | 'winter') {
+    const source = loadCatalog();
+    const lamp = source.pieces.town.nodes.find(({ shape }) => shape === 'street-lamp')!;
+    source.seasons[season].layer.variants = { [lamp.id]: 'hidden' };
+    return { source, lamp };
+  }
+
+  function countMeshes(): number {
+    let count = 0;
+    scene.traverse((node) => (count += node instanceof Mesh ? 1 : 0));
+    return count;
+  }
+
   const reachedTotal = () => progress.filter(([done, total]) => done === total);
   const settle = () => vi.waitFor(() => expect(worlds[0].status.isReady).toBe(true), { timeout: 5000 });
 
@@ -352,9 +365,7 @@ describe('createWorld', () => {
   });
 
   it('opens the way and draws the shadows again when a look hides a solid node', async () => {
-    const source = loadCatalog();
-    const [lamp] = source.pieces.town.nodes.filter(({ shape }) => shape === 'street-lamp');
-    source.seasons.winter.layer.variants = { [lamp.id]: 'hidden' };
+    const { source, lamp } = catalogHidingLamp('winter');
     game = createGame(source, new FakeStorage(), () => new Date(2026, 5, 1));
     const world = await open();
     const crossLamp = () => {
@@ -374,6 +385,57 @@ describe('createWorld', () => {
     world.applyLook({ ...BASE_LOOK, variants: { [lamp.id]: 'hidden' } });
     expect(stage.refreshShadows).toHaveBeenCalledOnce();
     expect(crossLamp()).toBeCloseTo(0);
+  });
+
+  it('moves the player out of an obstacle that appears on them, and lets them go on', async () => {
+    const { source, lamp } = catalogHidingLamp('winter');
+    game = createGame(source, new FakeStorage(), () => new Date(2026, 5, 1));
+    const world = await open();
+    world.applyLook({ ...BASE_LOOK, variants: { [lamp.id]: 'hidden' } });
+    const covered: Spot = { area: 'town', x: lamp.x, z: lamp.z };
+    game.change((state) => ({ ...state, where: covered }));
+    expect(world.status.where).toEqual(covered);
+
+    world.applyLook(BASE_LOOK);
+    const { where } = world.status;
+    expect(distanceBetween(where, lamp)).toBeGreaterThan(0.6);
+    expect(distanceBetween(where, lamp)).toBeLessThan(3);
+    expect(game.state.where).toEqual(where);
+
+    world.goTo(schoolDoor);
+    play(world, 20);
+    expect(distanceBetween(world.status.where, schoolDoor)).toBeLessThan(0.5);
+  });
+
+  it('follows the date of the game at midnight, without the loading screen when the crowns stay the same', async () => {
+    const { source } = catalogHidingLamp('summer');
+    let today = new Date(2026, 5, 20, 23, 59);
+    game = createGame(source, new FakeStorage(), () => today);
+    const world = await open();
+    const before = countMeshes();
+
+    today = new Date(2026, 5, 21);
+    world.frame(FRAME);
+    expect(countMeshes()).toBeLessThan(before);
+    expect(world.status.isReady).toBe(true);
+  });
+
+  it('comes back from a lost graphics context with the night and the hidden node in force', async () => {
+    const { source } = catalogHidingLamp('summer');
+    let today = new Date(2026, 5, 20);
+    game = createGame(source, new FakeStorage(), () => today);
+    const world = await open();
+    const before = countMeshes();
+
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    today = new Date(2026, 5, 21);
+    game.change((state) => ({ ...state, time: 'night' }));
+    world.frame(FRAME);
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    await settle();
+    world.frame(FRAME);
+    expect((scene.background as Color).getHexString()).toBe('27305f');
+    expect(countMeshes()).toBeLessThan(before);
   });
 
   it('builds the city again, with the player where it was, when the date brings another crown', async () => {
