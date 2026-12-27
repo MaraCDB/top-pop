@@ -7,8 +7,8 @@ import { createGame } from './game';
 
 const today = new Date('2027-03-14T10:00:00');
 
-function startGame(storage: Storage | null, calm?: boolean) {
-  return createGame(tinyCatalog(), storage, () => today, calm);
+function startGame(storage: Storage | null, asksForLessMotion?: boolean) {
+  return createGame(tinyCatalog(), storage, () => today, asksForLessMotion);
 }
 
 const addItem = (item: string) => (state: GameState) => ({ ...state, items: [...state.items, item] });
@@ -32,9 +32,9 @@ afterEach(() => {
 describe('createGame', () => {
   it('starts a new game without writing anything', () => {
     const storage = new FakeStorage();
-    const game = startGame(storage, true);
+    const game = startGame(storage);
 
-    expect(game.state).toEqual(newGame(true));
+    expect(game.state).toEqual(newGame());
     expect(game.saveStatus).toBe('saved');
     expect(game.now()).toBe(today);
     expect(game.catalog).toEqual(tinyCatalog());
@@ -57,6 +57,19 @@ describe('createGame', () => {
     unsubscribe();
     game.change(addItem('rug'));
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('follows the device in a saved game until the player chooses to be calm or not', () => {
+    const storage = new FakeStorage();
+    const game = startGame(storage, false);
+    game.change(addItem('lamp'));
+    expect(game.isCalm).toBe(false);
+    expect(startGame(storage, true).isCalm).toBe(true);
+
+    for (const calm of [true, false]) {
+      startGame(storage).change((state) => ({ ...state, settings: { ...state.settings, calm } }));
+      expect(startGame(storage, !calm).isCalm).toBe(calm);
+    }
   });
 
   it('does nothing when the update returns the same state', () => {

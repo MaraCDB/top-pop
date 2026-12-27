@@ -46,7 +46,7 @@ describe('openStorage', () => {
 describe('loadGame', () => {
   it('starts a new game when nothing is saved', () => {
     expect(loadGame(new FakeStorage())).toEqual({ status: 'empty', state: newGame(), canOverwrite: true });
-    expect(loadGame(null, true)).toEqual({ status: 'empty', state: newGame(true), canOverwrite: true });
+    expect(loadGame(null)).toEqual({ status: 'empty', state: newGame(), canOverwrite: true });
   });
 
   it('reads the saved game', () => {

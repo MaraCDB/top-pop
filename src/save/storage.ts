@@ -54,20 +54,19 @@ export function openStorage(): Storage | null {
 /**
  * Loads the saved game. A save that cannot be used is copied aside and reported as `unreadable`, with a new game that keeps its revision.
  * `canOverwrite` is false when the save could not be read or copied, so writing over it would lose it.
- * `calm` is the initial value of the calm setting.
  */
-export function loadGame(storage: Storage | null, calm = false): LoadResult {
+export function loadGame(storage: Storage | null): LoadResult {
   let text: string | null;
   try {
     text = storage?.getItem(SAVE_KEY) ?? null;
   } catch {
-    return { status: 'unreadable', state: newGame(calm), canOverwrite: false };
+    return { status: 'unreadable', state: newGame(), canOverwrite: false };
   }
-  if (storage === null || text === null) return { status: 'empty', state: newGame(calm), canOverwrite: true };
+  if (storage === null || text === null) return { status: 'empty', state: newGame(), canOverwrite: true };
   const save = parseJson(text);
-  const state = readState(save, calm);
+  const state = readState(save);
   if (state !== null) return { status: 'ok', state, canOverwrite: true };
-  return { status: 'unreadable', state: { ...newGame(calm), revision: revisionOf(save) }, canOverwrite: keepBrokenCopy(storage, text) };
+  return { status: 'unreadable', state: { ...newGame(), revision: revisionOf(save) }, canOverwrite: keepBrokenCopy(storage, text) };
 }
 
 /**

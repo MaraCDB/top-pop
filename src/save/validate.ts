@@ -103,8 +103,8 @@ const readProgress = recordOf<Omit<GameState, 'settings'>>({
   installInvited: readFlag,
 });
 
-function repairSettings(value: unknown, calm: boolean): Settings {
-  const initial = newGame(calm).settings;
+function repairSettings(value: unknown): Settings {
+  const initial = newGame().settings;
   if (!isRecord(value)) return initial;
   return {
     volume: readVolume(value.volume) ?? initial.volume,
@@ -118,7 +118,7 @@ function repairSettings(value: unknown, calm: boolean): Settings {
  * Builds the state from a save of the current version: broken settings go back to their initial values, anything else broken gives `null`.
  * Ids are not compared with the catalog, so an unknown one stays; fields that the game does not know are left out.
  */
-export function validateState(save: RawRecord, calm: boolean): GameState | null {
+export function validateState(save: RawRecord): GameState | null {
   const progress = readProgress(save);
-  return progress === undefined ? null : { ...progress, settings: repairSettings(save.settings, calm) };
+  return progress === undefined ? null : { ...progress, settings: repairSettings(save.settings) };
 }

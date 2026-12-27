@@ -17,12 +17,8 @@ describe('newGame', () => {
       unrolled: [],
       stories: {},
       items: [],
-      settings: { volume: 0.7, muted: false, calm: false, largeText: false },
+      settings: { volume: 0.7, muted: false, calm: null, largeText: false },
     });
-  });
-
-  it('takes the calm setting from the device', () => {
-    expect(newGame(true).settings.calm).toBe(true);
   });
 });
 
@@ -65,7 +61,7 @@ describe('readState', () => {
     ['volume', -0.1, 0.7],
     ['volume', '1', 0.7],
     ['muted', 'yes', false],
-    ['calm', null, false],
+    ['calm', 'yes', null],
     ['largeText', 1, false],
   ])('puts back only the setting %s when it is %j', (name, broken, initial) => {
     expect(readJson({ ...v1, settings: { ...v1.settings, [name]: broken } })).toEqual({
@@ -75,7 +71,12 @@ describe('readState', () => {
   });
 
   it.each([null, 'loud', [], undefined])('starts again from the initial settings when they are %j', (settings) => {
-    expect(readState({ ...v1, settings }, true)).toEqual({ ...v1, settings: newGame(true).settings });
+    expect(readState({ ...v1, settings })).toEqual({ ...v1, settings: newGame().settings });
+  });
+
+  it.each([true, false, null])('keeps the calm setting %j', (calm) => {
+    const save = { ...v1, settings: { ...v1.settings, calm } };
+    expect(readJson(save)).toEqual(save);
   });
 
   it.each([

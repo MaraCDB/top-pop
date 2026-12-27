@@ -48,7 +48,6 @@ interface Actors {
 }
 
 const MAX_FRAME_SECONDS = 0.05;
-const CALM_TRAFFIC_SECONDS = 0.02;
 const HIDDEN = 'hidden';
 const RING = 'ring';
 const SAME_SPOT = 0.01;
@@ -125,14 +124,14 @@ export async function createWorld(
 
   function updateScene(seconds: number, heading: Point | null): void {
     if (!actors) return;
-    const { riding, settings } = game.state;
+    const { isCalm } = game;
     const { city, avatar, traffic } = actors;
-    if (!settings.calm) decorationTime += seconds;
+    if (!isCalm) decorationTime += seconds;
     city.animate(decorationTime);
     city.showOutlines(quality.outlines, walker.at);
-    for (const { update } of traffic) update(settings.calm ? Math.min(seconds, CALM_TRAFFIC_SECONDS) : seconds, walker.at);
-    avatar.update({ at: walker.at, heading, riding }, seconds);
-    follower.follow(walker.at, seconds, settings.calm);
+    for (const { update } of traffic) update(seconds, walker.at);
+    avatar.update({ at: walker.at, heading, riding: game.state.riding }, seconds);
+    follower.follow(walker.at, seconds, isCalm);
     updateOutlineWidth(follower.distance);
   }
 

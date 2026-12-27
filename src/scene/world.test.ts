@@ -17,6 +17,7 @@ vi.mock('./stage', async (importOriginal) => ({ ...(await importOriginal<typeof 
 
 const HOME: Spot = { area: 'town', x: -22, z: 0.6 };
 const FRAME = 16;
+const CAR_HEIGHT = 0.07;
 const catalog = loadCatalog();
 const { school } = catalog.places;
 const schoolDoor: Spot = { area: 'town', ...school.door };
@@ -289,6 +290,25 @@ describe('createWorld', () => {
     play(world, 0.2);
     expect(camera.position.x).toBeLessThan(game.state.where.x - 0.5);
     expect(tilts()).not.toEqual(still);
+  });
+
+  it('drives the cars of a calm game at the same speed whatever the frame rate', async () => {
+    const carsAfterSecond = async (calm: boolean, milliseconds: number) => {
+      const world = await open();
+      game.change((state) => ({ ...state, settings: { ...state.settings, calm } }));
+      play(world, 1, milliseconds);
+      const cars = scene.children.flatMap(({ children }) => children).filter(({ position }) => position.y === CAR_HEIGHT);
+      const places = cars.flatMap(({ position: { x, z } }) => [x, z]);
+      world.dispose();
+      return places;
+    };
+    const smooth = await carsAfterSecond(false, 10);
+    expect(smooth).toHaveLength(4);
+
+    for (const milliseconds of [10, 50]) {
+      const calm = await carsAfterSecond(true, milliseconds);
+      calm.forEach((place, index) => expect(place).toBeCloseTo(smooth[index], 5));
+    }
   });
 
   it('starts again from the loading screen after a lost graphics context, with the player where it was', async () => {

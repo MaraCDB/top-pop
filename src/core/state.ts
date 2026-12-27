@@ -17,7 +17,7 @@ export interface PlacedItem {
 export interface Settings {
   volume: number;
   muted: boolean;
-  calm: boolean;
+  calm: boolean | null;
   largeText: boolean;
 }
 
@@ -41,9 +41,9 @@ export interface GameState {
 }
 
 /**
- * Returns the state of a game that has just begun; `calm` tells whether the device asks for less motion.
+ * Returns the state of a game that has just begun. The calm setting is `null` until the player chooses it.
  */
-export function newGame(calm = false): GameState {
+export function newGame(): GameState {
   return {
     version: 1,
     revision: 0,
@@ -59,7 +59,7 @@ export function newGame(calm = false): GameState {
     album: { stickers: [], catches: [], days: [] },
     albumDay: null,
     surprises: { today: null, seen: [] },
-    settings: { volume: 0.7, muted: false, calm, largeText: false },
+    settings: { volume: 0.7, muted: false, calm: null, largeText: false },
     installInvited: false,
   };
 }
