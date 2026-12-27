@@ -66,8 +66,9 @@ export function isAreaOpen(state: GameState, catalog: Catalog, area: string): bo
  * Returns the first chapter of a story that is not finished, even when its condition is not met yet, or undefined when the story is over.
  */
 export function nextChapter(state: GameState, catalog: Catalog, story: string): Chapter | undefined {
+  if (!Object.hasOwn(catalog.stories, story)) return undefined;
   const { done } = progressOf(state, story);
-  return catalog.stories[story]?.chapters.find(({ id }) => !done.includes(id));
+  return catalog.stories[story].chapters.find(({ id }) => !done.includes(id));
 }
 
 /**

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame, type GameState } from '../core/state';
+import type { GameEvent } from '../core/story';
 import { loadGame, SAVE_KEY } from '../save/storage';
 import { FakeStorage } from '../test/fake-storage';
 import { tinyCatalog } from '../test/tiny-catalog';
@@ -104,6 +105,58 @@ describe('createGame', () => {
     game.story({ type: 'take', object: 'lost-flower' });
     expect(game.state.stories.nilo.done).toEqual(['nilo-1']);
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells every listener the events in order, even when one plays on while they are sent', () => {
+    const game = startGame(new FakeStorage());
+    const playOn = vi.fn((event: GameEvent) => {
+      if (event.type === 'chapterStarted') game.story({ type: 'talk', resident: 'nilo' });
+      if (event.type === 'stepDone' && event.id === 'ask') game.story({ type: 'take', object: 'lost-flower' });
+    });
+    const heard: string[] = [];
+    game.onEvent(playOn);
+    game.onEvent(({ type }) => void heard.push(type));
+
+    game.story({ type: 'start', story: 'nilo' });
+
+    expect(heard).toEqual(['chapterStarted', 'stepDone', 'stepDone', 'chapterDone', 'storyDone']);
+    expect(playOn.mock.calls.map(([{ type }]) => type)).toEqual(heard);
+  });
+
+  it('keeps the order of the events when a listener of the state plays on', () => {
+    const game = startGame(new FakeStorage());
+    const heard: string[] = [];
+    game.onEvent(({ type }) => void heard.push(type));
+    game.subscribe(() => game.story({ type: 'talk', resident: 'nilo' }));
+
+    game.story({ type: 'start', story: 'nilo' });
+
+    expect(heard).toEqual(['chapterStarted', 'stepDone']);
+  });
+
+  it('copes with listeners that leave, come back or fail while an event is sent', () => {
+    const game = startGame(new FakeStorage());
+    const removed = vi.fn();
+    const returning = vi.fn(() => {
+      leave();
+      leave = game.onEvent(returning);
+      removeOther();
+    });
+    let leave = game.onEvent(returning);
+    const removeOther = game.onEvent(removed);
+
+    game.story({ type: 'start', story: 'nilo' });
+    expect(returning).toHaveBeenCalledTimes(1);
+    expect(removed).not.toHaveBeenCalled();
+
+    const failing = game.onEvent(() => {
+      throw new Error('broken listener');
+    });
+    expect(() => game.story({ type: 'talk', resident: 'nilo' })).toThrow('broken listener');
+    failing();
+    returning.mockClear();
+    game.story({ type: 'take', object: 'lost-flower' });
+    expect(returning.mock.calls.map(([event]: unknown[]) => (event as GameEvent).type)).toEqual(['stepDone', 'chapterDone', 'storyDone']);
   });
 
   it('writes nothing for an action that no story needs', () => {

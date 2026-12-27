@@ -74,6 +74,24 @@ describe('the step in progress', () => {
   });
 });
 
+describe('a story that is no longer in the sheets', () => {
+  it('is ignored, keeps its progress and does not stop the others', () => {
+    const tiny = tinyCatalog();
+    const ghost = { done: ['ghost-1'], step: 'gone', hint: 2 as const, choices: {} };
+    for (const followed of ['ghost', 'constructor']) {
+      const stale: GameState = { ...midChapter, followed, stories: { ...midChapter.stories, ghost } };
+
+      expect(currentStep(stale, tiny, followed)).toBeNull();
+      expect(helpTarget(stale, tiny, followed)).toBeNull();
+      expectNothing(stale, tiny, { type: 'start', story: followed });
+
+      const { stories } = play(stale, tiny, { type: 'take', object: 'lost-flower' });
+      expect(stories.nilo.done).toEqual(['nilo-1']);
+      expect(stories.ghost).toBe(ghost);
+    }
+  });
+});
+
 describe('the time of a step', () => {
   const timeWith = (step: Step, chapterTime?: 'day' | 'night') => {
     const sheets = withNiloSteps(step);
@@ -98,6 +116,39 @@ describe('the time of a step', () => {
     const atBench = play(atTeo, sheets, { type: 'talk', resident: 'teo' });
     expect(atBench.time).toBe('night');
     expect(currentStep(atBench, sheets, 'nilo')?.id).toBe('look');
+  });
+});
+
+describe('a step at an hour when its resident is away', () => {
+  const byDay: Step = { ...talkToTeo, time: 'day' };
+  const talk: StoryAction = { type: 'talk', resident: 'teo' };
+  const nearHome = [{ resident: 'teo', at: { area: 'town', x: 5, z: 3 } }];
+
+  it('sends the player at the hour of the step, where only the cast makes the resident available', () => {
+    const alone = withNiloSteps(byDay);
+    expect(helpTarget(start, alone, 'nilo')).toEqual({ time: 'day', spot: guide });
+    expectNothing(play(start, alone, { type: 'start', story: 'nilo' }), alone, talk);
+
+    const inCast = withNiloSteps({ ...byDay, cast: nearHome });
+    expect(helpTarget(start, inCast, 'nilo')).toEqual({ time: 'day', spot: guide });
+    expect(play(start, inCast, { type: 'start', story: 'nilo' }, talk).stories.nilo.done).toEqual(['nilo-1']);
+  });
+
+  it('asks for the usual hour of a resident in the cast when no hour is written', () => {
+    expect(requiredTime(start, withNiloSteps({ ...talkToTeo, cast: nearHome }), 'nilo')).toBe('night');
+  });
+
+  it('finds the resident whom the cast of another story in progress keeps around', () => {
+    const sheets = threeStoriesCatalog();
+    const [chapter] = sheets.stories.ines.chapters;
+    chapter.condition = {};
+    chapter.steps[0].cast = [{ resident: 'nilo', at: guide }];
+    const onlyNilo: GameState = { ...play(start, sheets, { type: 'start', story: 'nilo' }), time: 'night' };
+    expectNothing(onlyNilo, sheets, { type: 'talk', resident: 'nilo' });
+
+    const both = play(onlyNilo, sheets, { type: 'start', story: 'ines' });
+    expect(both.time).toBe('night');
+    expect(play(both, sheets, { type: 'talk', resident: 'nilo' }).stories.nilo.done).toEqual(['nilo-1']);
   });
 });
 
@@ -160,6 +211,11 @@ describe('playing a step', () => {
     expect(afterInes.stories.ines.step).toBe('ask-teo');
     expect(afterInes.followed).toBe('ines');
     expect(play(both, sheets, { type: 'follow', story: 'ines' }, talk).stories.ines.step).toBe('ask-teo');
+    for (const followed of [null, 'teo']) {
+      const { stories } = play({ ...both, followed }, sheets, talk);
+      expect(stories.ines.step).toBe('ask-teo');
+      expect(stories.nilo.done).toEqual([]);
+    }
   });
 });
 
@@ -212,6 +268,13 @@ describe('the end of a chapter', () => {
 
     expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLength(1);
     expect(replay.events.map(({ type }) => type)).toEqual(['stepDone', 'chapterDone']);
+  });
+
+  it('gives once a reward written twice', () => {
+    const sheets = threeStoriesCatalog();
+    sheets.stories.nilo.chapters[0].rewards = ['ice-cream-lamp', 'ice-cream-lamp'];
+
+    expect(play(begun, sheets, talk).items).toEqual(['ice-cream-lamp']);
   });
 
   it('tells when the story is over and a roll is ready', () => {

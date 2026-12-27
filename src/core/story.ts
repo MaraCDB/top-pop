@@ -75,25 +75,31 @@ export function helpTarget(state: GameState, catalog: Catalog, story: string): {
   return scene && { time: sceneTime(catalog, scene), spot: scene.step.guide };
 }
 
-function isPresent(state: GameState, catalog: Catalog, { chapter, step }: Scene, resident: string): boolean {
-  const time = residentTime(catalog, resident);
-  const isInCast = chapter.cast?.includes(resident) || step.cast?.some((member) => member.resident === resident);
-  return isInCast || time === null || time === state.time;
+function isInCast(state: GameState, catalog: Catalog, resident: string): boolean {
+  return Object.keys(catalog.stories).some((story) => {
+    const scene = sceneOf(state, catalog, story);
+    if (!scene?.isStarted) return false;
+    return scene.chapter.cast?.includes(resident) || scene.step.cast?.some((member) => member.resident === resident);
+  });
 }
 
-function isServedBy(state: GameState, catalog: Catalog, scene: Scene, action: StepAction): boolean {
-  const { step } = scene;
+function isPresent(state: GameState, catalog: Catalog, resident: string): boolean {
+  const time = residentTime(catalog, resident);
+  return time === null || time === state.time || isInCast(state, catalog, resident);
+}
+
+function isServedBy(state: GameState, catalog: Catalog, step: Step, action: StepAction): boolean {
   switch (step.kind) {
     case 'talk':
-      return action.type === 'talk' && action.resident === step.resident && isPresent(state, catalog, scene, step.resident);
+      return action.type === 'talk' && action.resident === step.resident && isPresent(state, catalog, step.resident);
     case 'deliver':
-      return action.type === 'give' && action.resident === step.resident && isPresent(state, catalog, scene, step.resident);
+      return action.type === 'give' && action.resident === step.resident && isPresent(state, catalog, step.resident);
     case 'find':
       return action.type === 'take' && action.object === step.object;
     case 'use':
       return action.type === 'use' && action.node === step.node;
     case 'choose':
-      return action.type === 'choose' && step.options.some(({ id }) => id === action.option) && isPresent(state, catalog, scene, step.resident);
+      return action.type === 'choose' && step.options.some(({ id }) => id === action.option) && isPresent(state, catalog, step.resident);
     case 'order':
       return action.type === 'order' && action.pieces.every((piece) => step.pieces.some(({ id }) => id === piece));
   }
@@ -116,7 +122,7 @@ function enterStep(state: GameState, catalog: Catalog, { story, chapter }: Scene
 }
 
 function finishChapter(state: GameState, catalog: Catalog, { story, chapter }: Scene): StoryResult {
-  const rewards = chapter.rewards.filter((item) => !state.items.includes(item));
+  const rewards = [...new Set(chapter.rewards)].filter((item) => !state.items.includes(item));
   const { done } = progressOf(state, story);
   const finished = { ...withProgress(state, story, { step: null, done: [...done, chapter.id] }), items: [...state.items, ...rewards] };
   const isStoryOver = nextChapter(finished, catalog, story) === undefined;
@@ -151,7 +157,7 @@ function playStepAction(state: GameState, catalog: Catalog, action: StepAction):
   const followedFirst = state.followed === null ? Object.keys(catalog.stories) : [state.followed, ...Object.keys(catalog.stories)];
   for (const story of followedFirst) {
     const scene = sceneOf(state, catalog, story);
-    if (scene?.isStarted && isServedBy(state, catalog, scene, action)) {
+    if (scene?.isStarted && isServedBy(state, catalog, scene.step, action)) {
       return isWrongOrder(scene.step, action)
         ? { state, events: [{ type: 'wrongOrder', story }] }
         : finishStep(state, catalog, scene, action);

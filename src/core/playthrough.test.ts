@@ -3,7 +3,7 @@ import { buildStep, threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { allOrders, findBlockedSteps, playUntil, solvingAction, type ChapterRef } from './playthrough';
 import { availableChapter, cityLevel, rollStatus, unrollPiece } from './rules';
-import type { Catalog, Time } from './sheets';
+import type { Catalog, Step, Time } from './sheets';
 import { newGame, type GameState } from './state';
 import { advanceStory, currentStep, helpTarget } from './story';
 
@@ -91,6 +91,12 @@ describe('playUntil', () => {
   it('throws when the point cannot be reached', () => {
     expect(() => playUntil(catalog, newGame(), { story: 'nilo', chapter: 'nilo-9' })).toThrow('nilo/nilo-9');
     expect(() => playUntil(catalog, newGame(), { story: 'nobody', chapter: 'one' })).toThrow('nobody/one');
+    expect(() => playUntil(catalog, newGame(), { story: 'nilo', chapter: 'nilo-1', step: 'typo' })).toThrow('nilo/nilo-1/typo');
+    expect(() => playUntil(catalog, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'talk-to-nilo' })).toThrow('nilo/nilo-2/talk-to-nilo');
+
+    const tiny = tinyCatalog();
+    const atSearch = playUntil(tiny, newGame(), { story: 'nilo', chapter: 'nilo-1', step: 'search' });
+    expect(() => playUntil(tiny, atSearch, { story: 'nilo', chapter: 'nilo-1', step: 'ask' })).toThrow('nilo/nilo-1/ask');
   });
 });
 
@@ -127,6 +133,37 @@ describe('findBlockedSteps', () => {
     });
 
     expect(blocked).toEqual([{ story: 'ines', chapter: 'ines-2', step: 'too-early', isStarted: true }]);
+  });
+
+  it('finds a step that is blocked in only one of the 21 orders', () => {
+    const { blocked, orders } = blockedIn(({ places, stories }) => {
+      places.shop = { ...places.home, id: 'shop', opens: { cityLevel: 3 } };
+      stories.ines.chapters[1].steps[0].guide = { area: 'shop', x: 0, z: 0 };
+    });
+
+    expect(blocked).toEqual([{ story: 'ines', chapter: 'ines-2', step: 'use-bench', isStarted: true }]);
+    const names = orders.map((order) => order.map(nameOf).join());
+    const missing = allOrders(catalog).map((order) => order.map(nameOf).join()).filter((order) => !names.includes(order));
+    expect(missing).toEqual([expect.stringMatching(/^nilo-1,ines-1,ines-2,/)]);
+  });
+
+  it('finds a resident or a node in an area that is still closed, even when the guide is in an open one', () => {
+    const inTown = { area: 'town', x: 0, z: 3 };
+    const inWood = { area: 'wood', x: 20, z: 3 };
+    const blockedStart = (step: Step, change: (changed: Catalog) => void = () => {}) =>
+      blockedIn((changed) => {
+        changed.stories.nilo.chapters[0].steps = [step];
+        change(changed);
+      }).blocked.some(({ step: name, isStarted }) => name === step.id && isStarted);
+    const talkToTeo = buildStep('meet-teo', inTown, { kind: 'talk', resident: 'teo', lines: ['Ciao.'] });
+    const useBench = buildStep('use-it', inTown, { kind: 'use', node: 'bench-1', line: 'Fatto.' });
+
+    expect(blockedStart(talkToTeo)).toBe(true);
+    expect(blockedStart({ ...talkToTeo, cast: [{ resident: 'teo', at: inTown }] })).toBe(false);
+    expect(blockedStart({ ...talkToTeo, cast: [{ resident: 'teo', at: inWood }] })).toBe(true);
+    expect(blockedStart(useBench)).toBe(false);
+    expect(blockedStart(useBench, ({ pieces }) => pieces.wood.nodes.push(...pieces.town.nodes.splice(0)))).toBe(true);
+    expect(blockedStart({ ...useBench, node: 'home-plant' } as Step, ({ places }) => (places.home.opens = { cityLevel: 1 }))).toBe(true);
   });
 
   it('finds the finale that cannot be played', () => {

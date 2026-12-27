@@ -27,7 +27,7 @@ function isOnlyMoved(before: GameState, after: GameState): boolean {
  * `isCalm` is the choice of the player or, until there is one, `asksForLessMotion`, which comes from the device.
  * A change of position alone is written within 5 seconds, or as soon as the page is hidden.
  * `continueHere` takes the progress on the device after another tab has saved it.
- * `story` applies an action of the player to the stories; the listeners of `onEvent` hear its events after the save.
+ * `story` applies an action of the player to the stories; the listeners of `onEvent` hear its events after the save. When one of them calls `story` again, the new events come after the ones still to send.
  * It listens to the page for as long as the page lives: create it once.
  */
 export function createGame(catalog: Catalog, storage: Storage | null, now: () => Date, asksForLessMotion = false): Game {
@@ -38,9 +38,16 @@ export function createGame(catalog: Catalog, storage: Storage | null, now: () =>
   let positionTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
   const eventListeners = new Set<(event: GameEvent) => void>();
+  const pendingEvents: GameEvent[] = [];
 
   function notify(): void {
     listeners.forEach((listener) => listener());
+  }
+
+  function sendEvent(event: GameEvent): void {
+    [...eventListeners].forEach((listener) => {
+      if (eventListeners.has(listener)) listener(event);
+    });
   }
 
   function settle(status: SaveStatus): void {
@@ -92,8 +99,15 @@ export function createGame(catalog: Catalog, storage: Storage | null, now: () =>
     change,
     story(action) {
       const { state: advanced, events } = advanceStory(state, catalog, action);
-      change(() => advanced);
-      events.forEach((event) => eventListeners.forEach((listener) => listener(event)));
+      const isAlreadySending = pendingEvents.length > 0;
+      pendingEvents.push(...events);
+      try {
+        change(() => advanced);
+        if (isAlreadySending) return;
+        for (const event of pendingEvents) sendEvent(event);
+      } finally {
+        if (!isAlreadySending) pendingEvents.length = 0;
+      }
     },
     continueHere() {
       const onDevice = loadGame(storage);

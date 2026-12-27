@@ -1,5 +1,5 @@
 import { availableChapter, isAreaOpen, nextChapter, nextHelp, progressOf, rollStatus, unrollPiece } from './rules';
-import type { Catalog, Step } from './sheets';
+import type { Catalog, SceneNode, Step } from './sheets';
 import { newGame, type GameState } from './state';
 import { advanceStory, currentStep, helpTarget, type StoryAction } from './story';
 
@@ -40,10 +40,31 @@ export function solvingAction(step: Step): StoryAction {
 
 const isChapterDone = (state: GameState, { story, chapter }: ChapterRef) => progressOf(state, story).done.includes(chapter);
 
+function areaOfNode({ pieces, places }: Catalog, node: string): string | undefined {
+  const holdsNode = (nodes: SceneNode[] = []) => nodes.some(({ id }) => id === node);
+  const holder = Object.values(pieces).find(({ nodes }) => holdsNode(nodes)) ?? Object.values(places).find(({ interior }) => holdsNode(interior?.nodes));
+  return holder?.id;
+}
+
+function actionArea(catalog: Catalog, step: Step): string | undefined {
+  switch (step.kind) {
+    case 'find':
+      return step.at.area;
+    case 'use':
+      return areaOfNode(catalog, step.node);
+    case 'order':
+      return undefined;
+    default: {
+      const inCast = step.cast?.find(({ resident }) => resident === step.resident);
+      return (inCast ?? catalog.residents[step.resident])?.at.area;
+    }
+  }
+}
+
 function playStep(state: GameState, catalog: Catalog, story: string): GameState {
   const step = currentStep(state, catalog, story);
   if (!step) return advanceStory(state, catalog, { type: 'start', story }).state;
-  const areas = step.kind === 'find' ? [step.guide.area, step.at.area] : [step.guide.area];
+  const areas = [step.guide.area, actionArea(catalog, step) ?? step.guide.area];
   if (!areas.every((area) => isAreaOpen(state, catalog, area))) return state;
   const time = helpTarget(state, catalog, story)?.time ?? state.time;
   const ready = { ...advanceStory(state, catalog, { type: 'follow', story }).state, time };
@@ -64,11 +85,14 @@ function playWhilePossible(state: GameState, play: (state: GameState) => GameSta
 /**
  * Plays from a state to a point of a story and returns the state reached there, playing first the other stories and unrolling the pieces that the point waits for.
  * With `step` it stops when that step begins, without it when the chapter is finished. A chapter already finished gives back the same state.
- * It throws when the point cannot be reached.
+ * It throws when the point cannot be reached, also because the step is not in the chapter or is already behind.
  */
 export function playUntil(catalog: Catalog, state: GameState, target: ChapterRef & { step?: string }): GameState {
-  const isThere = (reached: GameState) =>
-    isChapterDone(reached, target) || (target.step !== undefined && currentStep(reached, catalog, target.story)?.id === target.step);
+  if (isChapterDone(state, target)) return state;
+
+  const isAtStep = (reached: GameState) =>
+    nextChapter(reached, catalog, target.story)?.id === target.chapter && currentStep(reached, catalog, target.story)?.id === target.step;
+  const isThere = (reached: GameState) => (target.step === undefined ? isChapterDone(reached, target) : isAtStep(reached));
 
   function playTowards(reached: GameState): GameState {
     if (availableChapter(reached, catalog, target.story)) return playStep(reached, catalog, target.story);
@@ -131,7 +155,8 @@ export function allOrders(catalog: Catalog): ChapterRef[][] {
 }
 
 /**
- * Returns the steps where a story stops for good in at least one of the orders of `allOrders`, for every kind of story. `isStarted` is false when the condition of the chapter never comes true.
+ * Returns the steps that cannot be played when their turn comes in at least one order, for every kind of story: the place, the resident or the object is in a closed area, or the resident is away. `isStarted` is false when the condition of the chapter never comes true.
+ * Each chapter is played without interruption, so a step that has to wait for another story counts as blocked.
  * It plays each reachable point once, not once for each order, so that the sheet check stays fast when the stories grow.
  */
 export function findBlockedSteps(catalog: Catalog): BlockedStep[] {

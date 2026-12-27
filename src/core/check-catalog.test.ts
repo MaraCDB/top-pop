@@ -397,7 +397,7 @@ describe('checkCatalog', () => {
           [20, 0],
         ];
         catalog.pieces.wood = woodPiece({ x: anchorX, z: 0, angle: 0 });
-        catalog.residents.nilo.at = { area: 'wood', x: 20, z: 0 };
+        catalog.residents.teo = { ...catalog.residents.nilo, id: 'teo', at: { area: 'wood', x: 20, z: 0 } };
       });
 
     expect(checkCatalog(withWood(20))).toEqual([]);
