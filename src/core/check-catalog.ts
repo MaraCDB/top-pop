@@ -47,6 +47,10 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     else if (text.length > MAX_TEXT_LENGTH) report(file, field, `testo di ${text.length} caratteri, il massimo è ${MAX_TEXT_LENGTH}`);
   }
 
+  function checkCanFinish(file: string, field: string, list: unknown[], reason: string) {
+    if (list.length === 0) report(file, field, `la storia non può finire: ${reason}`);
+  }
+
   function checkTextList(file: string, field: string, list: string[]) {
     if (list.length === 0) report(file, field, 'testo vuoto');
     list.forEach((text, index) => checkText(file, `${field}.${index}`, text));
@@ -112,6 +116,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
       case 'choose':
         checkSheetReference(file, `${field}.resident`, "l'abitante", 'residents', step.resident);
         checkText(file, `${field}.question`, step.question);
+        checkCanFinish(file, `${field}.options`, step.options, 'scelta senza risposte');
         claimLocalIds(file, `${field}.options`, step.options);
         step.options.forEach(({ text, reply, change }, index) => {
           checkText(file, `${field}.options.${index}.text`, text);
@@ -125,6 +130,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
         break;
       case 'order':
         checkText(file, `${field}.prompt`, step.prompt);
+        checkCanFinish(file, `${field}.pieces`, step.pieces, 'ordine senza pezzi');
         claimLocalIds(file, `${field}.pieces`, step.pieces);
         step.pieces.forEach(({ text }, index) => checkText(file, `${field}.pieces.${index}.text`, text));
         break;
@@ -203,11 +209,13 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     else checkShape(file, 'signObject', sheet.signObject);
     if (sheet.signAt) checkSpot(file, 'signAt', sheet.signAt);
     const stepFiles = new Map<string, string>();
+    checkCanFinish(file, 'chapters', sheet.chapters, 'nessun capitolo');
     sheet.chapters.forEach((chapter, chapterIndex) => {
       const field = `chapters.${chapterIndex}`;
       checkText(file, `${field}.title`, chapter.title);
       checkCondition(file, `${field}.condition`, chapter.condition);
       chapter.cast?.forEach((resident, index) => checkSheetReference(file, `${field}.cast.${index}`, "l'abitante", 'residents', resident));
+      checkCanFinish(file, `${field}.steps`, chapter.steps, 'capitolo senza passi');
       chapter.steps.forEach((step, index) => {
         claimId(stepFiles, 'passo', step.id, file, `${field}.steps.${index}.id`);
         checkStep(file, `${field}.steps.${index}`, step);

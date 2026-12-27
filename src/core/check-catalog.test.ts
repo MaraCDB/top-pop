@@ -95,6 +95,151 @@ describe('checkCatalog', () => {
     expect(errors.join('\n')).toContain('"nilo" non esiste');
   });
 
+  it('names the unknown resident in the first message', () => {
+    const errors = checkCatalog(
+      changed((catalog) => {
+        talkStep(catalog).resident = 'nobody';
+      }),
+    );
+
+    expect(errors[0]).toContain('nobody');
+  });
+
+  it('rejects a story that can never finish', () => {
+    const base = { goal: 'Scegli', hints: ['Uno.', 'Due.'] as [string, string], guide: { area: 'town', x: 0, z: 0 } };
+    const errorsOf = (change: (catalog: Catalog) => void) => checkCatalog(changed(change));
+
+    expect(errorsOf((catalog) => (catalog.stories.nilo.chapters = []))).toEqual([
+      'stories/nilo.json, campo chapters: la storia non può finire: nessun capitolo',
+    ]);
+    expect(errorsOf((catalog) => (catalog.stories.nilo.chapters[0].steps = []))).toEqual([
+      'stories/nilo.json, campo chapters.0.steps: la storia non può finire: capitolo senza passi',
+    ]);
+    expect(
+      errorsOf((catalog) => stepsOf(catalog).push({ ...base, id: 'pick', kind: 'choose', resident: 'nilo', question: 'Quale?', options: [] })),
+    ).toEqual(['stories/nilo.json, campo chapters.0.steps.2.options: la storia non può finire: scelta senza risposte']);
+    expect(errorsOf((catalog) => stepsOf(catalog).push({ ...base, id: 'sort', kind: 'order', prompt: 'In ordine!', pieces: [] }))).toEqual([
+      'stories/nilo.json, campo chapters.0.steps.2.pieces: la storia non può finire: ordine senza pezzi',
+    ]);
+  });
+
+  it('checks the references, texts and local ids of every sheet type', () => {
+    const long = 'a'.repeat(141);
+    const guide = { area: 'town', x: 0, z: 0 };
+    const hints: [string, string] = ['Uno.', 'Due.'];
+    const layer = {
+      palette: { ['gold' as SlotName]: '#ffffff' },
+      glow: { ['neon' as SlotName]: 1 },
+      variants: { ghost: 'hidden' },
+    };
+    const errors = checkCatalog(
+      changed((catalog) => {
+        const { town } = catalog.pieces;
+        town.opens = { unrolled: 'sea', stars: { otto: 1 } };
+        town.streets.push(town.streets[0]);
+        town.show = { pop: ['popped'], finish: 'birds' };
+        town.winterShow = { pop: ['frozen'], finish: 'wave' };
+        catalog.places.home.shape = 'ufo' as ShapeName;
+        catalog.places.home.color = 'silver' as SlotName;
+        catalog.places.tower = { ...catalog.places.home, id: 'tower', kind: 'lookout', shape: 'tower', color: undefined, interior: undefined };
+        catalog.residents.nilo.lines = [{ text: 'Ciao!', when: { day: 'feast', storyDone: 'saga', stars: { resident: 'ada', atLeast: 1 } } }];
+
+        const { nilo } = catalog.stories;
+        nilo.leader = 'boss';
+        nilo.signAt = { area: 'sky', x: 0, z: 0 };
+        nilo.chapters[0].cast = ['extra'];
+        nilo.chapters.push({ ...nilo.chapters[0], cast: [], steps: [] });
+        nilo.chapters[0].steps.push(
+          { id: 'press', kind: 'use', node: 'lever', line: 'Fatto.', goal: 'Usa', hints, guide },
+          {
+            id: 'pick',
+            kind: 'choose',
+            resident: 'nilo',
+            question: 'Quale?',
+            options: [
+              { id: 'red', text: 'Rosso', reply: 'Bene.', change: { node: 'wall', variant: 'hidden' } },
+              { id: 'red', text: 'Blu', reply: long },
+            ],
+            goal: 'Scegli',
+            hints,
+            guide,
+          },
+          {
+            id: 'sort',
+            kind: 'order',
+            prompt: 'In ordine!',
+            pieces: [
+              { id: 'top', text: 'Sopra' },
+              { id: 'top', text: ' ' },
+            ],
+            goal: 'Ordina',
+            hints,
+            guide,
+          },
+        );
+
+        catalog.seasons.winter = { id: 'winter', layer };
+        catalog.days.fair = { id: 'fair', name: 'Fiera', date: '05-01', firstDate: '2027-05-01', layer: {}, story: 'parade', boardNote: long };
+        catalog.surprises.kite = {
+          id: 'kite',
+          at: { area: 'cloud', x: 0, z: 0 },
+          time: 'always',
+          node: { id: 'kite-node', shape: 'flower', x: 0, z: 0 },
+          lines: [],
+          sticker: 'Aquilone',
+          item: 'vase',
+          boardNote: 'Guarda su.',
+        };
+        catalog.catches.boot = { id: 'boot', name: 'Stivale', shape: 'shoe' as ShapeName, text: 'Uno stivale.' };
+        catalog.items.vase = flowerItem({ chapter: 'nilo-9' });
+        catalog.items.cup = { ...flowerItem({ day: 'gala' }), id: 'cup' };
+        catalog.items.hat = { ...flowerItem({ surprise: 'comet' }), id: 'hat' };
+        catalog.texts = { play: long };
+      }),
+    );
+    const places = errors.map((error) => error.slice(0, error.indexOf(':')));
+
+    expect(places.sort()).toEqual(
+      [
+        'pieces/town.json, campo opens.unrolled',
+        'pieces/town.json, campo opens.stars',
+        'pieces/town.json, campo streets.1.id',
+        'pieces/town.json, campo show.pop.0',
+        'pieces/town.json, campo winterShow.pop.0',
+        'places/home.json, campo shape',
+        'places/home.json, campo color',
+        'places/tower.json, campo interior',
+        'residents/nilo.json, campo lines.0.when.day',
+        'residents/nilo.json, campo lines.0.when.storyDone',
+        'residents/nilo.json, campo lines.0.when.stars.resident',
+        'stories/nilo.json, campo chapters.1.id',
+        'stories/nilo.json, campo leader',
+        'stories/nilo.json, campo signAt.area',
+        'stories/nilo.json, campo chapters.0.cast.0',
+        'stories/nilo.json, campo chapters.0.steps.2.node',
+        'stories/nilo.json, campo chapters.0.steps.3.options.1.id',
+        'stories/nilo.json, campo chapters.0.steps.3.options.0.change.node',
+        'stories/nilo.json, campo chapters.0.steps.3.options.1.reply',
+        'stories/nilo.json, campo chapters.0.steps.4.pieces.1.id',
+        'stories/nilo.json, campo chapters.0.steps.4.pieces.1.text',
+        'stories/nilo.json, campo chapters.1.steps',
+        'seasons/winter.json, campo layer.palette',
+        'seasons/winter.json, campo layer.glow',
+        'seasons/winter.json, campo layer.variants',
+        'days/fair.json, campo story',
+        'days/fair.json, campo boardNote',
+        'surprises/kite.json, campo at.area',
+        'surprises/kite.json, campo lines',
+        'surprises/kite.json, campo item',
+        'catches/boot.json, campo shape',
+        'items/vase.json, campo earnedBy.chapter',
+        'items/cup.json, campo earnedBy.day',
+        'items/hat.json, campo earnedBy.surprise',
+        'texts, campo play',
+      ].sort(),
+    );
+  });
+
   it('accepts the hidden variant', () => {
     const catalog = changed((changedCatalog) => {
       changedCatalog.stories.nilo.chapters[0].changes = [{ node: 'bench-1', variant: 'hidden' }];

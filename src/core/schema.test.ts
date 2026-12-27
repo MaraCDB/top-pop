@@ -87,4 +87,13 @@ describe('parseSheets', () => {
     expect(errors[0]).toContain('doppia');
     expect(errors[1]).toContain('monsters');
   });
+
+  it('reports a folder named like an object member instead of throwing', () => {
+    const { errors } = parseSheets({ 'constructor/a.json': {}, '__proto__/b.json': {} });
+
+    expect(errors).toEqual([
+      'constructor/a.json: cartella di schede sconosciuta "constructor"',
+      '__proto__/b.json: cartella di schede sconosciuta "__proto__"',
+    ]);
+  });
 });

@@ -8,6 +8,7 @@ describe('the sheets of the game', () => {
     const { catalog, errors } = parseSheets(import.meta.glob('./**/*.json', { eager: true, import: 'default' }));
 
     expect(errors).toEqual([]);
+    expect(Object.keys(catalog.pieces)).toContain('town');
     expect(checkCatalog(catalog)).toEqual([]);
     expect(loadCatalog()).toEqual(catalog);
   });

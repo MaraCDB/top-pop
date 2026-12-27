@@ -252,7 +252,9 @@ export function parseSheets(files: Record<string, unknown>): { catalog: Catalog;
   const errors: string[] = [];
   const validFiles: Record<string, unknown> = {};
   for (const [path, content] of Object.entries(files)) {
-    const result = schemaByFolder[sheetFolder(path) as SheetFolder]?.safeParse(content, { error: italianError });
+    const folder = sheetFolder(path);
+    const schema = Object.hasOwn(schemaByFolder, folder) ? schemaByFolder[folder as SheetFolder] : undefined;
+    const result = schema?.safeParse(content, { error: italianError });
     if (result && !result.success) {
       errors.push(...result.error.issues.map((issue) => `${path}, campo ${issue.path.join('.') || '(scheda)'}: ${issue.message}`));
     } else {
