@@ -31,6 +31,16 @@ describe('Hud', () => {
     expect(onToggleRiding).toHaveBeenCalledOnce();
   });
 
+  it('does not take the focus with the mouse, but can be reached with Tab', () => {
+    render(<Hud texts={texts} isRiding onToggleRiding={vi.fn()} />);
+    const button = screen.getByRole('button');
+
+    expect(fireEvent.mouseDown(button)).toBe(false);
+    expect(button.tabIndex).toBe(0);
+    expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(button, { key: ' ' })).toBe(true);
+  });
+
   it('has no button while the game is blocked', () => {
     render(<Hud texts={texts} isRiding onToggleRiding={null} />);
     expect(screen.queryByRole('button')).toBeNull();

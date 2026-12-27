@@ -77,6 +77,14 @@ describe('createControls', () => {
     expect(commands.steer).toHaveBeenLastCalledWith(RIGHT);
   });
 
+  it('lets a held Enter press the button with the focus only once', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+
+    expect(keyDown('Enter', {}, button)).toBe(true);
+    expect(keyDown('Enter', { repeat: true }, button)).toBe(false);
+    expect(commands.confirm).not.toHaveBeenCalled();
+  });
+
   it('releases everything when the player leaves the page', () => {
     keyDown('ArrowRight');
     window.dispatchEvent(new Event('blur'));

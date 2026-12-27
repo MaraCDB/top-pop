@@ -1,9 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import type { ControlKey, Controls } from '../app/controls';
+import { keepFocus } from './keep-focus';
 
 type KeyControls = Pick<Controls, 'press' | 'release'>;
-
-const keepFocus = (event: Event) => event.preventDefault();
 
 function FrameButton({ controls, controlKey, look, text }: { controls: KeyControls; controlKey: ControlKey; look: string; text?: string }) {
   const release = () => controls.release(controlKey);

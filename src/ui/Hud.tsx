@@ -1,4 +1,5 @@
 import type { Catalog } from '../core/sheets';
+import { keepFocus } from './keep-focus';
 
 interface HudProps {
   texts: Catalog['texts'];
@@ -25,7 +26,7 @@ export function Hud({ texts, isRiding, onToggleRiding }: HudProps) {
       </header>
       {onToggleRiding && (
         <nav>
-          <button type="button" class="btn" onClick={onToggleRiding} onTouchEnd={tapWithSecondFinger}>
+          <button type="button" class="btn" onMouseDown={keepFocus} onClick={onToggleRiding} onTouchEnd={tapWithSecondFinger}>
             {isRiding ? texts.walk : texts.ride}
           </button>
         </nav>

@@ -96,7 +96,7 @@ export function createControls(): Controls {
         (event) => {
           const { key } = event;
           if (!isControlKey(key) || event.altKey || event.ctrlKey || event.metaKey) return;
-          if (key === 'Enter' && isOnButton(event)) return;
+          if (key === 'Enter' && !event.repeat && isOnButton(event)) return;
           event.preventDefault();
           if (!event.repeat) press(key);
         },
