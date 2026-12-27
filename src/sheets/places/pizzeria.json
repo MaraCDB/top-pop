@@ -1,0 +1,12 @@
+{
+  "id": "pizzeria",
+  "name": "Pizzeria",
+  "kind": "shop",
+  "at": { "area": "town", "x": 25, "z": -12 },
+  "door": { "x": 25, "z": -8 },
+  "shape": "house",
+  "variant": "pizzeria",
+  "block": { "halfWidth": 3, "halfDepth": 2.4 },
+  "opens": {},
+  "lines": [{ "text": "Il forno è acceso e la gara dei gusti strani è aperta. In testa c’è la pizza al mandarino." }]
+}

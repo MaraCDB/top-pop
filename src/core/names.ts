@@ -12,6 +12,8 @@ export const SHAPE_NAMES = [
   'roundabout-star',
   'pond',
   'basketball-court',
+  'square',
+  'car-park',
   'street-lamp',
   'bench',
   'notice-board',

@@ -1,0 +1,12 @@
+{
+  "id": "park",
+  "name": "Parco",
+  "kind": "closed",
+  "at": { "area": "town", "x": 12.7, "z": -6.1 },
+  "door": { "x": 12.7, "z": -1.9 },
+  "shape": "lunch-basket",
+  "block": { "halfWidth": 4.2, "halfDepth": 2.5 },
+  "opens": {},
+  "lockedLine": "Il cestino della merenda è ancora chiuso. Da sotto il coperchio arriva profumo di gelato.",
+  "lines": []
+}

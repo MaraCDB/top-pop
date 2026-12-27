@@ -1,0 +1,12 @@
+{
+  "id": "video-shop",
+  "name": "Videoteca",
+  "kind": "closed",
+  "at": { "area": "town", "x": 6.5, "z": 12 },
+  "door": { "x": 6.5, "z": 16 },
+  "shape": "videotape",
+  "block": { "halfWidth": 3, "halfDepth": 2.4 },
+  "opens": {},
+  "lockedLine": "La videoteca è ancora chiusa. Dentro, una cassetta si sta riavvolgendo da sola.",
+  "lines": []
+}

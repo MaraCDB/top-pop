@@ -1,0 +1,13 @@
+{
+  "id": "school",
+  "name": "Scuola",
+  "kind": "soon",
+  "at": { "area": "town", "x": -13.5, "z": -13.5 },
+  "door": { "x": -13.5, "z": -9.5 },
+  "shape": "house",
+  "variant": "school",
+  "block": { "halfWidth": 3.8, "halfDepth": 2.4 },
+  "opens": {},
+  "lockedLine": "La scuola aprirà più avanti. La campanella sta ancora provando la sigla di un cartone.",
+  "lines": []
+}

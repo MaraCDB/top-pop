@@ -1,0 +1,12 @@
+{
+  "id": "home",
+  "name": "Casa tua",
+  "kind": "closed",
+  "at": { "area": "town", "x": -25, "z": -7.5 },
+  "door": { "x": -25, "z": -3.3 },
+  "shape": "television",
+  "block": { "halfWidth": 4.2, "halfDepth": 2.5 },
+  "opens": {},
+  "lockedLine": "La porta di casa è ancora chiusa. Intanto là fuori c’è una città intera da girare.",
+  "lines": []
+}

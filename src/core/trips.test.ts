@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { cityCatalog } from '../test/city-catalog';
+import { loadCatalog } from '../app/catalog';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { isInside, toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from './movement';
 import type { Point, SceneNode } from './sheets';
+import { frontOf } from './spots';
 import { buildStreetGraph, findRoute } from './streets';
 import { simulateTrip, type Trip } from './trips';
 
-const catalog = cityCatalog();
+const catalog = loadCatalog();
 const RANDOM_POINTS = 300;
 const STEERING_SECONDS = 9;
 const DIRECTIONS = 32;
@@ -25,6 +26,10 @@ const graph = buildStreetGraph(openPieces(catalog, []));
 const cityDoors = Object.values(catalog.places)
   .filter(({ at }) => at.area === 'town')
   .map(({ door }) => toWorld(catalog.pieces.town.anchor, door));
+
+const friendHouseFronts = catalog.pieces.town.nodes.flatMap(({ shape, x, z, block }) =>
+  shape === 'friend-house' && block ? [toWorld(catalog.pieces.town.anchor, frontOf({ x, z, block }))] : [],
+);
 
 const furniture = [
   [0.4, 2.2, 2.4],
@@ -79,7 +84,18 @@ describe.each(cases)('trips in $name at $rate frames per second, $mode', ({ door
   });
 });
 
-describe.each(cases.filter(({ name }) => name === 'the city'))('after the joystick, at $rate frames per second, $mode', ({ doors, walk, rate, speed }) => {
+const cityCases = cases.filter(({ name }) => name === 'the city');
+
+describe.each(cityCases)('trips to the friends, at $rate frames per second, $mode', ({ doors, walk, rate, speed }) => {
+  it('arrive in front of every friend house from every door', () => {
+    const trips = doors.flatMap((from) => friendHouseFronts.map((to) => walk(from, to, speed, 1 / rate)));
+
+    expect(trips).toHaveLength(56);
+    expect(notArrived(trips)).toEqual([]);
+  });
+});
+
+describe.each(cityCases)('after the joystick, at $rate frames per second, $mode', ({ doors, walk, rate, speed }) => {
   const [{ outline }] = cityArea.pieces;
   const isAtEdge = (point: Point) => !isInside(outline, point, 0.94);
 

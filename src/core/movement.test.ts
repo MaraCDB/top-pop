@@ -30,7 +30,7 @@ function townArea(obstacles: CityArea['obstacles'] = []): CityArea {
 }
 
 function twoPieceCatalog(wood = woodPiece()) {
-  return { ...tinyCatalog(), pieces: { town: loadCatalog().pieces.town, wood }, places: {} };
+  return { ...tinyCatalog(), pieces: { town: { ...loadCatalog().pieces.town, nodes: [] }, wood }, places: {} };
 }
 
 function roomWith(blocks: (Point & Block)[], variant?: string): RoomArea {

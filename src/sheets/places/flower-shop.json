@@ -1,0 +1,12 @@
+{
+  "id": "flower-shop",
+  "name": "Fioraio",
+  "kind": "shop",
+  "at": { "area": "town", "x": -44, "z": 8.5 },
+  "door": { "x": -44, "z": 12.5 },
+  "shape": "house",
+  "variant": "flower-shop",
+  "block": { "halfWidth": 2.7, "halfDepth": 2.4 },
+  "opens": {},
+  "lines": [{ "text": "Le margherite si girano sempre verso il mulino. Chissà che cosa vedono." }]
+}

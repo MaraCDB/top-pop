@@ -3,7 +3,7 @@ import type { ShapeName } from '../../core/sheets';
 import type { ShapeBuilder } from '../kit';
 import { friendHouse, house, tower } from './buildings';
 import { bush, flower, hill, pine, pond, tree } from './nature';
-import { basketballCourt, noticeBoard, roll, windmill } from './props';
+import { basketballCourt, carPark, noticeBoard, roll, square, windmill } from './props';
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
 
@@ -23,6 +23,8 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'roundabout-star': roundaboutStar,
   pond,
   'basketball-court': basketballCourt,
+  square,
+  'car-park': carPark,
   'street-lamp': streetLamp,
   bench,
   'notice-board': noticeBoard,

@@ -1,0 +1,12 @@
+{
+  "id": "bakery",
+  "name": "Forno",
+  "kind": "shop",
+  "at": { "area": "town", "x": -29.25, "z": 8.5 },
+  "door": { "x": -29.25, "z": 12.5 },
+  "shape": "house",
+  "variant": "bakery",
+  "block": { "halfWidth": 3, "halfDepth": 2.4 },
+  "opens": {},
+  "lines": [{ "text": "Il pane di oggi ha la forma di una stella. Quello di domani è un segreto." }]
+}

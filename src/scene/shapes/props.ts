@@ -6,6 +6,7 @@ export const WINDMILL_HUB: Triple = [0, 9, 0.6];
 const ROLL_RADIUS = 2.6;
 const ROLL_LENGTH = 26;
 const ROAD_WIDTH = 5.4;
+const PARKING_LINES = 6;
 
 export const windmill: ShapeBuilder = ({ color = 'white', variant }) => {
   const [hubX, hubY, hubZ] = WINDMILL_HUB;
@@ -42,6 +43,18 @@ export const basketballCourt: ShapeBuilder = ({ color = 'orange' }) => {
     ]),
   ];
 };
+
+export const square: ShapeBuilder = ({ color = 'sand' }) => [
+  part(mat(6, 4, 0.6), 'kerb', [0, 0.04, 0], { flat: true }),
+  part(mat(5.4, 3.4, 0.4), color, [0, 0.08, 0], { flat: true }),
+];
+
+export const carPark: ShapeBuilder = ({ color = 'asphalt' }) => [
+  part(mat(13, 5.2, 0.8), color, [0, 0.04, 0], { flat: true }),
+  ...Array.from({ length: PARKING_LINES }, (_, index) =>
+    part(mat(0.16, 4, 0.05), 'white', [(index - (PARKING_LINES - 1) / 2) * 2.2, 0.08, 0.2], { flat: true }),
+  ),
+];
 
 export const noticeBoard: ShapeBuilder = ({ color = 'red' }) => {
   const notes: [SlotName, number, number, number][] = [
