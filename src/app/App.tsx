@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { nearestDoor } from '../core/spots';
 import { ConsoleFrame } from '../ui/ConsoleFrame';
+import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
 import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
 import { LoadingScreen } from '../ui/LoadingScreen';
@@ -56,17 +57,20 @@ export function App({ game }: { game: Game }) {
   }, [controls, game, screen, world]);
 
   return (
-    <ConsoleFrame controls={controls}>
-      <canvas ref={canvas} role="img" aria-label={texts['city-view']} />
-      {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
-      {screen !== 'loading' && <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} />}
-      {screen === 'playing' && isTouch && <Joystick label={texts.joystick} onSteer={controls.point} />}
-      {screen === 'stale' && <StaleNotice texts={texts} onContinue={continueHere} />}
-      {screen === 'failed' && (
-        <p class="message" role="alert">
-          {texts['missing-webgl']}
-        </p>
-      )}
-    </ConsoleFrame>
+    <>
+      <DevelopmentRibbon texts={texts} />
+      <ConsoleFrame controls={controls}>
+        <canvas ref={canvas} role="img" aria-label={texts['city-view']} />
+        {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
+        {screen !== 'loading' && <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} />}
+        {screen === 'playing' && isTouch && <Joystick label={texts.joystick} onSteer={controls.point} />}
+        {screen === 'stale' && <StaleNotice texts={texts} onContinue={continueHere} />}
+        {screen === 'failed' && (
+          <p class="message" role="alert">
+            {texts['missing-webgl']}
+          </p>
+        )}
+      </ConsoleFrame>
+    </>
   );
 }

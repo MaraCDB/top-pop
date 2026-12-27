@@ -27,7 +27,7 @@ export interface Controls {
 
 const isArrow = (key: string): key is Arrow => Object.hasOwn(ARROWS, key);
 const isControlKey = (key: string): key is ControlKey => isArrow(key) || key === 'Enter' || key === 'Escape';
-const isOnButton = ({ target }: Event) => target instanceof Element && target.closest('button') !== null;
+const isOnButtonOrLink = ({ target }: Event) => target instanceof Element && target.closest('button, a[href]') !== null;
 
 /**
  * Creates the only place that turns the keyboard, the drawn pad and the joystick into commands: arrows and joystick steer, Enter (A) confirms and Escape (B) cancels.
@@ -96,7 +96,7 @@ export function createControls(): Controls {
         (event) => {
           const { key } = event;
           if (!isControlKey(key) || event.altKey || event.ctrlKey || event.metaKey) return;
-          if (key === 'Enter' && !event.repeat && isOnButton(event)) return;
+          if (key === 'Enter' && !event.repeat && isOnButtonOrLink(event)) return;
           event.preventDefault();
           if (!event.repeat) press(key);
         },

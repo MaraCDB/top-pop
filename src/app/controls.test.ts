@@ -77,6 +77,15 @@ describe('createControls', () => {
     expect(commands.steer).toHaveBeenLastCalledWith(RIGHT);
   });
 
+  it('leaves Enter to the link that has the focus, once per press', () => {
+    const link = document.body.appendChild(document.createElement('a'));
+    link.href = 'https://www.maramelchiori.it/';
+
+    expect(keyDown('Enter', {}, link)).toBe(true);
+    expect(keyDown('Enter', { repeat: true }, link)).toBe(false);
+    expect(commands.confirm).not.toHaveBeenCalled();
+  });
+
   it('lets a held Enter press the button with the focus only once', () => {
     const button = document.body.appendChild(document.createElement('button'));
 

@@ -103,6 +103,27 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Top Pop Ville' })).toBeTruthy();
   });
 
+  it('says that the game is in development while loading, playing and blocked', async () => {
+    const ribbonLink = () => screen.queryByRole('link', { name: texts['development-site'] });
+    render(<App game={game} />);
+    expect(loadingBar()).toBeTruthy();
+    expect(ribbonLink()).toBeTruthy();
+
+    await finish();
+    expect(loadingBar()).toBeNull();
+    expect(ribbonLink()).toBeTruthy();
+
+    saveInAnotherTab();
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    expect(ribbonLink()).toBeTruthy();
+  });
+
+  it('opens the link of the ribbon with Enter without sending the player anywhere', async () => {
+    await play();
+    expect(fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' })).toBe(true);
+    expect(world.goTo).not.toHaveBeenCalled();
+  });
+
   it('builds the city on the canvas, once', async () => {
     render(<App game={game} />);
     expect(createWorld).toHaveBeenCalledOnce();
@@ -247,6 +268,7 @@ describe('App', () => {
     await fail();
 
     expect(screen.getByRole('alert').textContent).toBe(texts['missing-webgl']);
+    expect(screen.getByRole('link', { name: texts['development-site'] })).toBeTruthy();
     expect(loadingBar()).toBeNull();
     expect(screen.queryByRole('button', { name: 'A piedi' })).toBeNull();
     pressKey('Enter');

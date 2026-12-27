@@ -1,6 +1,84 @@
+.ribbon {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding-top: env(safe-area-inset-top);
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+  -webkit-text-size-adjust: 100%;
+}
+
+.ribbon:not(:focus-within) {
+  overflow: clip;
+}
+
+.ribbon p {
+  margin: 0;
+  padding: 5px max(12px, env(safe-area-inset-right)) 5px max(12px, env(safe-area-inset-left));
+}
+
+.ribbon [aria-hidden] {
+  display: none;
+}
+
+.ribbon a {
+  display: inline-block;
+  margin: -5px 0;
+  padding: 5px 6px;
+  color: inherit;
+}
+
+.ribbon a:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track {
+    display: flex;
+    width: max-content;
+    animation: ribbon 13s linear infinite;
+  }
+
+  .ribbon p,
+  .ribbon [aria-hidden] {
+    display: block;
+    padding: 5px 24px;
+    white-space: nowrap;
+  }
+
+  .ribbon:focus-within .track {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    .ribbon:hover .track {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@keyframes ribbon {
+  to {
+    transform: translateX(calc(-100% / var(--copies)));
+  }
+}
+
+@media (max-width: 760px), (max-height: 480px) {
+  .ribbon {
+    position: static;
+    flex: none;
+  }
+}
+
 header {
   position: absolute;
-  top: max(14px, env(safe-area-inset-top));
+  top: 14px;
   left: max(16px, env(safe-area-inset-left));
   right: max(16px, env(safe-area-inset-right));
   display: flex;
