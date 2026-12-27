@@ -1,8 +1,6 @@
 import type { SlotName } from '../../core/sheets';
-import { ball, box, part, placement, placeParts, ring, signBoard, slab, star, tube, type Part, type ShapeBuilder } from '../kit';
+import { ball, box, part, placement, placeParts, ring, SIDES, signBoard, slab, star, tube, TURNED_TO_FRONT, type Part, type ShapeBuilder } from '../kit';
 
-const SIDES = [-1, 1];
-const FACING_FRONT = { rotation: [Math.PI / 2, 0, 0] as [number, number, number] };
 const FACE = placement([0, 3.2, 1.425]);
 const DAISY_PETALS = 9;
 
@@ -21,7 +19,7 @@ export const television: ShapeBuilder = ({ label }) => [
       part(slab(5.3, 4, 0.25, 0.8), 'ink', [-0.9, 0, 0.05]),
       part(slab(4.75, 3.45, 0.25, 0.7), 'screen', [-0.9, 0, 0.125]),
       part(star(0.85, 0.15), 'yellow', [-0.9, 0, 0.3]),
-      ...[1.3, 0.2].map((y) => part(tube(0.4, 0.4, 0.35), 'yellow', [2.85, y, 0.1], FACING_FRONT)),
+      ...[1.3, 0.2].map((y) => part(tube(0.4, 0.4, 0.35), 'yellow', [2.85, y, 0.1], TURNED_TO_FRONT)),
       ...Array.from({ length: 4 }, (_, index) => part(box(1.1, 0.12, 0.1, 0.05, 1), 'teal-dark', [2.85, -0.8 - index * 0.3, 0.05])),
     ],
     FACE,
@@ -56,7 +54,7 @@ export const lunchBasket: ShapeBuilder = ({ label }) => [
 
 function reel(x: number): Part[] {
   return [
-    part(tube(0.5, 0.5, 0.15, 20), 'white', [x, 2.4, 1.18], FACING_FRONT),
+    part(tube(0.5, 0.5, 0.15, 20), 'white', [x, 2.4, 1.18], TURNED_TO_FRONT),
     ...[0, 1, 2].map((index) =>
       part(box(0.13, 0.78, 0.08, 0.03, 1), 'ink', [x, 2.4, 1.26], { rotation: [0, 0, (index * Math.PI) / 3], flat: true }),
     ),

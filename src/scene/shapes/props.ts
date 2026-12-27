@@ -1,10 +1,8 @@
 import type { SlotName } from '../../core/sheets';
-import { ball, box, gable, mat, part, ring, selectGroup, slab, tube, type Part, type ShapeBuilder, type Triple } from '../kit';
+import { ball, box, gable, mat, part, ring, selectGroup, SIDES, slab, tube, TURNED_TO_FRONT, type Part, type ShapeBuilder, type Triple } from '../kit';
 
 export const WINDMILL_HUB: Triple = [0, 9, 0.6];
 
-const SIDES = [-1, 1];
-const LENGTHWISE = { rotation: [Math.PI / 2, 0, 0] as Triple };
 const ROLL_RADIUS = 2.6;
 const ROLL_LENGTH = 26;
 const ROAD_WIDTH = 5.4;
@@ -40,7 +38,7 @@ export const basketballCourt: ShapeBuilder = ({ color = 'orange' }) => {
     ...SIDES.flatMap((side) => [
       part(tube(0.1, 0.12, 2.6, 10), 'ink', [side * 4.2, 1.3, 0]),
       part(box(0.2, 1.1, 1.6, 0.08), 'white', [side * 4, 2.7, 0]),
-      part(ring(0.35, 0.06), 'red', [side * 3.6, 2.3, 0], LENGTHWISE),
+      part(ring(0.35, 0.06), 'red', [side * 3.6, 2.3, 0], TURNED_TO_FRONT),
     ]),
   ];
 };
@@ -64,7 +62,7 @@ export const noticeBoard: ShapeBuilder = ({ color = 'red' }) => {
 
 function rolledCarpet(): Part[] {
   const rollTube = (radius: number, length: number, slot: SlotName, flat: boolean) =>
-    part(tube(radius, radius, length, 36), slot, [0, ROLL_RADIUS, 0], { ...LENGTHWISE, flat });
+    part(tube(radius, radius, length, 36), slot, [0, ROLL_RADIUS, 0], { ...TURNED_TO_FRONT, flat });
   return [
     rollTube(ROLL_RADIUS, ROLL_LENGTH, 'grass', false),
     rollTube(ROLL_RADIUS + 0.04, ROAD_WIDTH + 0.9, 'kerb', true),
@@ -78,7 +76,7 @@ function rolledCarpet(): Part[] {
 function ribbon(slot: SlotName): Part[] {
   const knotHeight = ROLL_RADIUS * 2 + 0.3;
   return [
-    ...[-8, 0, 8].map((z) => part(tube(ROLL_RADIUS + 0.15, ROLL_RADIUS + 0.15, 1, 36), slot, [0, ROLL_RADIUS, z], LENGTHWISE)),
+    ...[-8, 0, 8].map((z) => part(tube(ROLL_RADIUS + 0.15, ROLL_RADIUS + 0.15, 1, 36), slot, [0, ROLL_RADIUS, z], TURNED_TO_FRONT)),
     part(ball(0.4), slot, [0, knotHeight, 0]),
     ...SIDES.map((side) =>
       part(ring(0.6, 0.2), slot, [0, knotHeight + 0.3, side * 0.85], { rotation: [side * -0.35, Math.PI / 2, 0], scale: [1.3, 0.8, 1] }),

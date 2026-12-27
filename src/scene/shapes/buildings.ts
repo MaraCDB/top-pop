@@ -1,5 +1,6 @@
 import type { SlotName } from '../../core/sheets';
-import { ball, box, cone, gable, lettering, part, placement, placeParts, signBoard, tube, type Part, type ShapeBuilder } from '../kit';
+import { ball, box, cone, gable, lettering, part, placement, placeParts, SIDES, signBoard, tube, type Part, type ShapeBuilder } from '../kit';
+import { LIGHT_SLOTS } from '../palette';
 
 interface HouseStyle {
   width: number;
@@ -29,7 +30,6 @@ export const HOUSE_STYLES: Record<string, HouseStyle> = {
 const FRIEND_WALLS: Partial<Record<SlotName, SlotName>> = { red: 'butter', blue: 'cream' };
 const FRIEND_HOUSE = { width: 4.4, depth: 3.4, height: 2.5, doorWidth: 1.1 };
 const WINDOW_OFFSET = 1.4;
-const SIDES = [-1, 1];
 const AWNING_STRIPES = 6;
 
 function houseBody({ width, depth, height, doorWidth, wall, roof }: HouseBody): Part[] {
@@ -86,7 +86,8 @@ function mailbox(label: string | undefined): Part[] {
   ];
 }
 
-export const friendHouse: ShapeBuilder = ({ color: roof = 'red', label, variant }) => {
+export const friendHouse: ShapeBuilder = ({ color, label, variant }) => {
+  const roof = color && !LIGHT_SLOTS.includes(color) ? color : 'red';
   const isLivedIn = variant === 'lived-in';
   const front = FRIEND_HOUSE.depth / 2;
   const shutterOffset = isLivedIn ? 0.565 : 0.15;

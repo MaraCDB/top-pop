@@ -41,6 +41,9 @@ interface PartOptions {
   flat?: boolean;
 }
 
+export const SIDES = [-1, 1];
+export const TURNED_TO_FRONT: { rotation: Triple } = { rotation: [Math.PI / 2, 0, 0] };
+
 const SIGN_THICKNESS = 0.3;
 const LETTERING_GAP = 0.02;
 

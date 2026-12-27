@@ -25,22 +25,24 @@ describe('createPalette', () => {
     expect(Object.values(pixelsOf(material.emissiveMap))).toEqual(SLOT_NAMES.map(() => [0, 0, 0, 255]));
   });
 
-  it('changes the pixels of one slot and no other', () => {
+  it.each(SLOT_NAMES)('changes the colour of %s and nothing else in the two textures', (slot) => {
     const { material, apply } = createPalette();
-    const before = pixelsOf(material.map);
+    const [colors, glow] = [pixelsOf(material.map), pixelsOf(material.emissiveMap)];
 
-    apply({ ...DAY_COLORS, grass: '#eef4f7' }, NO_GLOW);
+    apply({ ...DAY_COLORS, [slot]: '#123456' }, NO_GLOW);
 
-    expect(pixelsOf(material.map)).toEqual({ ...before, grass: [0xee, 0xf4, 0xf7, 255] });
+    expect(pixelsOf(material.map)).toEqual({ ...colors, [slot]: [0x12, 0x34, 0x56, 255] });
+    expect(pixelsOf(material.emissiveMap)).toEqual(glow);
   });
 
-  it('lights one slot with its own colour and no other', () => {
+  it.each(SLOT_NAMES)('lights %s with its own colour and nothing else in the two textures', (slot) => {
     const { material, apply } = createPalette();
-    const before = pixelsOf(material.emissiveMap);
+    const [colors, glow] = [pixelsOf(material.map), pixelsOf(material.emissiveMap)];
 
-    apply(DAY_COLORS, { ...NO_GLOW, window: 1 });
+    apply(DAY_COLORS, { ...NO_GLOW, [slot]: 1 });
 
-    expect(pixelsOf(material.emissiveMap)).toEqual({ ...before, window: [0x9f, 0xdc, 0xf2, 255] });
+    expect(pixelsOf(material.emissiveMap)).toEqual({ ...glow, [slot]: colors[slot] });
+    expect(pixelsOf(material.map)).toEqual(colors);
   });
 
   it('keeps the same material and textures, and asks to send them again', () => {

@@ -1,4 +1,4 @@
-import { BoxGeometry } from 'three';
+import { BoxGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bakeParts } from './bake';
 import { ball, box, lettering, part, type Part } from './kit';
@@ -33,6 +33,28 @@ describe('bakeParts', () => {
     const { outline } = bakeParts([part(new BoxGeometry(), 'red')]);
 
     expect(outline.getAttribute('position').count).toBe(8);
+  });
+
+  it('gives every corner of the outline a direction that points outwards', () => {
+    const { outline } = bakeParts([part(new BoxGeometry(), 'red')]);
+    const [corners, directions] = [outline.getAttribute('position'), outline.getAttribute('normal')];
+
+    for (let corner = 0; corner < corners.count; corner++) {
+      const direction = new Vector3().fromBufferAttribute(directions, corner);
+      expect(direction.length()).toBeCloseTo(1);
+      expect(direction.dot(new Vector3().fromBufferAttribute(corners, corner))).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps every triangle when only some geometries have an index', () => {
+    const parts = [part(new BoxGeometry(), 'red'), part(box(1, 1, 1), 'blue')];
+    const total = parts.reduce((sum, item) => sum + trianglesOf(item), 0);
+
+    const { fill, outline } = bakeParts(parts);
+
+    expect(parts.map(({ geometry }) => geometry.index !== null)).toEqual([true, false]);
+    expect(fill.getAttribute('position').count / 3).toBe(total);
+    expect(outline.index!.count / 3).toBe(total);
   });
 
   it('leaves the signs out and the parts unchanged', () => {

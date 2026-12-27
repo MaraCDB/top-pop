@@ -1,6 +1,5 @@
-import { ball, box, part, selectGroup, star, tube, type ShapeBuilder } from '../kit';
+import { ball, box, part, selectGroup, SIDES, star, tube, type ShapeBuilder } from '../kit';
 
-const SIDES = [-1, 1];
 const FENCE_POSTS = 5;
 const FENCE_STEP = 0.7;
 

@@ -44,6 +44,16 @@ describe('createSignTexture', () => {
     expect(context.measureText(text).width).toBeLessThanOrEqual((image as HTMLCanvasElement).width);
   });
 
+  it('gives each sign its own texture and canvas', async () => {
+    stubDrawing(() => Promise.resolve());
+    const sign = { text: 'Forno', width: 5, height: 1 };
+
+    const [first, second] = await Promise.all([createSignTexture(sign), createSignTexture(sign)]);
+
+    expect(first).not.toBe(second);
+    expect(first.image).not.toBe(second.image);
+  });
+
   it('still draws the text when the font cannot load', async () => {
     const context = stubDrawing(() => Promise.reject(new Error('offline')));
 

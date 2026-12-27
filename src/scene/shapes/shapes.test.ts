@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SHAPE_NAMES, SLOT_NAMES } from '../../core/names';
 import type { Crown, ShapeName, SlotName } from '../../core/sheets';
 import { bakeParts } from '../bake';
+import { LIGHT_SLOTS } from '../palette';
 import { shapes, type Part } from './index';
 import { HOUSE_STYLES } from './buildings';
 
@@ -27,7 +28,7 @@ const slotsOf = (parts: Part[]) => new Set(parts.map(({ slot }) => slot));
 const signsOf = (parts: Part[]) => parts.flatMap(({ sign }) => (sign ? [sign.text] : []));
 const triangleCount = (parts: Part[]) =>
   parts.reduce((total, { geometry }) => total + (geometry.index ?? geometry.getAttribute('position')).count / 3, 0);
-const isFinite = (values: ArrayLike<number>) => Array.from(values).every(Number.isFinite);
+const allFinite = (values: ArrayLike<number>) => Array.from(values).every(Number.isFinite);
 
 function boundsOf(parts: Part[]): Box3 {
   const bounds = new Box3();
@@ -53,7 +54,7 @@ describe('shapes', () => {
     expect(triangleCount(parts)).toBeLessThan(MAX_TRIANGLES);
     expect(parts.every(({ slot }) => SLOT_NAMES.includes(slot))).toBe(true);
     for (const geometry of [fill, outline, ...parts.map((item) => item.geometry)]) {
-      expect(Object.values(geometry.attributes).every(({ array }) => isFinite(array))).toBe(true);
+      expect(Object.values(geometry.attributes).every(({ array }) => allFinite(array))).toBe(true);
     }
     expect(fill.getAttribute('position').count / 3).toBe(triangleCount(parts.filter(({ sign }) => !sign)));
   });
@@ -76,13 +77,16 @@ describe('shapes', () => {
   });
 
   it('lights the windows of a friend house only when somebody lives there', () => {
-    const closed = shapes['friend-house']({ crown: 'green', variant: 'closed', label: 'Nilo' });
     const livedIn = shapes['friend-house']({ crown: 'green', variant: 'lived-in', label: 'Nilo' });
 
-    const lightSlots: SlotName[] = ['window', 'lamp', 'sign', 'sign-yellow', 'screen'];
-    expect(lightSlots.filter((slot) => slotsOf(closed).has(slot))).toEqual([]);
-    expect(lightSlots.filter((slot) => slotsOf(livedIn).has(slot))).toEqual(['window']);
-    expect(signsOf(closed)).toEqual([]);
+    expect(LIGHT_SLOTS.filter((slot) => slotsOf(livedIn).has(slot))).toEqual(['window']);
+  });
+
+  it.each(CROWNS)('keeps a closed friend house dark and without a name, whatever its colour, crown %s', (crown) => {
+    const closedHouses = [undefined, ...SLOT_NAMES].flatMap((color) => shapes['friend-house']({ crown, color, variant: 'closed', label: 'Nilo' }));
+
+    expect(LIGHT_SLOTS.filter((slot) => slotsOf(closedHouses).has(slot))).toEqual([]);
+    expect(signsOf(closedHouses)).toEqual([]);
   });
 
   it('paints the shape with the colour of its sheet', () => {

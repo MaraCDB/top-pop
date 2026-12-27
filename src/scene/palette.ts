@@ -43,6 +43,11 @@ export const DAY_COLORS: Record<SlotName, string> = {
   pink: '#ff9ec4',
 };
 
+/**
+ * The slots meant to give light at night: windows, lamps, signs and screens.
+ */
+export const LIGHT_SLOTS: readonly SlotName[] = ['window', 'lamp', 'sign', 'sign-yellow', 'screen'];
+
 const NO_GLOW = Object.fromEntries(SLOT_NAMES.map((slot) => [slot, 0])) as Record<SlotName, number>;
 const OUTLINE_PER_DISTANCE = 0.0016;
 const MIN_OUTLINE = 0.06;
