@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { tinyCatalog } from '../test/tiny-catalog';
+import { checkCatalog } from './check-catalog';
+import { parseSheets } from './schema';
+import type { Catalog, SheetFolder } from './sheets';
+
+function toFiles(catalog: Catalog): Record<string, unknown> {
+  return Object.fromEntries(
+    (Object.keys(catalog) as SheetFolder[])
+      .filter((folder) => folder !== 'texts')
+      .flatMap((folder) => Object.entries(catalog[folder]).map(([id, sheet]) => [`${folder}/${id}.json`, sheet])),
+  );
+}
+
+describe('parseSheets', () => {
+  it('groups valid sheets by folder and merges the texts', () => {
+    const { catalog, errors } = parseSheets({
+      ...toFiles(tinyCatalog()),
+      'texts/interface.json': { play: 'Gioca' },
+      'texts/board.json': { board: 'Bacheca' },
+    });
+
+    expect(errors).toEqual([]);
+    expect(catalog).toEqual({ ...tinyCatalog(), texts: { play: 'Gioca', board: 'Bacheca' } });
+  });
+
+  it('accepts the sheet types that have no sheets yet', () => {
+    const layer = { palette: { grass: '#8fd65a' }, glow: { window: 1 }, variants: { 'bench-1': 'hidden' }, light: { sun: 0.5 } };
+    const { catalog, errors } = parseSheets({
+      'seasons/spring.json': { id: 'spring', layer },
+      'days/fair.json': { id: 'fair', name: 'Fiera', date: '05-01', firstDate: '2027-05-01', layer: {}, story: 'fair', boardNote: 'Fiera!' },
+      'surprises/kite.json': {
+        id: 'kite',
+        at: { area: 'town', x: 1, z: 1 },
+        time: 'always',
+        node: { id: 'kite-node', shape: 'flower', x: 1, z: 1 },
+        lines: ['Un aquilone!'],
+        sticker: 'Aquilone',
+        boardNote: 'Guarda su.',
+      },
+      'catches/boot.json': { id: 'boot', name: 'Stivale', shape: 'flower', text: 'Uno stivale.' },
+      'items/vase.json': {
+        id: 'vase',
+        name: 'Vaso',
+        shape: 'flower',
+        footprint: { width: 1, depth: 1 },
+        surface: 'floor',
+        earnedBy: { surprise: 'kite' },
+      },
+    });
+
+    expect(errors).toEqual([]);
+    expect(catalog.seasons.spring.layer).toEqual(layer);
+  });
+
+  it('reports wrong fields in Italian with file and field', () => {
+    expect(parseSheets({ 'pieces/a.json': { id: 'b' } }).errors).not.toEqual([]);
+
+    const town = { ...tinyCatalog().pieces.town, anchor: { x: 0, z: 0, angle: 45 }, nodez: [] };
+    const { errors } = parseSheets({ 'pieces/town.json': town });
+
+    expect(errors.join('\n')).toContain('pieces/town.json, campo anchor.angle: ');
+    expect(errors.join('\n')).toContain('nodez');
+  });
+
+  it('leaves a missing sign object and missing hints to the catalog check', () => {
+    const story = structuredClone(tinyCatalog().stories.nilo) as unknown as Record<string, unknown> & {
+      chapters: { steps: Record<string, unknown>[] }[];
+    };
+    delete story.signObject;
+    delete story.chapters[0].steps[0].hints;
+
+    const { catalog, errors } = parseSheets({ ...toFiles(tinyCatalog()), 'stories/nilo.json': story });
+
+    expect(errors).toEqual([]);
+    expect(checkCatalog(catalog).join('\n')).toContain('signObject');
+    expect(checkCatalog(catalog).join('\n')).toContain('due hint');
+  });
+
+  it('reports a text key defined twice and an unknown folder', () => {
+    const { errors } = parseSheets({
+      'texts/a.json': { play: 'Gioca' },
+      'texts/b.json': { play: 'Via' },
+      'monsters/c.json': {},
+    });
+
+    expect(errors[0]).toContain('doppia');
+    expect(errors[1]).toContain('monsters');
+  });
+});

@@ -1,0 +1,270 @@
+import { SHAPE_NAMES, SLOT_NAMES } from './names';
+import type { Catalog, Condition, Line, LookLayer, SceneNode, SheetFolder, Spot, Step, StorySheet } from './sheets';
+
+const MAX_TEXT_LENGTH = 140;
+const MIN_GUIDE_DISTANCE = 3;
+
+/**
+ * Checks references, texts and story rules across the whole catalog and returns one Italian message for each problem.
+ */
+export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): string[] {
+  const errors: string[] = [];
+  const nodeFiles = new Map<string, string>();
+  const chapterFiles = new Map<string, string>();
+
+  const report = (file: string, field: string, message: string) => errors.push(`${file}, campo ${field}: ${message}`);
+  const sheetsOf = <Folder extends SheetFolder>(folder: Folder) =>
+    Object.entries(catalog[folder]).map(([id, sheet]) => ({ id, file: `${folder}/${id}.json`, sheet: sheet as Catalog[Folder][string] }));
+
+  function claimId(files: Map<string, string>, kind: string, id: string, file: string, field: string) {
+    const owner = files.get(id);
+    if (owner) report(file, field, `id di ${kind} "${id}" doppio, già usato in ${owner}`);
+    else files.set(id, file);
+  }
+
+  function claimLocalIds(file: string, field: string, entries: { id: string }[]) {
+    const ids = new Set<string>();
+    entries.forEach(({ id }, index) => {
+      if (ids.has(id)) report(file, `${field}.${index}.id`, `id "${id}" doppio`);
+      ids.add(id);
+    });
+  }
+
+  function checkReference(file: string, field: string, kind: string, exists: boolean, id: string) {
+    if (!exists) report(file, field, `${kind} "${id}" non esiste`);
+  }
+
+  const checkSheetReference = (file: string, field: string, kind: string, folder: SheetFolder, id: string) =>
+    checkReference(file, field, kind, Object.hasOwn(catalog[folder], id), id);
+  const checkNodeReference = (file: string, field: string, id: string) => checkReference(file, field, 'il nodo', nodeFiles.has(id), id);
+  const checkShape = (file: string, field: string, shape: string) =>
+    checkReference(file, field, 'la forma', (SHAPE_NAMES as readonly string[]).includes(shape), shape);
+  const checkSlot = (file: string, field: string, slot: string) =>
+    checkReference(file, field, 'il colore', (SLOT_NAMES as readonly string[]).includes(slot), slot);
+
+  function checkText(file: string, field: string, text: string) {
+    if (!text.trim()) report(file, field, 'testo vuoto');
+    else if (text.length > MAX_TEXT_LENGTH) report(file, field, `testo di ${text.length} caratteri, il massimo è ${MAX_TEXT_LENGTH}`);
+  }
+
+  function checkTextList(file: string, field: string, list: string[]) {
+    if (list.length === 0) report(file, field, 'testo vuoto');
+    list.forEach((text, index) => checkText(file, `${field}.${index}`, text));
+  }
+
+  function checkLines(file: string, field: string, lines: Line[]) {
+    lines.forEach(({ text, when }, index) => {
+      checkText(file, `${field}.${index}.text`, text);
+      if (when?.day !== undefined) checkSheetReference(file, `${field}.${index}.when.day`, 'la giornata', 'days', when.day);
+      if (when?.storyDone !== undefined) {
+        checkSheetReference(file, `${field}.${index}.when.storyDone`, 'la storia', 'stories', when.storyDone);
+      }
+      if (when?.stars) checkSheetReference(file, `${field}.${index}.when.stars.resident`, "l'abitante", 'residents', when.stars.resident);
+    });
+  }
+
+  function checkCondition(file: string, field: string, condition: Condition) {
+    if (condition.unrolled !== undefined) checkSheetReference(file, `${field}.unrolled`, 'il pezzo', 'pieces', condition.unrolled);
+    for (const resident of Object.keys(condition.stars ?? {})) {
+      checkSheetReference(file, `${field}.stars`, "l'abitante", 'residents', resident);
+    }
+  }
+
+  function checkSpot(file: string, field: string, spot: Spot) {
+    const exists = Object.hasOwn(catalog.pieces, spot.area) || Boolean(catalog.places[spot.area]?.interior);
+    checkReference(file, `${field}.area`, "l'area", exists, spot.area);
+  }
+
+  function checkNode(file: string, field: string, node: SceneNode) {
+    checkShape(file, `${field}.shape`, node.shape);
+    if (node.color !== undefined) checkSlot(file, `${field}.color`, node.color);
+    if (node.label !== undefined) checkText(file, `${field}.label`, node.label);
+    checkLines(file, `${field}.lines`, node.lines ?? []);
+  }
+
+  function checkLayer(file: string, layer: LookLayer) {
+    for (const slot of Object.keys(layer.palette ?? {})) checkSlot(file, 'layer.palette', slot);
+    for (const slot of Object.keys(layer.glow ?? {})) checkSlot(file, 'layer.glow', slot);
+    for (const node of Object.keys(layer.variants ?? {})) checkNodeReference(file, 'layer.variants', node);
+  }
+
+  function checkStep(file: string, field: string, step: Step) {
+    checkText(file, `${field}.goal`, step.goal);
+    if (step.hints?.length === 2) checkTextList(file, `${field}.hints`, step.hints);
+    else report(file, `${field}.hints`, 'ogni passo vuole due hint');
+    checkSpot(file, `${field}.guide`, step.guide);
+    switch (step.kind) {
+      case 'talk':
+      case 'deliver':
+        checkSheetReference(file, `${field}.resident`, "l'abitante", 'residents', step.resident);
+        checkTextList(file, `${field}.lines`, step.lines);
+        break;
+      case 'find': {
+        checkShape(file, `${field}.shape`, step.shape);
+        checkSpot(file, `${field}.at`, step.at);
+        checkText(file, `${field}.line`, step.line);
+        const distance = Math.hypot(step.guide.x - step.at.x, step.guide.z - step.at.z);
+        if (step.guide.area === step.at.area && distance < MIN_GUIDE_DISTANCE) {
+          report(file, `${field}.guide`, `la guida è a meno di ${MIN_GUIDE_DISTANCE} unità dall'oggetto da trovare`);
+        }
+        break;
+      }
+      case 'choose':
+        checkSheetReference(file, `${field}.resident`, "l'abitante", 'residents', step.resident);
+        checkText(file, `${field}.question`, step.question);
+        claimLocalIds(file, `${field}.options`, step.options);
+        step.options.forEach(({ text, reply, change }, index) => {
+          checkText(file, `${field}.options.${index}.text`, text);
+          checkText(file, `${field}.options.${index}.reply`, reply);
+          if (change) checkNodeReference(file, `${field}.options.${index}.change.node`, change.node);
+        });
+        break;
+      case 'use':
+        checkNodeReference(file, `${field}.node`, step.node);
+        checkText(file, `${field}.line`, step.line);
+        break;
+      case 'order':
+        checkText(file, `${field}.prompt`, step.prompt);
+        claimLocalIds(file, `${field}.pieces`, step.pieces);
+        step.pieces.forEach(({ text }, index) => checkText(file, `${field}.pieces.${index}.text`, text));
+        break;
+    }
+  }
+
+  function checkReward(file: string, field: string, story: StorySheet, chapter: string, itemId: string) {
+    checkSheetReference(file, field, "l'oggetto", 'items', itemId);
+    const earnedBy = catalog.items[itemId]?.earnedBy;
+    if (!earnedBy) return;
+    const isFromHere =
+      ('chapter' in earnedBy && earnedBy.chapter === chapter) || ('day' in earnedBy && catalog.days[earnedBy.day]?.story === story.id);
+    if (!isFromHere) report(file, field, `l'oggetto "${itemId}" dichiara un'altra provenienza`);
+  }
+
+  const folders = Object.keys(catalog) as SheetFolder[];
+  for (const folder of folders.filter((name) => name !== 'texts')) {
+    for (const { id, file, sheet } of sheetsOf(folder)) {
+      const sheetId = (sheet as { id: string }).id;
+      if (sheetId !== id) report(file, 'id', `l'id "${sheetId}" è diverso dal nome del file`);
+    }
+  }
+
+  const nodeLists = [
+    ...sheetsOf('pieces').map(({ file, sheet }) => ({ file, field: 'nodes', nodes: sheet.nodes })),
+    ...sheetsOf('places').map(({ file, sheet }) => ({ file, field: 'interior.nodes', nodes: sheet.interior?.nodes ?? [] })),
+    ...sheetsOf('surprises').map(({ file, sheet }) => ({ file, field: 'node', nodes: [sheet.node] })),
+  ];
+  for (const { file, field, nodes } of nodeLists) {
+    nodes.forEach((node, index) => claimId(nodeFiles, 'nodo', node.id, file, `${field}.${index}.id`));
+  }
+  for (const { file, sheet } of sheetsOf('stories')) {
+    sheet.chapters.forEach((chapter, index) => claimId(chapterFiles, 'capitolo', chapter.id, file, `chapters.${index}.id`));
+  }
+  for (const { file, field, nodes } of nodeLists) {
+    nodes.forEach((node, index) => checkNode(file, `${field}.${index}`, node));
+  }
+
+  for (const { file, sheet } of sheetsOf('pieces')) {
+    checkText(file, 'name', sheet.name);
+    checkText(file, 'lockedLine', sheet.lockedLine);
+    checkCondition(file, 'opens', sheet.opens);
+    claimLocalIds(file, 'streets', sheet.streets);
+    sheet.show?.pop.forEach((node, index) => checkNodeReference(file, `show.pop.${index}`, node));
+    sheet.winterShow?.pop.forEach((node, index) => checkNodeReference(file, `winterShow.pop.${index}`, node));
+  }
+
+  for (const { file, sheet } of sheetsOf('places')) {
+    checkText(file, 'name', sheet.name);
+    checkSpot(file, 'at', sheet.at);
+    checkShape(file, 'shape', sheet.shape);
+    if (sheet.color !== undefined) checkSlot(file, 'color', sheet.color);
+    checkCondition(file, 'opens', sheet.opens);
+    checkLines(file, 'lines', sheet.lines);
+    if (sheet.lockedLine !== undefined) checkText(file, 'lockedLine', sheet.lockedLine);
+    else if (sheet.kind === 'closed') report(file, 'lockedLine', 'un luogo chiuso vuole la sua frase');
+    if (sheet.boardNote !== undefined) checkText(file, 'boardNote', sheet.boardNote);
+    if ((sheet.kind === 'room' || sheet.kind === 'lookout') && !sheet.interior) {
+      report(file, 'interior', `un luogo di tipo ${sheet.kind} vuole un interno`);
+    }
+  }
+
+  for (const { file, sheet } of sheetsOf('residents')) {
+    checkText(file, 'name', sheet.name);
+    checkSpot(file, 'at', sheet.at);
+    if (sheet.home !== null) {
+      checkReference(file, 'home', 'la casa', nodeFiles.has(sheet.home) || Object.hasOwn(catalog.places, sheet.home), sheet.home);
+    }
+    checkLines(file, 'lines', sheet.lines);
+    checkLines(file, 'boardNotes', sheet.boardNotes);
+  }
+
+  for (const { file, sheet } of sheetsOf('stories')) {
+    checkSheetReference(file, 'leader', "l'abitante", 'residents', sheet.leader);
+    if (sheet.signObject === undefined) report(file, 'signObject', "manca l'oggetto del segno");
+    else checkShape(file, 'signObject', sheet.signObject);
+    if (sheet.signAt) checkSpot(file, 'signAt', sheet.signAt);
+    const stepFiles = new Map<string, string>();
+    sheet.chapters.forEach((chapter, chapterIndex) => {
+      const field = `chapters.${chapterIndex}`;
+      checkText(file, `${field}.title`, chapter.title);
+      checkCondition(file, `${field}.condition`, chapter.condition);
+      chapter.cast?.forEach((resident, index) => checkSheetReference(file, `${field}.cast.${index}`, "l'abitante", 'residents', resident));
+      chapter.steps.forEach((step, index) => {
+        claimId(stepFiles, 'passo', step.id, file, `${field}.steps.${index}.id`);
+        checkStep(file, `${field}.steps.${index}`, step);
+      });
+      chapter.changes.forEach(({ node }, index) => checkNodeReference(file, `${field}.changes.${index}.node`, node));
+      chapter.rewards.forEach((item, index) => checkReward(file, `${field}.rewards.${index}`, sheet, chapter.id, item));
+    });
+  }
+
+  for (const { file, sheet } of sheetsOf('seasons')) checkLayer(file, sheet.layer);
+
+  for (const { file, sheet } of sheetsOf('days')) {
+    checkText(file, 'name', sheet.name);
+    checkText(file, 'boardNote', sheet.boardNote);
+    checkSheetReference(file, 'story', 'la storia', 'stories', sheet.story);
+    checkLayer(file, sheet.layer);
+  }
+
+  for (const { id, file, sheet } of sheetsOf('surprises')) {
+    checkSpot(file, 'at', sheet.at);
+    checkTextList(file, 'lines', sheet.lines);
+    checkText(file, 'sticker', sheet.sticker);
+    checkText(file, 'boardNote', sheet.boardNote);
+    if (sheet.item !== undefined) {
+      checkSheetReference(file, 'item', "l'oggetto", 'items', sheet.item);
+      const earnedBy = catalog.items[sheet.item]?.earnedBy;
+      if (earnedBy && !('surprise' in earnedBy && earnedBy.surprise === id)) {
+        report(file, 'item', `l'oggetto "${sheet.item}" dichiara un'altra provenienza`);
+      }
+    }
+  }
+
+  for (const { file, sheet } of sheetsOf('catches')) {
+    checkText(file, 'name', sheet.name);
+    checkText(file, 'text', sheet.text);
+    checkShape(file, 'shape', sheet.shape);
+  }
+
+  for (const { file, sheet } of sheetsOf('items')) {
+    checkText(file, 'name', sheet.name);
+    checkShape(file, 'shape', sheet.shape);
+    const { earnedBy } = sheet;
+    if ('chapter' in earnedBy) {
+      checkReference(file, 'earnedBy.chapter', 'il capitolo', chapterFiles.has(earnedBy.chapter), earnedBy.chapter);
+    } else if ('day' in earnedBy) {
+      checkSheetReference(file, 'earnedBy.day', 'la giornata', 'days', earnedBy.day);
+    } else {
+      checkSheetReference(file, 'earnedBy.surprise', 'la sorpresa', 'surprises', earnedBy.surprise);
+    }
+  }
+
+  for (const [key, text] of Object.entries(catalog.texts)) checkText('texts', key, text);
+
+  for (const releasedId of releasedIds) {
+    const [folder, id] = releasedId.split('/');
+    if (!Object.hasOwn(catalog[folder as SheetFolder] ?? {}, id)) errors.push(`${releasedId}: id già pubblicato e ora sparito`);
+  }
+
+  return errors;
+}
