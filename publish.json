@@ -1,5 +1,6 @@
 {
-  "output": "mockup",
+  "build": "npm ci && npm run build",
+  "output": "dist",
   "card": {
     "name": "Top Pop Ville",
     "logo": "assets/logo-card.webp",
