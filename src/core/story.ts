@@ -1,5 +1,5 @@
 import { availableChapter, nextChapter, progressOf, rollStatus } from './rules';
-import type { Catalog, Change, Chapter, Spot, Step, Time } from './sheets';
+import type { Catalog, Change, Chapter, ResidentSheet, Spot, Step, Time } from './sheets';
 import type { GameState, StoryProgress } from './state';
 
 export type StoryAction =
@@ -75,31 +75,53 @@ export function helpTarget(state: GameState, catalog: Catalog, story: string): {
   return scene && { time: sceneTime(catalog, scene), spot: scene.step.guide };
 }
 
-function isInCast(state: GameState, catalog: Catalog, resident: string): boolean {
-  return Object.keys(catalog.stories).some((story) => {
+function scenesInProgress(state: GameState, catalog: Catalog): Scene[] {
+  const stories = Object.keys(catalog.stories);
+  const followedFirst = state.followed === null ? stories : [...new Set([state.followed, ...stories])];
+  return followedFirst.flatMap((story) => {
     const scene = sceneOf(state, catalog, story);
-    if (!scene?.isStarted) return false;
-    return scene.chapter.cast?.includes(resident) || scene.step.cast?.some((member) => member.resident === resident);
+    return scene?.isStarted ? [scene] : [];
   });
 }
 
-function isPresent(state: GameState, catalog: Catalog, resident: string): boolean {
-  const time = residentTime(catalog, resident);
-  return time === null || time === state.time || isInCast(state, catalog, resident);
+/**
+ * Returns where a resident is now, or null when they are not around. The `cast` of a step in progress, in any story, gives them a place of its own; otherwise they stand in their usual place.
+ * There they are at their time of day, or at any time when the `cast` of a chapter in progress names them. A resident who is only in the stories also needs a step or a `cast` that names them.
+ */
+export function residentSpot(resident: ResidentSheet, state: GameState, catalog: Catalog): Spot | null {
+  const { id, at, presence, onlyInStory } = resident;
+  const scenes = scenesInProgress(state, catalog);
+  const member = scenes.flatMap(({ step }) => step.cast ?? []).find((actor) => actor.resident === id);
+  if (member) return member.at;
+  if (scenes.some(({ chapter }) => chapter.cast?.includes(id))) return at;
+  const isCalled = !onlyInStory || scenes.some(({ step }) => 'resident' in step && step.resident === id);
+  return isCalled && (presence === 'always' || presence === state.time) ? at : null;
+}
+
+/**
+ * Tells whether a resident is around now.
+ */
+export function isPresent(resident: ResidentSheet, state: GameState, catalog: Catalog): boolean {
+  return residentSpot(resident, state, catalog) !== null;
+}
+
+function canAnswer(state: GameState, catalog: Catalog, resident: string): boolean {
+  const sheet = catalog.residents[resident];
+  return !sheet || isPresent(sheet, state, catalog);
 }
 
 function isServedBy(state: GameState, catalog: Catalog, step: Step, action: StepAction): boolean {
   switch (step.kind) {
     case 'talk':
-      return action.type === 'talk' && action.resident === step.resident && isPresent(state, catalog, step.resident);
+      return action.type === 'talk' && action.resident === step.resident && canAnswer(state, catalog, step.resident);
     case 'deliver':
-      return action.type === 'give' && action.resident === step.resident && isPresent(state, catalog, step.resident);
+      return action.type === 'give' && action.resident === step.resident && canAnswer(state, catalog, step.resident);
     case 'find':
       return action.type === 'take' && action.object === step.object;
     case 'use':
       return action.type === 'use' && action.node === step.node;
     case 'choose':
-      return action.type === 'choose' && step.options.some(({ id }) => id === action.option) && isPresent(state, catalog, step.resident);
+      return action.type === 'choose' && step.options.some(({ id }) => id === action.option) && canAnswer(state, catalog, step.resident);
     case 'order':
       return action.type === 'order' && action.pieces.every((piece) => step.pieces.some(({ id }) => id === piece));
   }
@@ -154,16 +176,11 @@ function finishStep(state: GameState, catalog: Catalog, scene: Scene, action: St
 }
 
 function playStepAction(state: GameState, catalog: Catalog, action: StepAction): StoryResult {
-  const followedFirst = state.followed === null ? Object.keys(catalog.stories) : [state.followed, ...Object.keys(catalog.stories)];
-  for (const story of followedFirst) {
-    const scene = sceneOf(state, catalog, story);
-    if (scene?.isStarted && isServedBy(state, catalog, scene.step, action)) {
-      return isWrongOrder(scene.step, action)
-        ? { state, events: [{ type: 'wrongOrder', story }] }
-        : finishStep(state, catalog, scene, action);
-    }
-  }
-  return { state, events: [] };
+  const scene = scenesInProgress(state, catalog).find(({ step }) => isServedBy(state, catalog, step, action));
+  if (!scene) return { state, events: [] };
+  return isWrongOrder(scene.step, action)
+    ? { state, events: [{ type: 'wrongOrder', story: scene.story }] }
+    : finishStep(state, catalog, scene, action);
 }
 
 /**

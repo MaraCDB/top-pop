@@ -1,8 +1,9 @@
-import { Mesh, Texture, Vector3, type PerspectiveCamera, type Scene } from 'three';
+import { Mesh, Texture, Vector3, type Color, type PerspectiveCamera, type Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { createGame, type Game } from '../app/game';
 import { distanceBetween } from '../core/geometry';
+import { BASE_LOOK } from '../core/look';
 import { buildCityArea, isWayClear, openPieces } from '../core/movement';
 import type { Spot } from '../core/sheets';
 import { FakeStorage } from '../test/fake-storage';
@@ -322,6 +323,76 @@ describe('createWorld', () => {
       const calm = await carsAfterSecond(true, milliseconds);
       calm.forEach((place, index) => expect(place).toBeCloseTo(smooth[index], 5));
     }
+  });
+
+  it('takes the look of the game at the start and follows the time of day', async () => {
+    const skyColor = () => (scene.background as Color).getHexString();
+    game.change((state) => ({ ...state, time: 'night' }));
+    const world = await open();
+    expect(skyColor()).toBe('27305f');
+
+    progress.length = 0;
+    game.change((state) => ({ ...state, time: 'day' }));
+    world.frame(FRAME);
+    expect(skyColor()).toBe('bfe6ee');
+    expect(progress).toEqual([]);
+  });
+
+  it('keeps the look put by hand until the stories, the time or the date change', async () => {
+    const skyColor = () => (scene.background as Color).getHexString();
+    const world = await open();
+    world.applyLook({ ...BASE_LOOK, light: { ...BASE_LOOK.light, sky: '#123456' } });
+    game.change((state) => ({ ...state, riding: !state.riding }));
+    world.frame(FRAME);
+    expect(skyColor()).toBe('123456');
+
+    game.change((state) => ({ ...state, time: 'night' }));
+    world.frame(FRAME);
+    expect(skyColor()).toBe('27305f');
+  });
+
+  it('opens the way and draws the shadows again when a look hides a solid node', async () => {
+    const source = loadCatalog();
+    const [lamp] = source.pieces.town.nodes.filter(({ shape }) => shape === 'street-lamp');
+    source.seasons.winter.layer.variants = { [lamp.id]: 'hidden' };
+    game = createGame(source, new FakeStorage(), () => new Date(2026, 5, 1));
+    const world = await open();
+    const crossLamp = () => {
+      game.change((state) => ({ ...state, where: { area: 'town', x: lamp.x - 2, z: lamp.z } }));
+      world.steer({ x: 1, z: 0 });
+      let detour = 0;
+      for (let count = 0; count < 60 && game.state.where.x < lamp.x + 1; count++) {
+        world.frame(FRAME);
+        detour = Math.max(detour, Math.abs(game.state.where.z - lamp.z));
+      }
+      world.steer(null);
+      return detour;
+    };
+    expect(crossLamp()).toBeGreaterThan(0.5);
+
+    stage.refreshShadows.mockClear();
+    world.applyLook({ ...BASE_LOOK, variants: { [lamp.id]: 'hidden' } });
+    expect(stage.refreshShadows).toHaveBeenCalledOnce();
+    expect(crossLamp()).toBeCloseTo(0);
+  });
+
+  it('builds the city again, with the player where it was, when the date brings another crown', async () => {
+    let today = new Date(2026, 11, 20, 23, 59);
+    game = createGame(catalog, new FakeStorage(), () => today);
+    const world = await open();
+    const { where } = world.status;
+    progress.length = 0;
+
+    today = new Date(2026, 11, 21);
+    world.frame(FRAME);
+    expect(world.status.isReady).toBe(false);
+    expect(progress[0]).toEqual([0, 1]);
+
+    await settle();
+    world.frame(FRAME);
+    expect(reachedTotal()).toHaveLength(1);
+    expect(world.status.where).toBe(where);
+    expect(world.status.isReady).toBe(true);
   });
 
   it('starts again from the loading screen after a lost graphics context, with the player where it was', async () => {

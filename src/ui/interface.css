@@ -185,6 +185,56 @@ header {
   color: #fff;
 }
 
+.clock {
+  position: absolute;
+  top: 14px;
+  right: max(16px, env(safe-area-inset-right));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--sun);
+  box-shadow: 0 4px 0 #23264d40;
+}
+
+.clock:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.clock-face {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: #d3e6c4;
+  color: var(--ink);
+  font: 700 18px/1 Lexend, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+
+.clock.night .clock-face {
+  background: var(--ink);
+  color: #ffe08a;
+}
+
+.clock svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.phone .clock {
+  top: 66px;
+}
+
 nav {
   position: absolute;
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -383,6 +433,10 @@ nav button {
 
   header {
     justify-content: flex-end;
+  }
+
+  .clock {
+    top: 66px;
   }
 
   .loading,

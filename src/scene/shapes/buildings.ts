@@ -1,6 +1,6 @@
 import type { SlotName } from '../../core/sheets';
 import { ball, box, cone, gable, lettering, part, placement, placeParts, SIDES, signBoard, tube, type Part, type ShapeBuilder } from '../kit';
-import { LIGHT_SLOTS } from '../palette';
+import { LIGHT_SLOTS } from '../../core/look';
 
 interface HouseStyle {
   width: number;

@@ -1,4 +1,5 @@
 import { BackSide, Color, DataTexture, MathUtils, MeshBasicMaterial, MeshToonMaterial, RedFormat, SRGBColorSpace } from 'three';
+import { DAY_COLORS, NO_GLOW } from '../core/look';
 import { SLOT_NAMES } from '../core/names';
 import type { SlotName } from '../core/sheets';
 
@@ -7,52 +8,6 @@ export interface Palette {
   apply(colors: Record<SlotName, string>, glow: Record<SlotName, number>): void;
 }
 
-export const DAY_COLORS: Record<SlotName, string> = {
-  grass: '#7ccf4f',
-  'grass-dark': '#5fb53f',
-  asphalt: '#5a5f73',
-  kerb: '#d9dde6',
-  white: '#ffffff',
-  sand: '#f0d9a4',
-  red: '#e5342b',
-  blue: '#2f7fd6',
-  yellow: '#ffc629',
-  green: '#2f9e4f',
-  ink: '#23264d',
-  wood: '#a8663a',
-  leaves: '#3fa34d',
-  'leaves-dark': '#2f8f46',
-  'leaves-light': '#58b84a',
-  window: '#9fdcf2',
-  lamp: '#fff3b0',
-  sign: '#ffffff',
-  'sign-yellow': '#ffc629',
-  glass: '#bfe9f7',
-  screen: '#8fd3e8',
-  water: '#4fbfe6',
-  cream: '#ffe9c2',
-  butter: '#ffd76a',
-  orange: '#f08c3a',
-  coral: '#ef4f3c',
-  'coral-dark': '#d23c2b',
-  teal: '#16918d',
-  'teal-dark': '#0f6f6c',
-  'teal-light': '#1ba8a2',
-  purple: '#6a48b8',
-  'purple-dark': '#4d3192',
-  pink: '#ff9ec4',
-};
-
-/**
- * The slots meant to give light at night: windows, lamps, signs and screens.
- */
-export const LIGHT_SLOTS: readonly SlotName[] = ['window', 'lamp', 'sign', 'sign-yellow', 'screen'];
-
-const NO_GLOW = Object.fromEntries(SLOT_NAMES.map((slot) => [slot, 0])) as Record<SlotName, number>;
-/**
- * The own light of the slots by day: only the screen of the home shines a little.
- */
-export const DAY_GLOW: Record<SlotName, number> = { ...NO_GLOW, screen: 0.25 };
 const OUTLINE_PER_DISTANCE = 0.0016;
 const MIN_OUTLINE = 0.06;
 const MAX_OUTLINE = 0.16;

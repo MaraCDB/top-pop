@@ -92,6 +92,19 @@ describe('the town', () => {
     expect([...trees, ...hills].filter((solid) => isWedge(gapToPoints(solid, edge))).map(({ id }) => id)).toEqual([]);
   });
 
+  it('lines the pavements with street lamps that never stop the player', () => {
+    const lamps = withId(byShape('street-lamp').map(({ id }) => id));
+    const fronts = listVisitables(catalog, []).map(({ front }) => front);
+    const distances = lamps.map((lamp) => gapToPoints(lamp, streetPoints));
+
+    expect(lamps).toHaveLength(24);
+    expect(Math.min(...distances)).toBeGreaterThanOrEqual(KERB_HALF_WIDTH);
+    expect(Math.max(...distances)).toBeLessThan(KERB_HALF_WIDTH + 1);
+    expect(pairsOf(lamps, solids).filter(({ gap }) => isWedge(gap))).toEqual([]);
+    expect(lamps.filter((lamp) => isWedge(gapToPoints(lamp, edge)) || gapToPoints(lamp, fronts) < NARROWEST_GAP).map(({ id }) => id)).toEqual([]);
+    expect(lamps.filter(({ x, z }) => !isInside(outline, { x, z }, WALKABLE_SCALE))).toEqual([]);
+  });
+
   it('keeps the western lawn free', () => {
     const lawn: Solid = { id: 'lawn', x: -21, z: 14, block: { halfWidth: 3.2, halfDepth: 2.2 } };
 

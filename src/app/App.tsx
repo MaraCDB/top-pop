@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BackToLab } from '../ui/BackToLab';
+import { ClockButton } from '../ui/ClockButton';
 import { ConsoleFrame } from '../ui/ConsoleFrame';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
 import { FrameSwitch } from '../ui/FrameSwitch';
@@ -28,6 +29,7 @@ export function App({ game }: { game: Game }) {
   const { world, progress, failure } = useWorld(canvas, game, !isTouch);
   const [isLoopBroken, setIsLoopBroken] = useState(false);
   const isRiding = useGameValue(game, ({ state }) => state.riding);
+  const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
   const { texts } = game.catalog;
 
@@ -40,6 +42,7 @@ export function App({ game }: { game: Game }) {
   const isRunning = screen === 'playing' || screen === 'visiting';
 
   const toggleRiding = settle(() => game.change((state) => ({ ...state, riding: !state.riding })));
+  const switchTime = settle(() => game.change((state) => ({ ...state, time: state.time === 'day' ? 'night' : 'day' })));
   const continueHere = settle(() => {
     game.continueHere();
     if (game.saveStatus === 'stale') reloadPage();
@@ -68,6 +71,7 @@ export function App({ game }: { game: Game }) {
         <canvas ref={canvas} role="img" aria-label={texts['city-view']} onPointerDownCapture={dropEarlyTap(settle)} />
         {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
         {screen !== 'loading' && <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} />}
+        {screen === 'playing' && <ClockButton texts={texts} time={time} onSwitch={switchTime} />}
         {screen === 'playing' && (isTouch || frame === 'phone') && <Joystick label={texts.joystick} onSteer={controls.point} />}
         {isRunning && <Visits catalog={game.catalog} near={near} opened={opened} onOpen={openNear} onClose={close} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}

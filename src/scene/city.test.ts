@@ -2,6 +2,7 @@ import { Box3, Mesh, Texture, Vector3, type Object3D } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { toWorld } from '../core/geometry';
+import { BASE_LOOK } from '../core/look';
 import { openPieces } from '../core/movement';
 import { listVisitables } from '../core/spots';
 import { tinyCatalog } from '../test/tiny-catalog';
@@ -13,8 +14,8 @@ vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
 
 const catalog = loadCatalog();
 
-async function build(source = catalog, signal = new AbortController().signal): Promise<City> {
-  const city = createCity(source, [], createPalette(), signal);
+async function build(source = catalog, signal = new AbortController().signal, look = BASE_LOOK): Promise<City> {
+  const city = createCity(source, [], createPalette(), look, signal);
   for (const step of city.groups.flat()) await step();
   return city;
 }
@@ -45,7 +46,7 @@ describe('listPlants', () => {
 
 describe('createCity', () => {
   it('makes nothing before its steps run', () => {
-    expect(meshesOf(createCity(catalog, [], createPalette(), new AbortController().signal).root)).toHaveLength(0);
+    expect(meshesOf(createCity(catalog, [], createPalette(), BASE_LOOK, new AbortController().signal).root)).toHaveLength(0);
   });
 
   it('draws the whole town with few meshes', async () => {
@@ -131,6 +132,91 @@ describe('createCity', () => {
     animate(1);
 
     expect(turned() - still).toBe(2);
+  });
+
+  it('shows the light under the lamps only while the lamps are lit, with one mesh for the whole town', async () => {
+    const { root, applyLook } = await build();
+    const halos = meshesOf(root).filter(({ visible }) => !visible);
+    expect(halos).toHaveLength(1);
+
+    applyLook({ ...BASE_LOOK, glow: { ...BASE_LOOK.glow, lamp: 1 } });
+    expect(halos[0].visible).toBe(true);
+    applyLook(BASE_LOOK);
+    expect(halos[0].visible).toBe(false);
+  });
+
+  it('dresses the plants with the crown of the look it is built with', async () => {
+    const green = await build();
+    const snowy = await build(catalog, undefined, { ...BASE_LOOK, crown: 'snow' });
+
+    expect(verticesDrawn(snowy.root)).not.toBe(verticesDrawn(green.root));
+  });
+
+  describe('with nodes that a look can change', () => {
+    const CHANGEABLE = ['house-1', 'windmill', 'tree-1'];
+    const lookWith = (variants: Record<string, string>) => ({ ...BASE_LOOK, variants });
+
+    function changeableCatalog() {
+      const source = loadCatalog();
+      source.seasons.winter.layer.variants = Object.fromEntries(CHANGEABLE.map((id) => [id, 'hidden']));
+      return source;
+    }
+
+    it('draws again only the nodes whose variant is new, and frees the old drawing', async () => {
+      const { root, targets, applyLook } = await build(changeableCatalog());
+      const before = meshesOf(root);
+      const all = verticesDrawn(root);
+      const freed = vi.fn();
+      for (const { geometry } of before) geometry.addEventListener('dispose', freed);
+      const hasHouse = () => targets.some(({ target }) => target.id === 'house-1');
+
+      expect(applyLook(BASE_LOOK)).toBe(false);
+      expect(applyLook(lookWith({ 'house-1': 'hidden' }))).toBe(true);
+      const after = meshesOf(root);
+      const removed = before.filter((mesh) => !after.includes(mesh));
+      expect(removed.length).toBeGreaterThan(0);
+      expect(removed.length).toBeLessThanOrEqual(3);
+      expect(after.every((mesh) => before.includes(mesh))).toBe(true);
+      expect(freed).toHaveBeenCalledTimes(removed.length);
+      expect(hasHouse()).toBe(false);
+
+      expect(applyLook(lookWith({ 'house-1': 'hidden' }))).toBe(false);
+      expect(applyLook(BASE_LOOK)).toBe(true);
+      expect(hasHouse()).toBe(true);
+      expect(verticesDrawn(root)).toBe(all);
+    });
+
+    it('starts with the variants of its look and stops turning what is hidden', async () => {
+      const { root, targets, animate, applyLook } = await build(changeableCatalog(), undefined, lookWith({ 'house-1': 'hidden', windmill: 'hidden' }));
+      const turned = () => {
+        let count = 0;
+        root.traverse(({ rotation }) => (count += rotation.z !== 0 ? 1 : 0));
+        return count;
+      };
+      expect(targets.some(({ target }) => target.id === 'house-1')).toBe(false);
+      const still = turned();
+      animate(1);
+      expect(turned()).toBe(still);
+
+      applyLook(BASE_LOOK);
+      animate(1);
+      expect(turned()).toBe(still + 1);
+    });
+
+    it('keeps the number of plants of the quality for a plant that can change', async () => {
+      const { root, showPlants, applyLook } = await build(changeableCatalog());
+      showPlants(0);
+      const none = verticesDrawn(root);
+
+      applyLook(lookWith({ 'tree-1': 'hidden' }));
+      showPlants(0);
+      expect(verticesDrawn(root)).toBe(none);
+      applyLook(BASE_LOOK);
+      showPlants(0);
+      expect(verticesDrawn(root)).toBe(none);
+      showPlants(1);
+      expect(verticesDrawn(root)).toBeGreaterThan(none);
+    });
   });
 
   it('throws away the sign that arrives after the work was stopped', async () => {

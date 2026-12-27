@@ -44,6 +44,7 @@ describe('App', () => {
     goTo: vi.fn(),
     steer: vi.fn(),
     setView: vi.fn(),
+    applyLook: vi.fn(),
     project: vi.fn(),
     frame: vi.fn(),
     resize: vi.fn(),
@@ -388,6 +389,25 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'A piedi' }));
     expect(game.state.riding).toBe(false);
     expect(screen.getByRole('button', { name: 'Monopattino' })).toBeTruthy();
+  });
+
+  it('passes to the night and back with the clock, which goes away while a panel is open or the city is built', async () => {
+    const clock = () => screen.queryByRole('button', { name: /^È (giorno|notte)/ });
+    render(<App game={game} />);
+    expect(clock()).toBeNull();
+    await finish();
+    wait();
+
+    fireEvent.click(clock()!);
+    expect(game.state.time).toBe('night');
+    expect(clock()!.getAttribute('aria-label')).toBe('È notte. Passa al giorno');
+    wait();
+    fireEvent.click(clock()!);
+    expect(game.state.time).toBe('day');
+
+    wait();
+    fireEvent.click(visitButton()!);
+    expect(clock()).toBeNull();
   });
 
   it('has the joystick only on a touch screen, where a tap on the road does not move the player', async () => {

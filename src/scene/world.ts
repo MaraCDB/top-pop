@@ -1,16 +1,18 @@
 import { Scene, Vector3 } from 'three';
 import type { Game } from '../app/game';
+import { dayKey } from '../core/calendar';
 import { distanceBetween, isInside, toLocal, toWorld } from '../core/geometry';
+import { layersFor, resolveLook } from '../core/look';
 import { buildCityArea, createWalker, openPieces, SPEEDS, stepWalker } from '../core/movement';
 import { findSafeSpot } from '../core/spots';
-import type { Point, Spot } from '../core/sheets';
+import type { Look, Point, Spot } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
 import { createAvatar, DEFAULT_LOOK, type Avatar } from './avatar';
 import { runInSlices, type BuildStep } from './build-steps';
 import { createFollowCamera, type View } from './camera';
 import { createCity, listPlants, type City } from './city';
-import { addLights, DAY_LIGHT, type Lights } from './lights';
-import { createPalette, DAY_COLORS, DAY_GLOW, updateOutlineWidth } from './palette';
+import { addLights, type Lights } from './lights';
+import { createPalette, updateOutlineWidth } from './palette';
 import { findGround, findTarget, listenForTaps, rayThrough, type ScreenPoint, type Target } from './pick';
 import { createSlownessDetector, lowerQuality, type Quality } from './quality';
 import { createStage, emptyScene } from './stage';
@@ -33,6 +35,7 @@ export interface World {
   goTo(spot: Spot): void;
   steer(direction: Point | null): void;
   setView(view: View): void;
+  applyLook(look: Look): void;
   project(spot: Spot, height: number): { left: number; top: number; visible: boolean };
   frame(ms: number): void;
   resize(): void;
@@ -59,6 +62,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `onProgress` reaches the total only when a complete drawing is on the screen; after a lost graphics context it starts again from 0.
  * When that second building fails, the listeners get `failed` and the world can only be disposed of.
  * `movesOnRoadTap` tells whether a tap on the ground moves the player, as on a PC; a tap on a building always does.
+ * The look follows the stories, the time and the date of the game by itself; `applyLook` puts another one until the next of these changes. A new crown of the plants builds the city again, from the loading screen.
  * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
  */
 export async function createWorld(
@@ -73,7 +77,8 @@ export async function createWorld(
   const pieces = openPieces(catalog, unrolled);
   const plants = listPlants(pieces);
   const graph = buildStreetGraph(pieces);
-  const buildArea = (trees: number) => buildCityArea(catalog, unrolled, Object.fromEntries(plants.slice(trees).map((id) => [id, HIDDEN])));
+  const buildArea = () =>
+    buildCityArea(catalog, unrolled, { ...look.variants, ...Object.fromEntries(plants.slice(quality.trees).map((id) => [id, HIDDEN])) });
 
   const stage = createStage(canvas);
   const scene = new Scene();
@@ -83,7 +88,9 @@ export async function createWorld(
   const page = new AbortController();
 
   let quality = startingQuality;
-  let area = buildArea(quality.trees);
+  let dressedFor = lookSources();
+  let look = lookOfGame();
+  let area = buildArea();
   let view: View = 'city';
   let where = findSafeSpot(game.state.where, catalog, unrolled, area);
   let savedWhere = game.state.where;
@@ -94,6 +101,16 @@ export async function createWorld(
   let actors: Actors | null = null;
   let isReady = false;
   let work = new AbortController();
+  let startBuilding = () => {};
+
+  function lookSources() {
+    const { stories, time, albumDay } = game.state;
+    return [stories, time, albumDay, dayKey(game.now())];
+  }
+
+  function lookOfGame(): Look {
+    return resolveLook(layersFor(game.state, catalog, game.now()));
+  }
 
   function inCity(spot: Spot): Point {
     return toWorld(catalog.pieces[spot.area].anchor, spot);
@@ -123,6 +140,28 @@ export async function createWorld(
     resize();
   }
 
+  function applyLook(next: Look): void {
+    const hasNewCrown = next.crown !== look.crown;
+    look = next;
+    area = buildArea();
+    if (hasNewCrown && !work.signal.aborted) {
+      clear();
+      onProgress(0, 1);
+      startBuilding();
+      return;
+    }
+    if (!actors) return;
+    actors.lights.setLight(look.light);
+    if (actors.city.applyLook(look)) applyQuality();
+  }
+
+  function followLook(): void {
+    const sources = lookSources();
+    if (sources.every((source, index) => source === dressedFor[index])) return;
+    dressedFor = sources;
+    applyLook(lookOfGame());
+  }
+
   function updateScene(seconds: number, heading: Point | null): void {
     if (!actors) return;
     const { isCalm } = game;
@@ -138,10 +177,9 @@ export async function createWorld(
 
   async function build(signal: AbortSignal): Promise<boolean> {
     const palette = createPalette();
-    palette.apply(DAY_COLORS, DAY_GLOW);
-    const city = createCity(catalog, unrolled, palette, signal);
+    const city = createCity(catalog, unrolled, palette, look, signal);
     const addActors: BuildStep = () => {
-      const lights = addLights(scene, DAY_LIGHT);
+      const lights = addLights(scene, look.light);
       const avatar = createAvatar(game.state.player?.look ?? DEFAULT_LOOK);
       const traffic = pieces.flatMap(({ anchor, streets }) =>
         streets
@@ -159,6 +197,7 @@ export async function createWorld(
       actors = { city, lights, avatar, traffic };
     };
     const drawFirstTime: BuildStep = async () => {
+      city.applyLook(look);
       applyQuality();
       follower.jump();
       updateScene(0, null);
@@ -244,7 +283,7 @@ export async function createWorld(
     { signal: page.signal },
   );
   const firstDrawing = new Promise<void>((resolve, reject) => {
-    const startBuilding = () => {
+    startBuilding = () => {
       work = new AbortController();
       const { signal } = work;
       build(signal).then(
@@ -282,6 +321,7 @@ export async function createWorld(
       view = next;
       follower.setView(next);
     },
+    applyLook,
     project(spot, height) {
       const { x, z } = inCity(spot);
       const point = new Vector3(x, height, z).project(follower.camera);
@@ -292,12 +332,13 @@ export async function createWorld(
       };
     },
     frame(ms) {
+      followLook();
       if (!isReady) return;
       const lowered = slowness.addFrame(ms) ? lowerQuality(quality) : quality;
       if (lowered !== quality) {
         const hasFewerTrees = lowered.trees !== quality.trees;
         quality = lowered;
-        if (hasFewerTrees) area = buildArea(quality.trees);
+        if (hasFewerTrees) area = buildArea();
         applyQuality();
       }
       const seconds = Math.min(ms / 1000, MAX_FRAME_SECONDS);

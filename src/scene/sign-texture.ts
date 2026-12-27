@@ -1,6 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import { DAY_COLORS } from '../core/look';
 import type { Sign } from './kit';
-import { DAY_COLORS } from './palette';
 
 const CANVAS_WIDTH = 512;
 const FONT_FAMILY = '"Bagel Fat One"';

@@ -4,7 +4,7 @@ import { SHAPE_NAMES, SLOT_NAMES } from '../../core/names';
 import type { Crown, ShapeName, SlotName } from '../../core/sheets';
 import { bakeParts } from '../bake';
 import { CARPET_THICKNESS } from '../ground';
-import { LIGHT_SLOTS } from '../palette';
+import { LIGHT_SLOTS } from '../../core/look';
 import { shapes, type Part } from './index';
 import { HOUSE_STYLES } from './buildings';
 

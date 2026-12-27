@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { ShapeName, SlotName } from './names';
 import type {
   avatarLookSchema,
   catchSchema,
@@ -17,7 +18,7 @@ import type {
   surpriseSchema,
 } from './schema';
 
-export type { ShapeName, SlotName } from './names';
+export type { ShapeName, SlotName };
 
 export type PieceSheet = z.infer<typeof pieceSchema>;
 export type PlaceSheet = z.infer<typeof placeSchema>;
@@ -35,7 +36,11 @@ export type StepBase = z.infer<typeof stepBaseSchema>;
 export type Step = z.infer<typeof stepSchema>;
 export type LightLook = z.infer<typeof lightLookSchema>;
 export type LookLayer = z.infer<typeof lookLayerSchema>;
-export type Look = Required<Omit<LookLayer, 'light'>> & { light: LightLook };
+export type Look = Required<Omit<LookLayer, 'palette' | 'glow' | 'light'>> & {
+  palette: Record<SlotName, string>;
+  glow: Record<SlotName, number>;
+  light: LightLook;
+};
 
 export type SceneNode = PieceSheet['nodes'][number];
 export type Line = PlaceSheet['lines'][number];

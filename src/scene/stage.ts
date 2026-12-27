@@ -60,7 +60,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   };
 }
 
-function disposeMaterial(material: Material): void {
+/**
+ * Frees a material and its textures.
+ */
+export function disposeMaterial(material: Material): void {
   if ('map' in material) (material as MeshBasicMaterial).map?.dispose();
   if ('emissiveMap' in material) (material as unknown as { emissiveMap: MeshBasicMaterial['map'] }).emissiveMap?.dispose();
   material.dispose();

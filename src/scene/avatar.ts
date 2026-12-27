@@ -1,9 +1,10 @@
 import { BufferAttribute, CapsuleGeometry, Color, ConeGeometry, Group, Mesh, MeshToonMaterial, SphereGeometry, type BufferGeometry } from 'three';
+import { DAY_COLORS } from '../core/look';
 import type { AvatarLook, Point } from '../core/sheets';
 import { bakeParts } from './bake';
 import { ball, box, part, ring, SIDES, tube, type Part, type Triple } from './kit';
 import { createPersonShadow } from './lights';
-import { DAY_COLORS, outlineMaterial, toonGradient } from './palette';
+import { outlineMaterial, toonGradient } from './palette';
 
 export interface AvatarPose {
   at: Point;

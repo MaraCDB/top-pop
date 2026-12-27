@@ -5,7 +5,7 @@ import { tinyCatalog } from '../test/tiny-catalog';
 import { playUntil } from './playthrough';
 import type { Catalog, Spot, Step } from './sheets';
 import { newGame, type GameState } from './state';
-import { activeChanges, advanceStory, currentStep, helpTarget, requiredTime, type StoryAction } from './story';
+import { activeChanges, advanceStory, currentStep, helpTarget, isPresent, requiredTime, residentSpot, type StoryAction } from './story';
 
 const catalog = threeStoriesCatalog();
 const guide: Spot = { area: 'town', x: 0, z: 3 };
@@ -327,5 +327,54 @@ describe('activeChanges', () => {
 
     expect(answered.stories.nilo.done).not.toContain('nilo-3');
     expect(activeChanges(answered, sheets)).toContainEqual({ node: 'bench-1', variant: 'saturday' });
+  });
+});
+
+describe('residentSpot and isPresent', () => {
+  const { nilo, ines, teo } = catalog.residents;
+  const whoIsAround = (state: GameState, sheets = catalog) =>
+    Object.values(sheets.residents)
+      .filter((resident) => isPresent(resident, state, sheets))
+      .map(({ id }) => id);
+  const nearRoad: Spot = { area: 'town', x: 5, z: 3 };
+
+  it('follows the hours of each resident', () => {
+    expect(whoIsAround(start)).toEqual(['nilo', 'ines']);
+    expect(whoIsAround({ ...start, time: 'night' })).toEqual(['ines', 'teo']);
+    expect(residentSpot(nilo, start, catalog)).toEqual(nilo.at);
+    expect(residentSpot(teo, start, catalog)).toBeNull();
+  });
+
+  it('gathers everybody in the finale, at night, from the moment it starts', () => {
+    const inFinale = playUntil(catalog, start, { story: 'finale', chapter: 'finale-1', step: 'watch' });
+
+    expect(inFinale.time).toBe('night');
+    expect(whoIsAround(inFinale)).toEqual(['nilo', 'ines', 'teo']);
+    expect(whoIsAround({ ...inFinale, stories: { ...inFinale.stories, finale: { ...inFinale.stories.finale, step: null } } })).toEqual(['ines', 'teo']);
+  });
+
+  it('puts the cast of a step in progress in its place, also when another story is followed', () => {
+    const sheets = withNiloSteps({ ...talkToNilo, cast: [{ resident: 'teo', at: nearRoad }] });
+    const started = play(start, sheets, { type: 'start', story: 'nilo' });
+
+    expect(residentSpot(teo, start, sheets)).toBeNull();
+    expect(residentSpot(teo, started, sheets)).toEqual(nearRoad);
+    expect(residentSpot(teo, { ...started, followed: 'ines' }, sheets)).toEqual(nearRoad);
+    expect(residentSpot(ines, started, sheets)).toEqual(ines.at);
+  });
+
+  it('shows who is only in the stories when a step or a cast names them, at their hours', () => {
+    const baker = { ...nilo, id: 'baker', onlyInStory: true };
+    const askBaker = buildStep('ask-baker', guide, { kind: 'talk', resident: 'baker', lines: ['Ciao.'] });
+    const whenPlaying = (...steps: Step[]) => {
+      const sheets = withNiloSteps(...steps);
+      sheets.residents.baker = baker;
+      const started = play(start, sheets, { type: 'start', story: 'nilo' });
+      return [start, started, { ...started, time: 'night' as const }].map((state) => isPresent(baker, state, sheets));
+    };
+
+    expect(whenPlaying(talkToNilo, askBaker)).toEqual([false, false, false]);
+    expect(whenPlaying(askBaker)).toEqual([false, true, false]);
+    expect(whenPlaying({ ...talkToNilo, cast: [{ resident: 'baker', at: nearRoad }] })).toEqual([false, true, true]);
   });
 });

@@ -1,10 +1,8 @@
 import { ShaderLib, type DataTexture, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
+import { DAY_COLORS, NO_GLOW } from '../core/look';
 import { SLOT_NAMES } from '../core/names';
-import type { SlotName } from '../core/sheets';
-import { createPalette, DAY_COLORS, outlineMaterial, slotCoordinate, updateOutlineWidth } from './palette';
-
-const NO_GLOW = Object.fromEntries(SLOT_NAMES.map((slot) => [slot, 0])) as Record<SlotName, number>;
+import { createPalette, outlineMaterial, slotCoordinate, updateOutlineWidth } from './palette';
 
 function pixelsOf(texture: unknown): Record<string, number[]> {
   const pixels = Array.from((texture as DataTexture).image.data as Uint8ClampedArray);

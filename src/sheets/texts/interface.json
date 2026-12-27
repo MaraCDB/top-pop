@@ -12,6 +12,8 @@
   "frame-console": "Console",
   "ride": "Monopattino",
   "walk": "A piedi",
+  "switch-to-night": "È giorno. Passa alla notte",
+  "switch-to-day": "È notte. Passa al giorno",
   "look-at": "Guarda: {name}",
   "enter": "Entra: {name}",
   "look-at-roll": "Guarda il rotolo",
