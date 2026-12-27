@@ -1,6 +1,6 @@
 # Appunti di progetto
 
-Aggiornati al 27 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara: vanno rivisti prima della fase F1.
+Aggiornati al 27 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1.
 
 ## Deciso
 
@@ -25,9 +25,11 @@ Aggiornati al 27 dicembre 2026. Il design doc è stato approvato da Mara il 26 d
 - Tutto il lavoro si fa su `main`, senza rami di lavoro. Il mockup si pubblica subito su https://lab.maramelchiori.it/top-pop/ per provarlo dal telefono (`publish.json`, cartella `mockup`) (26 dicembre 2026).
 - Tutto il lavoro va tracciato anche su Workspace: il design doc sta nel repository e in copia completa nella documentazione del progetto TOP (26 dicembre 2026).
 - Niente quartieri a tema: in città le cose sono mescolate, soprattutto i mezzi. La città allarga i confini srotolandosi sui quattro lati e svela i mezzi. Fuori dal centro: luna park, zoo, cantiere, aeroporto, bosco. Mappa approvata, in `docs/content/world-ideas.md` (27 dicembre 2026).
-- Case degli amici: si vedono dall'inizio, chiuse, e si sbloccano una alla volta, così la città si popola. Nella prima versione solo l'esterno, con persiane, nome e luci di notte; gli interni dal primo aggiornamento (27 dicembre 2026).
+- Case degli amici: si vedono dall'inizio, chiuse, e si sbloccano una alla volta, così la città si popola. Nella prima versione solo l'esterno, con persiane, nome e luci di notte; gli interni dal primo aggiornamento. Sono sette: Nilo, Teo e Ines si sistemano alla fine della loro storia, le altre quattro restano vuote. Un tocco mostra una frase (27 dicembre 2026).
 - Filo di Adele approvato. Nella prima versione c'è un solo indizio: una "A" cucita sulla custodia vuota nella torretta, che nessuno spiega (27 dicembre 2026).
-- Sul telefono ci si muove con un joystick virtuale classico: il personaggio segue la direzione del dito. Il movimento per puntamento, come sul PC, sul telefono non va bene (27 dicembre 2026).
+- Sul telefono ci si muove con un joystick virtuale classico: il personaggio segue la direzione del dito. Il movimento per puntamento, come sul PC, sul telefono non va bene. Il joystick sta in basso a sinistra; toccare un luogo, una persona o un segno porta ancora lì il personaggio, toccare la strada no; le frecce sullo schermo ci sono solo nella console su PC (27 dicembre 2026).
+- Schermata di caricamento: la città si costruisce a pezzi dietro una barra che avanza, così il telefono non resta fermo (27 dicembre 2026).
+- `publish.json`: la F1 cambia solo `build` e `output`. `card` resta, altrimenti il gioco sparisce dalla pagina iniziale del Lab (27 dicembre 2026).
 - Stile visivo: cartone animato.
 - La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).
 - Tecnologia: Three.js. Ogni pezzo di città è una scheda (file di dati). Un editor visuale può arrivare dopo e leggerà le stesse schede. Scartati Godot e Unity (26 dicembre 2026).
@@ -45,8 +47,6 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 
 - **Edifici speciali futuri:** walkman = discoteca, carillon = luna park, macchina fotografica = capitali.
 - **Pet:** attività aperte, nessuna punizione per l'assenza.
-- **Sette case degli amici** (27 dicembre 2026): Nilo, Teo e Ines si sistemano alla fine della loro storia, le altre quattro restano vuote. È segnata **[P nuova]** nel design doc e si approva con la revisione prima della F1.
-- **Dettagli del joystick** (27 dicembre 2026): in basso a sinistra; toccare un luogo, una persona o un segno porta ancora lì il personaggio, toccare la strada no; frecce sullo schermo solo nella console su PC. **[P nuova]** nel design doc.
 - **Idee per allargare il mondo** (27 dicembre 2026): storie, personaggi, giochi, pet, giornate e ordine delle uscite, in `docs/content/world-ideas.md`. Sono approvati solo il filo di Adele, la mappa e le case.
 - **Forse, idea di Mara** (27 dicembre 2026): qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
 
@@ -81,6 +81,6 @@ Telefono: POCO M4 Pro 4G, Android 13, Chrome 159, scheda grafica Mali-G57 MC2. P
 
 Il piano è approvato e le storie sono su Workspace sotto TOP-1, una per fase: TOP-6 (F0), TOP-7 (F1), TOP-8 (F2), TOP-9 (F3), TOP-10 (F4), TOP-11 (F5), TOP-12 (F6), TOP-13 (F7), TOP-14 (F8).
 
-1. Mara rivede le modifiche del 27 dicembre a design doc, piano e idee per allargare il mondo (TOP-DOC-3, TOP-DOC-4, TOP-DOC-5, TOP-DOC-6). Da guardare soprattutto: le sette case, i dettagli del joystick, la schermata di caricamento e `publish.json`, dove la F1 cambia solo `build` e `output` e tiene `card`.
-2. TOP-6, fase F0: la prova di velocità è conclusa e registrata qui sopra. Manca solo il sì di Mara per cominciare la F1 (TOP-7).
-3. Poi il codice del gioco, una fase alla volta: ogni fase parte solo dopo il sì di Mara sul Pocophone.
+1. TOP-6, fase F0: chiusa il 27 dicembre 2026 con il sì di Mara.
+2. TOP-7, fase F1: in corso, Task 2-7 del piano. Il primo push della F1 sostituisce il mockup su https://lab.maramelchiori.it/top-pop/.
+3. A fine F1 Mara prova la città sul Pocophone. La F2 (TOP-8) parte solo con un altro suo sì, e così ogni fase dopo.

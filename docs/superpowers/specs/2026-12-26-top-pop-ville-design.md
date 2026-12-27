@@ -2,7 +2,7 @@
 
 Data: 26 dicembre 2026. Stato: **approvato da Mara il 26 dicembre 2026**, comprese tutte le proposte [P]. Modificato il 27 dicembre 2026 con le nuove decisioni di Mara: case degli amici, indizio della "A", crescita sui quattro lati, joystick sul telefono, lavoro su `main`. Task: TOP-4, epica TOP-1.
 
-Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, approvata da Mara con questo documento il 26 dicembre 2026. **[P nuova]** = proposta del 27 dicembre 2026, da approvare con la revisione che precede la F1.
+Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, approvata da Mara: il 26 dicembre 2026 con questo documento, il 27 dicembre 2026 per le case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3).
 
 ## 1. In breve
 
@@ -87,8 +87,8 @@ Il codice del mockup è usa e getta. Il gioco si riscrive pulito e dal mockup pr
 - **Scuola:** l'edificio si vede ma è chiuso. Un tocco mostra una frase che dice che aprirà, senza una data. **[P]**
 - Pizzeria, edicola, forno e fioraio restano negozi da guardare: un tocco mostra una frase. Le frasi cambiano con il giorno, la stagione e le storie finite. I negozianti compaiono sulla porta quando una storia ne ha bisogno, come nel capitolo 2 di Nilo. **[P]**
 - Discoteca e luna park del mockup non ci sono ancora: torneranno come pezzi nuovi. Al posto della discoteca c'è un prato. Al posto del luna park c'è un prato con due case degli amici. **[P]**
-- **Case degli amici:** si vedono dall'inizio, chiuse, e si aprono una alla volta, così la città si popola. Quando un amico si sistema, le persiane si aprono, compare il nome sulla cassetta della posta e di notte si accendono le luci. **[M]** Un tocco mostra una frase. **[P nuova]**
-- Le case sono sette. Quelle di Nilo, Teo e Ines si aprono quando finisce la loro storia. Le altre quattro restano vuote, con la cassetta della posta senza nome: aspettano chi arriverà con gli aggiornamenti. I negozianti abitano sopra il loro negozio. **[P nuova]**
+- **Case degli amici:** si vedono dall'inizio, chiuse, e si aprono una alla volta, così la città si popola. Quando un amico si sistema, le persiane si aprono, compare il nome sulla cassetta della posta e di notte si accendono le luci. **[M]** Un tocco mostra una frase. **[P]**
+- Le case sono sette. Quelle di Nilo, Teo e Ines si aprono quando finisce la loro storia. Le altre quattro restano vuote, con la cassetta della posta senza nome: aspettano chi arriverà con gli aggiornamenti. I negozianti abitano sopra il loro negozio. **[P]**
 - Mappa con i luoghi da toccare per andarci. **[M]** Il personaggio ci va da solo lungo le strade, come nel mockup. **[P]**
 
 **Pesca [P]:** un tocco lancia la lenza, il galleggiante affonda dopo pochi secondi, un altro tocco tira su. Chi tocca tardi riprova subito. Si pescano 12 cose diverse, tra pesci e oggetti buffi anni 90: la prima volta ognuna entra in una pagina dell'album, poi si ributta in mare. Non dà monete né oggetti per la casa. Si apre con la spiaggia e resta dopo il finale **[M]**.
@@ -97,7 +97,7 @@ Il codice del mockup è usa e getta. Il gioco si riscrive pulito e dal mockup pr
 
 - In monopattino o a piedi. **[M]**
 - **Telefono:** un joystick virtuale classico, come nei giochi per telefono. Il personaggio va nella direzione del dito. Non ci si muove indicando un punto della strada, come sul PC. **[M]** (27 dicembre 2026)
-- Il joystick sta in basso a sinistra, in città e nei luoghi, e sparisce quando si apre un dialogo o un pannello. Un tocco su un luogo, una persona o un segno porta ancora lì il personaggio da solo; un tocco sulla strada non fa nulla. **[P nuova]**
+- Il joystick sta in basso a sinistra, in città e nei luoghi, e sparisce quando si apre un dialogo o un pannello. Un tocco su un luogo, una persona o un segno porta ancora lì il personaggio da solo; un tocco sulla strada non fa nulla. **[P]**
 - **PC:** tocco su una strada, un luogo o una persona, oppure frecce. **[M]**
 - Il personaggio non deve mai girare all'infinito attorno a un ostacolo. Regole già trovate con il mockup: lo scivolamento segue il verso del movimento; il viaggio finisce se il giocatore quasi non si sposta per 0,3 s o se per 1 s non si avvicina alla meta. Da provare in simulazione a 60, 30 e 20 fotogrammi al secondo.
 
@@ -318,4 +318,4 @@ Qualità richiesta: controllo dei tipi, ESLint e build puliti; test automatici p
 
 ## 9. Domande aperte per Mara
 
-Il documento è approvato. Restano da approvare solo le proposte segnate **[P nuova]**, con la revisione che precede la F1: le sette case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3).
+Nessuna. Il 27 dicembre 2026 Mara ha approvato anche le sette case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3), insieme al sì per la F1.
