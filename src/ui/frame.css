@@ -3,9 +3,9 @@
 html,body{height:100%;margin:0}
 body{background:var(--sun);color:var(--ink);font:400 16px/1.45 Lexend,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;overflow:hidden}
 button{font:600 15px/1.2 Lexend,sans-serif;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
-button:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 8px var(--ink)}
+button:focus-visible,.btn:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 8px var(--ink)}
 [hidden]{display:none!important}
-.device{--sh:min(calc(100dvh - 170px),calc((100vw - 390px)/1.6));display:grid;grid-template-columns:164px auto 164px;align-items:center;padding:34px 8px 42px;border-radius:56px 56px 96px 96px;background:linear-gradient(160deg,#8867d6,var(--grape) 45%,#5a3aa6);box-shadow:inset 0 5px 0 #a98eea,inset 0 -10px 0 var(--grape-dark),0 16px 0 #d99f0c}
+.device{--sh:min(calc(100dvh - 186px),calc((100vw - 390px)/1.6));display:grid;grid-template-columns:164px auto 164px;align-items:center;margin:88px 0 22px;padding:34px 8px 42px;border-radius:56px 56px 96px 96px;background:linear-gradient(160deg,#8867d6,var(--grape) 45%,#5a3aa6);box-shadow:inset 0 5px 0 #a98eea,inset 0 -10px 0 var(--grape-dark),0 16px 0 #d99f0c}
 .screen{position:relative;height:var(--sh);width:calc(var(--sh)*1.6);overflow:hidden;border-radius:18px;background:var(--sky);box-shadow:0 0 0 14px #2c2350}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .pad{position:relative;width:108px;height:108px;margin:auto}
@@ -22,6 +22,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #app{display:contents}
 @media (max-width:760px),(max-height:480px){
  body{gap:0;justify-content:flex-start}
- .device{display:block;flex:1;width:100%;min-height:0;padding:0;border-radius:0;box-shadow:none}
+ .device{display:block;flex:1;width:100%;min-height:0;margin:0;padding:0;border-radius:0;box-shadow:none}
  .side{display:none}.screen{width:100%;height:100%;border-radius:0;box-shadow:none}
 }

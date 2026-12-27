@@ -8,7 +8,7 @@ export function Notice({ text, action, onAction }: { text: string; action: strin
   useLayoutEffect(() => button.current?.focus(), []);
   return (
     <div class="cover">
-      <div class="notice" role="alertdialog" aria-modal="true" aria-labelledby="notice-text">
+      <div class="notice" role="alertdialog" aria-labelledby="notice-text">
         <p id="notice-text">{text}</p>
         <button ref={button} type="button" class="btn main" onClick={onAction}>
           {action}

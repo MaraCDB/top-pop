@@ -112,24 +112,27 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Top Pop Ville' })).toBeTruthy();
   });
 
-  it('says that the game is in development while loading, playing and blocked', async () => {
-    const ribbonLink = () => screen.queryByRole('link', { name: texts['development-site'] });
+  it.each([
+    ['says that the game is in development', 'development-site'],
+    ['offers the way back to the Lab', 'back-to-lab'],
+  ])('%s while loading, playing and blocked', async (_, text) => {
+    const link = () => screen.queryByRole('link', { name: texts[text] });
     render(<App game={game} />);
     expect(loadingBar()).toBeTruthy();
-    expect(ribbonLink()).toBeTruthy();
+    expect(link()).toBeTruthy();
 
     await finish();
     expect(loadingBar()).toBeNull();
-    expect(ribbonLink()).toBeTruthy();
+    expect(link()).toBeTruthy();
 
     saveInAnotherTab();
     expect(screen.getByRole('alertdialog')).toBeTruthy();
-    expect(ribbonLink()).toBeTruthy();
+    expect(link()).toBeTruthy();
   });
 
-  it('opens the link of the ribbon with Enter without sending the player anywhere', async () => {
+  it.each(['development-site', 'back-to-lab'])('opens the link %s with Enter without sending the player anywhere', async (text) => {
     await play();
-    expect(fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(screen.getByRole('link', { name: texts[text] }), { key: 'Enter' })).toBe(true);
     expect(world.goTo).not.toHaveBeenCalled();
   });
 
@@ -239,7 +242,7 @@ describe('App', () => {
     const canvas = screen.getByRole('img');
     const joystick = () => screen.queryByRole('group', { name: texts.joystick });
     const frame = () => screen.getByRole('main').className;
-    expect(frame()).toBe('device switchable');
+    expect(frame()).toBe('device');
     expect(joystick()).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Telefono' }));
@@ -250,7 +253,7 @@ describe('App', () => {
     expect(world.steer).toHaveBeenLastCalledWith({ x: 1, z: 0 });
 
     fireEvent.click(screen.getByRole('button', { name: 'Console' }));
-    expect(frame()).toBe('device switchable');
+    expect(frame()).toBe('device');
     expect(joystick()).toBeNull();
     expect(screen.getByRole('img')).toBe(canvas);
     expect(createWorld).not.toHaveBeenCalled();
@@ -315,6 +318,7 @@ describe('App', () => {
 
     expect(screen.getByRole('alert').textContent).toBe(texts['missing-webgl']);
     expect(screen.getByRole('link', { name: texts['development-site'] })).toBeTruthy();
+    expect(screen.getByRole('link', { name: texts['back-to-lab'] })).toBeTruthy();
     expect(loadingBar()).toBeNull();
     expect(screen.queryByRole('button', { name: 'A piedi' })).toBeNull();
     pressKey('Enter');

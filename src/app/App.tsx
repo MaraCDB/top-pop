@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { nearestDoor } from '../core/spots';
+import { BackToLab } from '../ui/BackToLab';
 import { ConsoleFrame } from '../ui/ConsoleFrame';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
 import { FrameSwitch } from '../ui/FrameSwitch';
@@ -66,6 +67,7 @@ export function App({ game }: { game: Game }) {
   return (
     <>
       <DevelopmentRibbon texts={texts} />
+      <BackToLab texts={texts} />
       {frame && <FrameSwitch texts={texts} frame={frame} onChoose={chooseFrame} />}
       <ConsoleFrame controls={controls} frame={frame}>
         <canvas ref={canvas} role="img" aria-label={texts['city-view']} />

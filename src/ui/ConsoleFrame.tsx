@@ -11,8 +11,6 @@ interface ConsoleFrameProps {
   children: ComponentChildren;
 }
 
-const LOOKS = { console: 'device switchable', phone: 'device phone' };
-
 function FrameButton({ controls, controlKey, look, text }: { controls: KeyControls; controlKey: ControlKey; look: string; text?: string }) {
   const release = () => controls.release(controlKey);
   return (
@@ -39,7 +37,7 @@ function FrameButton({ controls, controlKey, look, text }: { controls: KeyContro
  */
 export function ConsoleFrame({ controls, frame, children }: ConsoleFrameProps) {
   return (
-    <main class={frame ? LOOKS[frame] : 'device'}>
+    <main class={frame === 'phone' ? 'device phone' : 'device'}>
       <div class="side left" aria-hidden="true">
         <div class="pad">
           <FrameButton controls={controls} controlKey="ArrowUp" look="up" />
