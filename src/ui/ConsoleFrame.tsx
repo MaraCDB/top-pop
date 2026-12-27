@@ -1,8 +1,17 @@
 import type { ComponentChildren } from 'preact';
 import type { ControlKey, Controls } from '../app/controls';
+import type { FrameName } from '../save/frame-choice';
 import { keepFocus } from './keep-focus';
 
 type KeyControls = Pick<Controls, 'press' | 'release'>;
+
+interface ConsoleFrameProps {
+  controls: KeyControls;
+  frame: FrameName | null;
+  children: ComponentChildren;
+}
+
+const LOOKS = { console: 'device switchable', phone: 'device phone' };
 
 function FrameButton({ controls, controlKey, look, text }: { controls: KeyControls; controlKey: ControlKey; look: string; text?: string }) {
   const release = () => controls.release(controlKey);
@@ -26,11 +35,11 @@ function FrameButton({ controls, controlKey, look, text }: { controls: KeyContro
 }
 
 /**
- * The console drawn around the screen, the same as in the mockup: its pad and its A and B buttons do what the arrows, Enter and Escape do. On a small page only the screen is left.
+ * The console drawn around the screen, the same as in the mockup: its pad and its A and B buttons do what the arrows, Enter and Escape do. On a small page only the screen is left. When the player chooses the phone, the same screen is inside an upright phone without buttons.
  */
-export function ConsoleFrame({ controls, children }: { controls: KeyControls; children: ComponentChildren }) {
+export function ConsoleFrame({ controls, frame, children }: ConsoleFrameProps) {
   return (
-    <main class="device">
+    <main class={frame ? LOOKS[frame] : 'device'}>
       <div class="side left" aria-hidden="true">
         <div class="pad">
           <FrameButton controls={controls} controlKey="ArrowUp" look="up" />

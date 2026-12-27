@@ -5,13 +5,15 @@ import { createWorld, type World, type WorldEvent } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
 import { App } from './App';
 import { loadCatalog } from './catalog';
-import { hasTouch, reloadPage } from './device';
+import { hasRoomForFrames, hasTouch, onRoomForFramesChange, reloadPage } from './device';
 import { createGame, type Game } from './game';
 
 vi.mock('../scene/world', () => ({ createWorld: vi.fn() }));
 vi.mock('./device', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./device')>()),
   hasTouch: vi.fn(),
+  hasRoomForFrames: vi.fn(),
+  onRoomForFramesChange: vi.fn(),
   reloadPage: vi.fn(),
 }));
 
@@ -25,6 +27,7 @@ describe('App', () => {
   let storage: FakeStorage;
   let game: Game;
   let changeSize: () => void;
+  let changeRoom: (hasRoom: boolean) => void;
   let sendWorldEvent: (event: WorldEvent) => void;
   let report: (done: number, total: number) => void;
   let finish: () => Promise<void>;
@@ -49,6 +52,11 @@ describe('App', () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     vi.mocked(hasTouch).mockReturnValue(false);
+    vi.mocked(hasRoomForFrames).mockReturnValue(false);
+    vi.mocked(onRoomForFramesChange).mockImplementation((listener) => {
+      changeRoom = (hasRoom) => act(() => listener(hasRoom));
+      return () => {};
+    });
     vi.mocked(createWorld).mockImplementation((_canvas, _game, _quality, onProgress) => {
       report = (done, total) => act(() => onProgress(done, total));
       return new Promise((resolve, reject) => {
@@ -76,6 +84,7 @@ describe('App', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    localStorage.clear();
   });
 
   async function play() {
@@ -222,6 +231,43 @@ describe('App', () => {
     report(0, 1);
     expect(screen.queryByRole('group', { name: texts.joystick })).toBeNull();
     expect(world.steer).toHaveBeenLastCalledWith(null);
+  });
+
+  it('changes to the phone and back while playing, without building the city again', async () => {
+    vi.mocked(hasRoomForFrames).mockReturnValue(true);
+    await play();
+    const canvas = screen.getByRole('img');
+    const joystick = () => screen.queryByRole('group', { name: texts.joystick });
+    const frame = () => screen.getByRole('main').className;
+    expect(frame()).toBe('device switchable');
+    expect(joystick()).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Telefono' }));
+    expect(frame()).toBe('device phone');
+    expect(joystick()).toBeTruthy();
+    expect(localStorage.getItem('top-pop:frame')).toBe('phone');
+    pressKey('ArrowRight');
+    expect(world.steer).toHaveBeenLastCalledWith({ x: 1, z: 0 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }));
+    expect(frame()).toBe('device switchable');
+    expect(joystick()).toBeNull();
+    expect(screen.getByRole('img')).toBe(canvas);
+    expect(createWorld).not.toHaveBeenCalled();
+    expect(world.dispose).not.toHaveBeenCalled();
+  });
+
+  it('uses the chosen frame only while the page has room for it', async () => {
+    localStorage.setItem('top-pop:frame', 'phone');
+    await play();
+    expect(screen.getByRole('main').className).toBe('device');
+    expect(screen.queryByRole('group', { name: 'Cornice' })).toBeNull();
+
+    changeRoom(true);
+    expect(screen.getByRole('main').className).toBe('device phone');
+    expect(screen.getByRole('button', { name: 'Telefono', pressed: true })).toBeTruthy();
+    changeRoom(false);
+    expect(screen.getByRole('main').className).toBe('device');
   });
 
   it('blocks the game while another tab has newer progress, and continues from it', async () => {

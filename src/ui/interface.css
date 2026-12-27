@@ -76,6 +76,65 @@
   }
 }
 
+.frame-switch {
+  position: fixed;
+  top: 38px;
+  right: 16px;
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+}
+
+.frame-switch button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #ffdf85;
+}
+
+.frame-switch [aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.frame-switch svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.switchable {
+  --sh: min(calc(100dvh - 186px), calc((100vw - 390px) / 1.6));
+  margin: 88px 0 22px;
+}
+
+.phone {
+  --sh: min(calc(100dvh - 100px), 860px);
+  display: block;
+  margin: 35px 0 19px;
+  padding: 12px;
+  border-radius: 46px;
+  background: #2c2350;
+  box-shadow: 0 0 0 3px #463a78, 0 16px 0 #d99f0c;
+}
+
+.phone .side {
+  display: none;
+}
+
+.phone .screen {
+  width: calc(var(--sh) * 0.49);
+  border-radius: 34px;
+  box-shadow: none;
+}
+
 header {
   position: absolute;
   top: 14px;
@@ -142,6 +201,16 @@ nav button {
 @media (pointer: coarse) {
   nav {
     justify-content: flex-start;
+  }
+}
+
+.phone nav {
+  justify-content: flex-start;
+}
+
+@media (max-height: 670px) {
+  .phone nav {
+    bottom: 140px;
   }
 }
 

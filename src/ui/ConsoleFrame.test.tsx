@@ -21,7 +21,7 @@ describe('ConsoleFrame', () => {
     calls = [];
     stopListening = controls.listenToKeyboard();
     page = render(
-      <ConsoleFrame controls={controls}>
+      <ConsoleFrame controls={controls} frame={null}>
         <p>city</p>
       </ConsoleFrame>,
     ).container;

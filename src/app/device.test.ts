@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hasTouch, onPageLeft, prefersLessMotion } from './device';
+import { hasRoomForFrames, hasTouch, onPageLeft, onRoomForFramesChange, prefersLessMotion } from './device';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -26,6 +26,24 @@ describe('device', () => {
     answerOnlyTo('(prefers-reduced-motion: reduce)');
     expect(hasTouch()).toBe(false);
     expect(prefersLessMotion()).toBe(true);
+  });
+
+  it('offers the frames only to a large page used with a mouse, and tells when this changes', () => {
+    const query = Object.assign(new EventTarget(), { matches: true });
+    const matchMedia = vi.fn(() => query);
+    vi.stubGlobal('matchMedia', matchMedia);
+    const listener = vi.fn();
+
+    expect(hasRoomForFrames()).toBe(true);
+    const stop = onRoomForFramesChange(listener);
+    expect(matchMedia.mock.calls).toEqual(Array(2).fill(['(min-width: 1120px) and (min-height: 560px) and (hover: hover) and (pointer: fine)']));
+
+    query.matches = false;
+    query.dispatchEvent(new Event('change'));
+    expect(listener).toHaveBeenLastCalledWith(false);
+    stop();
+    query.dispatchEvent(new Event('change'));
+    expect(listener).toHaveBeenCalledOnce();
   });
 
   it('tells when the page is hidden or loses the focus, until it is stopped', () => {

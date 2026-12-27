@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { nearestDoor } from '../core/spots';
 import { ConsoleFrame } from '../ui/ConsoleFrame';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
+import { FrameSwitch } from '../ui/FrameSwitch';
 import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
 import { LoadingScreen } from '../ui/LoadingScreen';
@@ -11,6 +12,7 @@ import { createControls } from './controls';
 import { hasTouch, reloadPage } from './device';
 import type { Game } from './game';
 import { startLoop } from './loop';
+import { useFrame } from './use-frame';
 import { useGameValue } from './use-game-value';
 import { useWorld } from './use-world';
 
@@ -20,6 +22,7 @@ export function App({ game }: { game: Game }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [controls] = useState(createControls);
   const [isTouch] = useState(hasTouch);
+  const { frame, chooseFrame } = useFrame();
   const { world, progress, failure } = useWorld(canvas, game, !isTouch);
   const [isLoopBroken, setIsLoopBroken] = useState(false);
   const isRiding = useGameValue(game, ({ state }) => state.riding);
@@ -63,11 +66,12 @@ export function App({ game }: { game: Game }) {
   return (
     <>
       <DevelopmentRibbon texts={texts} />
-      <ConsoleFrame controls={controls}>
+      {frame && <FrameSwitch texts={texts} frame={frame} onChoose={chooseFrame} />}
+      <ConsoleFrame controls={controls} frame={frame}>
         <canvas ref={canvas} role="img" aria-label={texts['city-view']} />
         {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
         {screen !== 'loading' && <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} />}
-        {screen === 'playing' && isTouch && <Joystick label={texts.joystick} onSteer={controls.point} />}
+        {screen === 'playing' && (isTouch || frame === 'phone') && <Joystick label={texts.joystick} onSteer={controls.point} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}
         {screen === 'broken' && <Notice text={texts['broken-notice']} action={texts.reload} onAction={reload} />}
         {screen === 'undrawable' && (
