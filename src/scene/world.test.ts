@@ -331,6 +331,19 @@ describe('createWorld', () => {
     expect(reachedTotal()).toHaveLength(1);
   });
 
+  it('says so when the city cannot be built again after a lost graphics context', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const world = await open();
+    stage.prepare.mockRejectedValueOnce(new Error('broken'));
+
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+
+    await vi.waitFor(() => expect(events).toEqual([{ type: 'failed' }]), { timeout: 5000 });
+    expect(world.status.isReady).toBe(false);
+    report.mockRestore();
+  });
+
   it('frees everything and stops listening', async () => {
     const world = await open();
     const released = vi.fn();

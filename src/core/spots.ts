@@ -1,4 +1,4 @@
-import { toWorld } from './geometry';
+import { distanceBetween, toWorld } from './geometry';
 import { openPieces, staysOnCarpet, type CityArea } from './movement';
 import type { Block, Catalog, Point, Spot } from './sheets';
 import { newGame } from './state';
@@ -22,4 +22,15 @@ export function findSafeSpot(spot: Spot, catalog: Catalog, unrolled: string[], a
  */
 export function frontOf({ x, z, block }: Point & { block: Block }): Point {
   return { x, z: z + ('radius' in block ? block.radius : block.halfDepth) + STEP_BEFORE_FRONT };
+}
+
+/**
+ * Returns the door closest to the spot among the places of the same piece, or null when the piece has none.
+ */
+export function nearestDoor(spot: Spot, catalog: Catalog): Spot | null {
+  const [nearest] = Object.values(catalog.places)
+    .filter(({ at }) => at.area === spot.area)
+    .map(({ door }) => ({ area: spot.area, ...door }))
+    .sort((first, second) => distanceBetween(spot, first) - distanceBetween(spot, second));
+  return nearest ?? null;
 }

@@ -1,0 +1,27 @@
+:root{--ink:#23264d;--grape:#6a48b8;--grape-dark:#4d3192;--sun:#ffc629;--tomato:#ef4f3c;--teal:#16918d;--paper:#fff;--sky:#d9f0f6}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sun);color:var(--ink);font:400 16px/1.45 Lexend,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;overflow:hidden}
+button{font:600 15px/1.2 Lexend,sans-serif;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 8px var(--ink)}
+[hidden]{display:none!important}
+.device{--sh:min(calc(100dvh - 170px),calc((100vw - 390px)/1.6));display:grid;grid-template-columns:164px auto 164px;align-items:center;padding:34px 8px 42px;border-radius:56px 56px 96px 96px;background:linear-gradient(160deg,#8867d6,var(--grape) 45%,#5a3aa6);box-shadow:inset 0 5px 0 #a98eea,inset 0 -10px 0 var(--grape-dark),0 16px 0 #d99f0c}
+.screen{position:relative;height:var(--sh);width:calc(var(--sh)*1.6);overflow:hidden;border-radius:18px;background:var(--sky);box-shadow:0 0 0 14px #2c2350}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pad{position:relative;width:108px;height:108px;margin:auto}
+.pad button{position:absolute;width:36px;height:36px;background:#2c2350}
+.pad i{position:absolute;inset:36px;background:#2c2350}
+.up{left:36px;top:0;border-radius:9px 9px 0 0}.dn{left:36px;bottom:0;border-radius:0 0 9px 9px}.lf{left:0;top:36px;border-radius:9px 0 0 9px}.rt{right:0;top:36px;border-radius:0 9px 9px 0}
+.pad button:active{background:#463a78}
+.right{display:grid;gap:46px;justify-items:center}
+.ab{display:flex;gap:10px;transform:rotate(-24deg)}
+.ab button{width:50px;height:50px;border-radius:50%;font:400 22px 'Bagel Fat One',sans-serif;color:#fff}
+.a{background:#c9321f;box-shadow:0 5px 0 #8d1f11}.b{background:#0f7a77;box-shadow:0 5px 0 #084f4d}
+.ab button:active{transform:translateY(4px);box-shadow:none}
+.grill{display:flex;gap:9px;transform:rotate(-24deg)}.grill i{width:8px;height:46px;border-radius:4px;background:var(--grape-dark)}
+#app{display:contents}
+@media (max-width:760px),(max-height:480px){
+ body{gap:0;justify-content:flex-start}
+ .device{display:block;flex:1;width:100%;min-height:0;padding:0;border-radius:0;box-shadow:none}
+ .side{display:none}.screen{width:100%;height:100%;border-radius:0;box-shadow:none}
+}

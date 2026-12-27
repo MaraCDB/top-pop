@@ -17,7 +17,7 @@ import { createStage, emptyScene } from './stage';
 import { createTraffic, LANE_SPACING, type Traffic } from './traffic';
 
 export type { Target, View };
-export type WorldEvent = { type: 'arrived' | 'tapped'; target: Target };
+export type WorldEvent = { type: 'arrived' | 'tapped'; target: Target } | { type: 'failed' };
 
 export interface WorldStatus {
   where: Spot;
@@ -58,6 +58,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
 /**
  * Builds the city on a canvas, a slice per frame, and resolves after its first complete drawing. It rejects when the device has no WebGL.
  * `onProgress` reaches the total only when a complete drawing is on the screen; after a lost graphics context it starts again from 0.
+ * When that second building fails, the listeners get `failed` and the world can only be disposed of.
  * `movesOnRoadTap` tells whether a tap on the ground moves the player, as on a PC; a tap on a building always does.
  */
 export async function createWorld(
@@ -253,6 +254,7 @@ export async function createWorld(
         (error: unknown) => {
           console.error(error);
           reject(error);
+          emit({ type: 'failed' });
         },
       );
     };
