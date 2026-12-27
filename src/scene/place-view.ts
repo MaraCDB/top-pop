@@ -135,7 +135,7 @@ function frontParts({ front, floor, radius, facade }: ToyStyle, { x, z }: Point)
  */
 export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView {
   const style = STYLES[place.shape] ?? PLAIN_STYLE;
-  const nodes = listZones(place).flatMap((zone) => zone.nodes.map((node) => ({ node, height: zone.isBalcony ? BALCONY_HEIGHT : 0 })));
+  const nodes = listZones(place).flatMap((zone) => zone.nodes.map((node) => ({ node, isBalcony: zone.isBalcony })));
   const door = exitOf(place);
   const root = new Group();
   root.position.set(0, ROOM_GROUND_HEIGHT - FLOOR - FLOOR_SURFACE, -DEPTH / 2);
@@ -176,20 +176,30 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
       : bakeParts(placeParts(parts, placement([x, FLOOR_SURFACE / 2 + height, z], [0, angle, 0], [scale, scale, scale])));
   }
 
+  function addMerged(drawings: Baked[], receiveShadow: boolean): void {
+    const visible = drawings.filter(({ fill }) => fill.hasAttribute('position'));
+    if (visible.length === 0) return;
+    const outlines = visible.map(({ outline }) => outline).filter((outline) => outline.hasAttribute('position'));
+    add(
+      inside,
+      {
+        fill: mergeGeometries(visible.map(({ fill }) => fill)),
+        outline: outlines.length > 0 ? mergeGeometries(outlines) : new BufferGeometry(),
+      },
+      receiveShadow,
+    );
+  }
+
   function furnish(): void {
     empty(inside);
-    const furniture = nodes.flatMap(({ node, height }) => {
-      const baked = bakeNode(node, height);
-      return baked ? [{ id: node.id, baked }] : [];
+    const furniture = nodes.flatMap(({ node, isBalcony }) => {
+      const baked = bakeNode(node, isBalcony ? BALCONY_HEIGHT : 0);
+      return baked ? [{ id: node.id, isBalcony, baked }] : [];
     });
     bodies = furniture.map(({ id, baked }) => createBody(id, baked.fill, IN_ROOM));
-    const all = [bakeParts(style.scenery(crown, isNight)), ...furniture.map(({ baked }) => baked)].filter(({ fill }) => fill.hasAttribute('position'));
-    if (all.length === 0) return;
-    const outlines = all.map(({ outline }) => outline).filter((outline) => outline.hasAttribute('position'));
-    add(inside, {
-      fill: mergeGeometries(all.map(({ fill }) => fill)),
-      outline: outlines.length > 0 ? mergeGeometries(outlines) : new BufferGeometry(),
-    });
+    const drawingsOf = (onBalcony: boolean) => furniture.filter(({ isBalcony }) => isBalcony === onBalcony).map(({ baked }) => baked);
+    addMerged([bakeParts(style.scenery(crown, isNight)), ...drawingsOf(false)], true);
+    addMerged(drawingsOf(true), false);
   }
 
   function pose(): void {

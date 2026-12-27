@@ -106,6 +106,27 @@ describe('the balcony of the home', () => {
   });
 });
 
+describe('the stairs of the home', () => {
+  const { home: realHome } = loadCatalog().places;
+  const room = buildRoomArea(realHome);
+  const LEFT_SIDE = 5.35;
+  const FOOT = 4.3;
+  const speeds = Object.values(SPEEDS.room).flatMap((speed) => [60, 30, 20].map((rate) => ({ speed, rate })));
+
+  it.each(speeds)('are never walked through from the side, at speed $speed and $rate frames per second', ({ speed, rate }) => {
+    const pushes = [EAST, { x: 1, z: -1 }, { x: 1, z: 1 }];
+    const paths = [0.6, 1, 1.6, 2.4, 3.2].flatMap((z) => pushes.map((direction) => steer({ x: 2, z }, direction, room, 3, speed, 1 / rate)));
+
+    expect(paths.flat().filter(({ x, z }) => x > LEFT_SIDE && z < FOOT - 0.3)).toEqual([]);
+  });
+
+  it.each(speeds)('hold the player still in the corner in front of them, at speed $speed and $rate frames per second', ({ speed, rate }) => {
+    const xs = steer({ x: 6.8, z: 9 }, NORTH, room, 3, speed, 1 / rate).map(({ x }) => x);
+
+    expect(Math.max(...xs)).toBe(6.8);
+  });
+});
+
 describe('buildRoomArea', () => {
   it('keeps the round blocks that are visible', () => {
     expect(roomWith([{ x: 1, z: 2, radius: 1 }]).obstacles).toEqual([{ x: 1, z: 2, radius: 1 }]);

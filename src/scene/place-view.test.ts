@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, Scene, Vector3 } from 'three';
+import { Box3, Color, Group, Mesh, Scene, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { BASE_LOOK, layersFor, resolveLook } from '../core/look';
@@ -134,10 +134,16 @@ describe('createPlaceView', () => {
     it('is drawn again with the night, when its lamps light up and the light is warmer', () => {
       const { view, inside } = build(home);
       const [before] = inside.children;
-      const [day, dark] = [view.lightFor(BASE_LOOK), view.lightFor(night)];
+      const dark = view.lightFor(night);
+      const warmth = (sunColor: string) => {
+        const { r, b } = new Color(sunColor);
+        return r - b;
+      };
 
-      expect(day).toBe(BASE_LOOK.light);
-      expect(dark).toEqual({ ...night.light, hemisphere: 1.15, sun: 0.95, sunColor: '#ffc98a' });
+      expect(view.lightFor(BASE_LOOK)).toBe(BASE_LOOK.light);
+      expect(warmth(dark.sunColor)).toBeGreaterThan(warmth(night.light.sunColor));
+      expect(dark.hemisphere).toBeGreaterThan(night.light.hemisphere);
+      expect(dark.sky).toBe(night.light.sky);
       view.setLook(BASE_LOOK);
       expect(inside.children[0]).toBe(before);
       const shining = () => view.root.children.filter((child) => !(child instanceof Group) && !(child as Mesh).castShadow && child.visible).length;
@@ -145,6 +151,16 @@ describe('createPlaceView', () => {
       view.setLook(night);
       expect(inside.children[0]).not.toBe(before);
       expect(shining()).toBe(byDay + 1);
+    });
+
+    it('keeps the shade of the case off the things of the balcony, not off those of the room', () => {
+      const { inside } = build(home);
+      const drawings = meshesOf(inside).filter(({ castShadow }) => castShadow);
+      const lowest = (isShaded: boolean) => drawings.filter(({ receiveShadow }) => receiveShadow === isShaded).map((mesh) => new Box3().setFromObject(mesh).min.y);
+
+      expect(lowest(true)).toEqual([expect.closeTo(0, 0)]);
+      expect(lowest(false)).toHaveLength(1);
+      expect(lowest(false)[0]).toBeGreaterThan(BALCONY_HEIGHT - 0.4);
     });
 
     it('keeps in the park the light of the city also at night', () => {

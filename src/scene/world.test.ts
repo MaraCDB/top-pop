@@ -916,6 +916,34 @@ describe('createWorld', () => {
       expect(world.project(game.state.where, 0).top).toBeLessThan(world.project(inRoom, 0).top);
     });
 
+    it('keeps the player on the balcony when another season brings another crown', async () => {
+      let today = new Date(2026, 11, 20, 23, 59);
+      game = createGame(catalog, new FakeStorage(), () => today);
+      const where = { area: 'home-balcony', x: 0, z: -1.2 };
+      const world = await openAt(where);
+      today = new Date(2026, 11, 21);
+      world.frame(FRAME);
+      expect(world.status.isReady).toBe(false);
+      await settle();
+      world.frame(FRAME);
+
+      expect(world.status).toMatchObject({ where, view: 'balcony', isReady: true });
+      world.steer({ x: 0, z: 1 });
+      play(world, 1);
+      expect(game.state.where).toMatchObject({ area: 'home-balcony', z: expect.closeTo(-0.8) });
+    });
+
+    it('keeps the player between the walls of the balcony when the quality goes down', async () => {
+      const world = await openAt({ area: 'home-balcony', x: 0, z: -1.2 });
+      for (let count = 0; count < 3; count++) play(world, 3.3, 50);
+      expect(world.status.quality.trees).toBe(30);
+      world.steer({ x: 0, z: 1 });
+      play(world, 1);
+
+      expect(game.state.where).toMatchObject({ area: 'home-balcony', z: expect.closeTo(-0.8) });
+      expect(world.status.view).toBe('balcony');
+    });
+
     it('is left straight to the city from the balcony, behind the curtain', async () => {
       const world = await openAt(top);
       world.leave();

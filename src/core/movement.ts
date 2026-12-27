@@ -165,10 +165,11 @@ export function isWayClear(area: CityArea, from: Point, to: Point): boolean {
 function slideAround(spot: Point, center: Point, limit: number, move: Point, step: number, touchesBackWall: boolean): Point {
   const dx = spot.x - center.x;
   const dz = spot.z - center.z;
+  const isDeadEnd = touchesBackWall && dz < 0;
+  if (isDeadEnd && Math.abs(dx) < limit) return { x: center.x + (dx < 0 ? -limit : limit), z: spot.z + step * SLIDE };
   const distance = Math.hypot(dx, dz) || 0.01;
   if (distance >= limit) return spot;
-  const isDeadEnd = touchesBackWall && dz < 0;
-  const side = (isDeadEnd ? dx < 0 : dx * move.z < dz * move.x) ? -1 : 1;
+  const side = dx * move.z < dz * move.x ? -1 : 1;
   const slide = (side * step * SLIDE) / distance;
   return { x: center.x + (dx / distance) * limit - dz * slide, z: center.z + (dz / distance) * limit + dx * slide };
 }
@@ -229,14 +230,18 @@ function moveInCity(area: CityArea, from: Point, wanted: Point): Point {
   return candidates.find((candidate) => isOnCarpet(area, candidate)) ?? from;
 }
 
+function keepInside({ minX, maxX, minZ, maxZ }: Bounds, { x, z }: Point): Point {
+  return { x: clamp(x, minX, maxX), z: clamp(z, minZ, maxZ) };
+}
+
 function moveInRoom({ bounds, obstacles }: RoomArea, from: Point, wanted: Point, step: number): Point {
-  let spot = { x: clamp(wanted.x, bounds.minX, bounds.maxX), z: clamp(wanted.z, bounds.minZ, bounds.maxZ) };
+  let spot = keepInside(bounds, wanted);
   const move = { x: spot.x - from.x, z: spot.z - from.z };
   for (const obstacle of obstacles) {
     const touchesBackWall = obstacle.z - obstacle.radius < bounds.minZ;
     spot = slideAround(spot, obstacle, obstacle.radius, move, step, touchesBackWall);
   }
-  return spot;
+  return keepInside(bounds, spot);
 }
 
 function advance(area: CityArea | RoomArea, from: Point, direction: Point, step: number): Point {

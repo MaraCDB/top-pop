@@ -1,3 +1,4 @@
+import { findZone } from './areas';
 import { rollStatus } from './rules';
 import type { Catalog, ShapeName, Spot, StorySheet, Time } from './sheets';
 import { frontOfPerson, frontOfRoll, visitNode, visitPlace } from './spots';
@@ -36,7 +37,7 @@ function residentSignSpot(state: GameState, catalog: Catalog, { step, isStarted 
   const sheet = catalog.residents[resident];
   const movedTo = isStarted ? step.cast?.find((actor) => actor.resident === resident)?.at : undefined;
   const at = movedTo ?? residentSpot(sheet, state, catalog) ?? sheet.at;
-  const isAtHome = at.area === sheet.home;
+  const isAtHome = (findZone(at.area, catalog)?.place.id ?? at.area) === sheet.home;
   return (movedTo || isAtHome || sheet.home === null ? null : homeFront(catalog, sheet.home)) ?? frontOfPerson(at);
 }
 

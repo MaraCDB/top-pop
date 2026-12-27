@@ -73,6 +73,14 @@ describe('visibleSigns', () => {
     expect(signOf('story-talk-nilo', moved.state, moved.catalog)!.spot).toEqual(frontOfPerson(at));
   });
 
+  it.each(['home', 'home-balcony'])('stands at a resident who is inside their own home, in the area "%s"', (area) => {
+    const { state, catalog: source } = withSteps(loadCatalog(), [talkStep('nilo')]);
+    const at = { area, x: 0, z: -1 };
+    const residents = { ...source.residents, nilo: { ...source.residents.nilo, home: 'home', at, atNight: undefined } };
+
+    expect(signOf('story-talk-nilo', state, { ...source, residents })!.spot).toEqual(frontOfPerson(at));
+  });
+
   it('has a sign in front of a roll that is ready, in the coordinates of the city, until it is open', () => {
     const ready = reach('nilo', 'nilo-3');
     expect(visibleSigns(ready, catalog).filter(({ kind }) => kind === 'roll')).toEqual([
