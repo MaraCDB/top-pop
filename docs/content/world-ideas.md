@@ -10,10 +10,15 @@
 - Le case degli amici si vedono già e si sbloccano una alla volta, così la città si popola. Nella prima versione solo da fuori; dentro si entra dal primo aggiornamento.
 - Fuori dal centro: luna park, zoo, cantiere, aeroporto, bosco.
 - La mappa della sezione 2.
+- **La casa**, nella prima versione, ha un armadio per cambiare il personaggio e una balconata, cioè un secondo piano.
+- **top-pet**, il gioco dei pet, fa parte di Top Pop Ville: si apre in casa toccando il pet, e nella stessa schermata si scelgono e si vestono i pet. Sarà anche un gioco a sé, più generico e con più animali. La versione finale la prepara Mara, poi si integra qui.
+- **Gli animali** vengono dal rifugio, senza monete, e se ne possono avere più di uno. Quelli nuovi arrivano in base al livello. Sono sei: gatto, cane, tartaruga, coniglio, criceto e pappagallino. Gli ultimi tre si incontrano prima nelle storie, poi si sbloccano al rifugio.
+- **Il pappagallino** passa per un momento nel bosco di Teo già nella prima versione, senza spiegazioni.
+- **In città** un pet alla volta segue il giocatore. Sono tutti della stessa dimensione e seguono tutti nello stesso modo.
 
 **Forse, idea di Mara:** qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
 
-Tutto il resto è **proposta da approvare**: storie, personaggi, nomi, giochi, pet e ordine delle uscite.
+Tutto il resto è **proposta da approvare**: storie, personaggi, nomi, giochi, ordine delle uscite e quello che sui pet non è nell'elenco qui sopra.
 
 Ogni idea rispetta le regole già decise: storie con un finale, cambiamenti che restano, nessuna moneta, nessuna attesa, nessuna punizione, nessuna missione ripetuta.
 
@@ -224,7 +229,7 @@ L'elenco e la disposizione sono di Mara o approvati da Mara; storie, personaggi 
 | Luogo | Oggetto che si apre | Storia | Finale |
 |---|---|---|---|
 | **Zoo**, Ambra | scatola degli animaletti | I cancelli sono aperti e gli animali restano perché si trovano bene, ma la giraffa è triste | Vuole vedere il mare. La si accompagna in spiaggia, e ogni tanto ci torna da sola |
-| **Rifugio** per cani e gatti, Nives | trasportino | È il posto delle adozioni: vedi la sezione 5 | Ogni animale trova casa da un abitante diverso |
+| **Rifugio** degli animali, Nives | trasportino | È il posto delle adozioni: vedi la sezione 5 | Da rivedere con la sezione 5: il giocatore può adottare più animali |
 | **Cantiere**, Santo | cassetta degli attrezzi | Ha costruito una casa bellissima e si è dimenticato la porta | Il giocatore sceglie dove metterla, e che cosa diventa la casa |
 
 I tre trasporti non si somigliano. Il **bus** porta subito a una fermata, il **trenino** fa il giro panoramico, l'**aereo** porta nelle capitali. I mezzi del negozio (bici, pattini, skateboard, macchinina a pedali) non si comprano e vanno tutti alla stessa velocità: cambiano solo il modo di muoversi e il suono.
@@ -260,9 +265,21 @@ Come la pesca: si gioca quando si vuole, non si perde, non danno monete. La prim
 
 ## 5. Il pet
 
-Si adotta al **rifugio** di Nives, un'idea di Mara. Non c'è un catalogo e non si compra niente. Si passa del tempo con gli animali, e alla fine **è uno di loro a scegliere te**. Una storia in tre capitoli: conoscersi, fidarsi, tornare a casa insieme. Gli altri animali non restano soli: ognuno trova casa da un abitante, e si rivede in giro.
+**Deciso da Mara il 27 dicembre 2026**
 
-- Tre possibili amici: un gatto che ruba calzini, un cane che ha paura delle foglie, una tartaruga velocissima finita al rifugio per sbaglio.
+- I pet si adottano al **rifugio** di Nives. Non si compra niente: niente monete.
+- Se ne possono avere più di uno. Quelli nuovi diventano disponibili in base al livello.
+- Gli animali sono sei: gatto, cane, tartaruga, coniglio, criceto e pappagallino. Coniglio, criceto e pappagallino si incontrano prima nelle storie, poi si sbloccano al rifugio.
+- Il pappagallino fa una breve comparsa nel bosco di Teo già nella prima versione. Nessuno la spiega.
+- Un pet alla volta segue il giocatore in città. Tutti hanno la stessa dimensione e seguono nello stesso modo: ai bambini il realismo non importa.
+- Toccando il pet in casa, o forse la sua cuccia, si apre **top-pet**: un minigioco, con la schermata per scegliere e vestire i pet. Dentro Top Pop Ville ci sono solo gli animali del rifugio. Il gioco a sé ne avrà di più.
+- La versione finale di top-pet la prepara Mara. Prima di allora qui non si progetta e non si costruisce.
+
+**Proposte da approvare**
+
+- Il primo pet arriva con una storia in tre capitoli: conoscersi, fidarsi, tornare a casa insieme. Si passa del tempo con gli animali, e alla fine **è uno di loro a scegliere te**. Gli altri arrivano dopo, ognuno con una piccola storia.
+- Gatto, cane e tartaruga si sbloccano con il livello. Coniglio, criceto e pappagallino si sbloccano dopo la loro storia.
+- Tre caratteri: un gatto che ruba calzini, un cane che ha paura delle foglie, una tartaruga velocissima finita al rifugio per sbaglio.
 - **Nessuna barra che scende.** Se manchi un mese, ti racconta che cosa ha fatto: "Ho dormito in 11 posti. Il migliore è il forno".
 - I bisogni sono scenette scritte, non ripetute: non "ho fame", ma "voglio assaggiare quello che ha mangiato Nilo".
 - Aiuta nelle storie: fiuta, si infila, trova. Non è mai obbligatorio.
@@ -314,6 +331,11 @@ Niente di urgente: queste risposte servono quando si progetta il pezzo che rigua
 1. **Il primo passeggero:** il "forse" diventa un sì? E gli insegnanti prendono casa quando apre la scuola?
 2. **L'ordine** della sezione 8.
 3. **"Sotto il tappeto"** è l'unico luogo che non era in nessun elenco: si tiene?
-4. **Il pet:** va bene che al rifugio sia l'animale a scegliere il giocatore, senza bisogni che scendono?
+4. **I pet:**
+   - va bene che il primo sia l'animale a scegliere il giocatore, senza bisogni che scendono?
+   - quale livello conta per sbloccarli, e come si unisce all'incontro nelle storie?
+   - in quali storie compaiono coniglio e criceto, e dove torna il pappagallino dopo il bosco?
+   - in quale uscita arrivano? L'ordine della sezione 8 li mette con il rifugio.
+   - a che cosa si gioca in top-pet?
 5. **I nomi** dei personaggi nuovi sono provvisori.
 6. **La parola "walkman"** negli appunti è un marchio Sony: nel gioco propongo "mangianastri con le cuffie".
