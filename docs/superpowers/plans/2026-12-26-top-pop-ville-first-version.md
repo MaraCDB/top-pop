@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md` (approvata il 26 dicembre 2026). In caso di dubbio vince la spec.
 
-Stato: **da approvare**. Task: TOP-5, epica TOP-1. Nessun codice del gioco prima del sì di Mara.
+Stato: **approvato da Mara il 26 dicembre 2026**. Modificato il 27 dicembre 2026 con le sue decisioni: case degli amici viste da fuori, indizio della "A", joystick sul telefono, lavoro su `main`. Le modifiche vanno riviste prima della F1. Task: TOP-5, epica TOP-1. Nessun codice del gioco prima del sì di Mara alla F1.
 
 ## In breve, per Mara
 
@@ -19,7 +19,7 @@ Ogni fase finisce con una prova tua sul Pocophone. La fase dopo comincia solo co
 | Fase | Che cosa vedi e provi | Task |
 |---|---|---|
 | **F0** Velocità | Il mockup sul tuo Pocophone, con un contatore. Decide quanta grafica possiamo usare | 1 |
-| **F1** Città | La città vera: ci giri in monopattino e a piedi, i progressi restano salvati | 2-7 |
+| **F1** Città | La città vera: ci giri in monopattino e a piedi, con il joystick sul telefono, e i progressi restano salvati | 2-7 |
 | **F2** Nilo e il bosco | Una storia completa, dal primo segno allo srotolamento. Giorno e notte. Prova con un bambino di 7 anni | 8-14 |
 | **F3** Ines e Teo | Videoteca, bosco completo, torretta con la vista | 15-16 |
 | **F4** Spiaggia e finale | La cassetta sulla tele di casa, la spiaggia, la pesca, il cinema sulla sabbia. Seconda prova di velocità | 17-19 |
@@ -30,10 +30,10 @@ Ogni fase finisce con una prova tua sul Pocophone. La fase dopo comincia solo co
 
 **Quando servirà una tua risposta**
 
-- F0: il modello esatto del Pocophone.
+- F0: il sì per cominciare la F1. Modello del telefono e misure sono arrivati il 27 dicembre 2026.
 - F2: l'aspetto del bosco e una prova con un bambino che non ha mai visto il gioco.
 - F4 e F6: il sì agli elenchi di pesca, oggetti, sorprese e giornate, prima che vengano scritti nelle schede.
-- F7: il sì a tutti i testi, il controllo del nome e, a parte, il sì a rendere pubblico il repository.
+- F7: il sì a tutti i testi, il controllo del nome e il sì a pubblicare. Il repository è già pubblico, con il tuo sì del 26 dicembre 2026.
 
 **Scelte del piano dove la spec lasciava libertà**
 
@@ -42,6 +42,8 @@ Ogni fase finisce con una prova tua sul Pocophone. La fase dopo comincia solo co
 3. Il rotolo "Il prossimo pezzo è ancora in lavorazione" compare in fondo a una strada nuova a nord, quando i due pezzi sono aperti.
 4. La casa si visita dalla F4, quando serve a Ines, e si arreda dalla F6.
 5. I progressi stanno in `localStorage`, lo spazio semplice del browser: sono pochi dati.
+6. Le case degli amici sono sette casette. Si vedono dalla F1 con le persiane chiuse; quelle di Nilo, Teo e Ines si aprono quando finisce la loro storia, le altre quattro restano vuote. Non si entra: gli interni arrivano con il primo aggiornamento.
+7. Sul telefono ci si muove con un joystick virtuale, deciso da Mara il 27 dicembre 2026. Proposte da approvare: sta in basso a sinistra; toccare un luogo, una persona o un segno porta ancora lì il personaggio, toccare la strada no; le frecce sullo schermo ci sono solo nella console su PC.
 
 ## Global Constraints
 
@@ -49,7 +51,7 @@ Valgono per ogni task.
 
 **Lavoro**
 
-- Ramo `feat/first-version`, creato da `feat/city-carpet-mockup`. `main` riceve solo la versione da pubblicare.
+- Tutto il lavoro si fa su `main`, per decisione di Mara del 26 dicembre 2026. Il repository è pubblico: ogni push è online dopo circa 2 minuti su `https://lab.maramelchiori.it/top-pop/`.
 - Prima il codice, poi i test, poi una sola esecuzione. Niente TDD: regola di Mara, prevale sulla skill.
 - **Chiusura di ogni task**, in quest'ordine: `npx vitest related --run <file cambiati>` con i test nuovi (più `npx vitest run src/sheets` se è cambiato un JSON); `npm run lint`; `npm run typecheck`; `npm run build`; commit con il messaggio indicato. Atteso: zero errori.
 - **Chiusura di ogni fase:** suite intera, lint, tipi e build con l'agente `gate-runner`; prova con l'agente `browser`; `docs/game-notes.md`, MEMORY.md e Archivist aggiornati; commento in inglese sulla storia della board; push; prova di Mara sul Pocophone e suo sì. Nessun push senza la suite intera verde.
@@ -184,13 +186,15 @@ Chiude la casella aperta di TOP-3. Codice usa e getta: nessun test, nessuna buil
 **Interfaces:**
 - Produces: la tabella delle misure in `docs/game-notes.md` e il livello di partenza di `quality.ts` (Task 7).
 
-- [ ] **Step 1: `watchFrames(renderer)` in `mockup/fps.js`,** attivo solo con `?fps`. Un proprio `requestAnimationFrame` raccoglie gli ultimi 300 intervalli. Un riquadro in alto a sinistra mostra media, p95 e peggiore in ms, `renderer.info.render.calls` e `.triangles`, pixel ratio, scheda grafica (`WEBGL_debug_renderer_info`). Un tocco sul riquadro azzera la misura.
+- [ ] **Step 1: `watchFrames(renderer)` in `mockup/fps.js`,** attivo solo con `?fps`. Un proprio `requestAnimationFrame` raccoglie gli ultimi 3000 intervalli. Un riquadro in alto a sinistra mostra media, p95 e peggiore in ms, `renderer.info.render.calls` e `.triangles`, pixel ratio, scheda grafica (`WEBGL_debug_renderer_info`). Un tocco sul riquadro azzera la misura.
 - [ ] **Step 2: interruttori nell'indirizzo.** `&shadows=off` spegne `renderer.shadowMap.enabled`; `&dpr=1` sostituisce il 2 in `Math.min(devicePixelRatio, 2)`; `&trees=30` sostituisce il 95 in `planted.length < 95`; `&outlines=off` salta la mesh del contorno in `part`.
 - [ ] **Step 3: prova sul PC.** `node mockup/serve.mjs`, poi `http://localhost:4173/?fps&shadows=off&trees=30` con l'agente `browser`. Atteso: riquadro visibile, nessun errore in console, meno triangoli che con `?fps`. Commit: `chore: add a throwaway frame counter to the mockup`.
-- [ ] **Step 4: chiedere a Mara il modello esatto del Pocophone** e la versione di Chrome.
-- [ ] **Step 5: prova sul telefono.** `node mockup/serve.mjs --lan`; indirizzo del PC con `ipconfig`; stessa Wi-Fi e internet attivo (il mockup scarica Three.js e caratteri), `http://<indirizzo del PC>:4173/?fps`. Se non si apre, Mara consente Node nel firewall di Windows per le reti private. Quattro misure, azzerando ogni volta: giro completo dell'anello in monopattino; mappa aperta; srotolamento dopo la missione di Nilo; dentro il parco.
+- [ ] **Step 4: telefono di prova.** Il Pocophone di Mara è un POCO M4 Pro 4G con Android 13 e Chrome 159.
+- [ ] **Step 5: prova sul telefono,** su `https://lab.maramelchiori.it/top-pop/?fps`. Quattro misure, azzerando ogni volta: giro completo dell'anello in monopattino; mappa aperta; srotolamento dopo la missione di Nilo; dentro il parco.
 - [ ] **Step 6: decidere.** Riuscita: p95 al massimo 34 ms in tutte e quattro. Altrimenti ripetere con gli interruttori nell'ordine della spec 6.5 (ombre, pixel, alberi, contorni) e fermarsi al primo insieme che basta. Se non basta nessuno, mostrare a Mara un aspetto più semplice prima del Task 2.
 - [ ] **Step 7: risultati** (modello, tabella, decisione) in `docs/game-notes.md` e in un commento su TOP-3, poi spuntare la sua casella. Commit: `docs: record the speed test on the Pocophone`, poi **chiusura della fase F0**, senza suite: il progetto nasce nel Task 2.
+
+**Esito sulle pause (27 dicembre 2026).** In due misure sul telefono, alle 0:43 e alle 0:44, l'intervallo peggiore è di circa 4,2 s. Nella prova nel browser del PC, anche con il processore rallentato di sei volte, mappa e parco non danno blocchi di secondi. L'unico intervallo di secondi è il caricamento della pagina, che `fps.js` conta: la città e gli oggetti nascono in un blocco solo. Sul telefono la causa resta ignota: probabilmente è il caricamento, ma non è provato. Rimedi: la città si costruisce a pezzi dietro una schermata di caricamento (Task 7) e il contatore parte a caricamento finito (Task 19).
 
 ---
 
@@ -199,17 +203,18 @@ Chiude la casella aperta di TOP-3. Codice usa e getta: nessun test, nessuna buil
 ### Task 2: Progetto e controlli
 
 **Files:**
-- Create: `package.json`, `.nvmrc`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `eslint.config.js`, `vite.config.ts`, `index.html`, `publish.json`, `src/main.tsx`, `src/app/App.tsx`, `src/app/fonts.css`, `src/test/setup.ts`, `tools/build/build-version.ts`
+- Create: `package.json`, `.nvmrc`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `eslint.config.js`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/app/fonts.css`, `src/test/setup.ts`, `tools/build/build-version.ts`
+- Modify: `publish.json` (oggi pubblica la cartella `mockup`: da qui pubblica la build; il campo `card` resta com'è)
 - Test: `App`, `build-version`
 
 **Interfaces:**
 - Produces: script `dev`, `build`, `preview`, `lint`, `typecheck`, `test`; costante globale `__APP_VERSION__`.
 
-- [ ] **Step 1: creare il ramo** `feat/first-version` e passare a Node 22.24.0.
-- [ ] **Step 2: configurazione.** Riprendere da `../la-scatola-dei-giochi` i tre tsconfig, ESLint, `vite.config.ts`, `src/test/setup.ts`, `publish.json` e `tools/build/build-version.ts`. Differenze: `tsconfig.node.json` ha `lib: ["ES2023", "DOM"]`, perché gli strumenti importano da `src/core`; ESLint ignora anche `mockup` e `reference`; `strict: true` ovunque. Script: `dev` = `vite --host`, `build` = `tsc -b && vite build`, `lint` = `eslint .`, `typecheck` = `tsc -b --noEmit`, `test` = `vitest run`. `base` = `process.env.PUBLISH_BASE_PATH ?? '/'`.
+- [ ] **Step 1: preparare.** Restare su `main` e passare a Node 22.24.0.
+- [ ] **Step 2: configurazione.** Riprendere da `../la-scatola-dei-giochi` i tre tsconfig, ESLint, `vite.config.ts`, `src/test/setup.ts` e `tools/build/build-version.ts`. Differenze: `tsconfig.node.json` ha `lib: ["ES2023", "DOM"]`, perché gli strumenti importano da `src/core`; ESLint ignora anche `mockup` e `reference`; `strict: true` ovunque. Script: `dev` = `vite --host`, `build` = `tsc -b && vite build`, `lint` = `eslint .`, `typecheck` = `tsc -b --noEmit`, `test` = `vitest run`. `base` = `process.env.PUBLISH_BASE_PATH ?? '/'`. In `publish.json` cambiano solo due campi: `"build": "npm ci && npm run build"` e `"output": "dist"`. Non copiare il file da `../la-scatola-dei-giochi`, che non ha `card`: senza `card` e `assets/logo-card.webp` Top Pop Ville sparisce dalla pagina iniziale del Lab.
 - [ ] **Step 3: pagina minima.** `index.html` con `lang="it"`, titolo "Top Pop Ville", `viewport-fit=cover`. `App` mostra un `<h1>` "Top Pop Ville". `fonts.css` dichiara solo i file latin: Bagel Fat One 400 per titoli e insegne, Lexend 400 e 600 per i testi.
 - [ ] **Step 4: test.** `getByRole('heading', { name: 'Top Pop Ville' })` esiste; `formatBuildVersion('abc1234\n', new Date('2027-01-02'))` vale `'abc1234 2027-01-02'`; con `null` comincia con `'dev '`.
-- [ ] **Step 5: percorso di pubblicazione.** `MSYS_NO_PATHCONV=1 PUBLISH_BASE_PATH=/top-pop/ npm run build`. Atteso: in `dist/index.html` tutti gli indirizzi cominciano con `/top-pop/`.
+- [ ] **Step 5: percorso di pubblicazione.** `MSYS_NO_PATHCONV=1 PUBLISH_BASE_PATH=/top-pop/ npm run build`. Atteso: in `dist/index.html` tutti gli indirizzi cominciano con `/top-pop/`; `git diff publish.json` non tocca `card`.
 - [ ] **Step 6: chiusura.** `chore: set up the game project`
 
 ### Task 3: Schede, catalogo e controllo
@@ -302,8 +307,8 @@ expect(checkCatalog(withDetachedStreet)[0]).toContain('strada');
 
 - [ ] **Step 1: tavolozza.** Ogni vertice punta a una casella di una piccola texture (una per `SlotName`); una seconda texture dà la luce propria di finestre, lampioni e insegne. Stagione, giornata e notte cambiano solo le due texture. Colori di giorno: `mockup/city.js`, righe 4-6. Gradiente a tre toni 135/205/255.
 - [ ] **Step 2: contorni.** Copia della geometria con vertici fusi, disegnata dal retro in `#23264d`, spessore 0,06-0,16 secondo la distanza della camera (`distanza × 0,0016`).
-- [ ] **Step 3: forme di base:** alberi, pini, cespugli, fiori, colline, recinto, casetta con tetto e tenda, automobile, mulino, stella della rotonda, laghetto, campo da basket, lampione, panchina, bacheca, rotolo, e i quattro oggetti-luogo: televisore (casa), cestino della merenda (parco), videocassetta gigante (videoteca), torretta. Proporzioni in `mockup/city.js` e `mockup/kit.js`; disegni originali. Insegne: testo su canvas in Bagel Fat One.
-- [ ] **Step 4: test.** Ogni `ShapeName` costruisce almeno una parte, senza `NaN`, sotto i 6000 triangoli; `bakeParts` conserva il numero di triangoli; `apply` cambia i pixel della casella giusta e non le altre; una casetta con `variant: 'hidden'` non produce parti.
+- [ ] **Step 3: forme di base:** alberi, pini, cespugli, fiori, colline, recinto, casetta con tetto e tenda, casa degli amici (`friend-house`: `closed` con persiane chiuse e cassetta della posta senza nome, `lived-in` con persiane aperte e `label` sulla cassetta), automobile, mulino, stella della rotonda, laghetto, campo da basket, lampione, panchina, bacheca, rotolo, e i quattro oggetti-luogo: televisore (casa), cestino della merenda (parco), videocassetta gigante (videoteca), torretta. Proporzioni in `mockup/city.js` e `mockup/kit.js`; disegni originali. Insegne: testo su canvas in Bagel Fat One.
+- [ ] **Step 4: test.** Ogni `ShapeName` costruisce almeno una parte, senza `NaN`, sotto i 6000 triangoli; `bakeParts` conserva il numero di triangoli; `apply` cambia i pixel della casella giusta e non le altre; una casetta con `variant: 'hidden'` non produce parti; `friend-house` ha parti con il colore delle finestre solo in `lived-in`, quindi di notte si illuminano solo le case abitate.
 - [ ] **Step 5: chiusura.** `feat: add the cartoon shapes and the colour palette`
 
 ### Task 6: Stato e salvataggi
@@ -347,21 +352,23 @@ expect(saveGame(fullStorage, state)).toBe('failed');
 ### Task 7: La città che si gira
 
 **Files:**
-- Create: `src/scene/{world,city,avatar,camera,lights,traffic,pick,quality}.ts`, `src/app/loop.ts`, `src/app/device.ts`, `src/ui/{Hud,Arrows,StaleNotice}.tsx`, `src/ui/use-tap-settle.ts`, `src/sheets/places/{home,park,video-shop,school,pizzeria,newsstand,bakery,flower-shop}.json`
+- Create: `src/scene/{world,city,avatar,camera,lights,traffic,pick,quality}.ts`, `src/app/loop.ts`, `src/app/device.ts`, `src/core/joystick.ts`, `src/ui/{Hud,Joystick,LoadingScreen,StaleNotice}.tsx`, `src/ui/use-tap-settle.ts`, `src/sheets/places/{home,park,video-shop,school,pizzeria,newsstand,bakery,flower-shop}.json`
 - Modify: `src/app/App.tsx`, `src/sheets/pieces/town.json`
-- Test: `quality`, `camera`, `traffic`, `use-tap-settle`, `Hud`
+- Test: `world`, `quality`, `camera`, `traffic`, `use-tap-settle`, `joystick`, `Joystick`, `Hud`, `LoadingScreen`
 
 **Interfaces:**
 - Consumes: Task 3-6.
-- Produces: `createWorld(canvas, game, quality): World` con `goTo(spot: Spot): void`, `enter(place: string): void`, `leave(): void`, `unroll(piece: string): Promise<void>`, `setView(view: 'city' | 'map' | 'place' | 'creator' | 'home'): void`, `project(spot: Spot, height: number): { left: number; top: number; visible: boolean }`, `frame(ms: number): void`, `resize(): void`, `dispose(): void`, `on(listener: (event: WorldEvent) => void): () => void`; `type WorldEvent = { type: 'arrived' | 'tapped'; target: Target }`, `type Target = { kind: 'place' | 'resident' | 'node' | 'roll' | 'object' | 'surprise'; id: string }`; `Quality = { pixelRatio: number; shadows: 'static' | 'drawn'; trees: number; outlines: 'all' | 'near' | 'none' }`; `useTapSettle(view: string): (handler: () => void) => () => void`.
+- Produces: `createWorld(canvas, game, quality, onProgress: (done: number, total: number) => void): Promise<World>`; `World` ha `goTo(spot: Spot): void`, `steer(direction: Point | null): void`, `enter(place: string): void`, `leave(): void`, `unroll(piece: string): Promise<void>`, `setView(view: 'city' | 'map' | 'place' | 'creator' | 'home'): void`, `project(spot: Spot, height: number): { left: number; top: number; visible: boolean }`, `frame(ms: number): void`, `resize(): void`, `dispose(): void`, `on(listener: (event: WorldEvent) => void): () => void`; `type WorldEvent = { type: 'arrived' | 'tapped'; target: Target }`, `type Target = { kind: 'place' | 'resident' | 'node' | 'roll' | 'object' | 'surprise'; id: string }`; `Quality = { pixelRatio: number; shadows: 'static' | 'drawn'; trees: number; outlines: 'all' | 'near' | 'none' }`; `useTapSettle(view: string): (handler: () => void) => () => void`; `readJoystick(offset: Point, radius: number): { direction: Point | null; knob: Point }`; `hasTouch(): boolean` in `src/app/device.ts`.
 
-- [ ] **Step 1: disporre la città.** Casa (-25,-7.5), parco (13,-5.5), scuola (-13.5,-13.5), videoteca (6.5,12), pizzeria (25,-12), edicola (6,-14), forno (-29.5,8.5), fioraio (-44,8.5). Tipo: `soon` la scuola, `shop` i quattro negozi; casa, parco e videoteca sono `closed` con una `lockedLine` finché non ricevono l'interno (Task 17, 11 e 15). Torretta e barca nascono con i loro pezzi (Task 16 e 17). Piazza con bacheca, centro (3,7.2), 6x4. Prati al posto di discoteca (-21,14) e luna park (19,14). Collina (-6,-29) spostata a x = -8 per la strada nord. Gli alberi sono nodi della scheda, scritti una volta con un seme fisso.
+- [ ] **Step 1: disporre la città.** Casa (-25,-7.5), parco (13,-5.5), scuola (-13.5,-13.5), videoteca (6.5,12), pizzeria (25,-12), edicola (6,-14), forno (-29.5,8.5), fioraio (-44,8.5). Tipo: `soon` la scuola, `shop` i quattro negozi; casa, parco e videoteca sono `closed` con una `lockedLine` finché non ricevono l'interno (Task 17, 11 e 15). Torretta e barca nascono con i loro pezzi (Task 16 e 17). Piazza con bacheca, centro (3,7.2), 6x4. Prato al posto della discoteca (-21,14). Case degli amici: nodi `friend-house` larghi 4,4 e profondi 3,4, tutti `closed`: `house-1` (14,-14.5) di Nilo, `house-2` (16,14) di Ines, `house-3` (44,10) di Teo, `house-4` (22,14), `house-5` (-24,-14.6), `house-6` (-42.5,-20) e `house-7` (42.5,-23) vuote. `house-2` e `house-4` stanno sul prato del luna park; le altre sono le casette senza nome del mockup. Gli id non dicono di chi è la casa. Frase libera: "Persiane chiuse. Chissà chi verrà ad abitare qui." Collina (-6,-29) spostata a x = -8 per la strada nord. Gli alberi sono nodi della scheda, scritti una volta con un seme fisso.
 - [ ] **Step 2: scena.** Strade larghe 5,4, tappeto spesso 2, pixel ratio al massimo 2. Camera con campo 32, inquadrature di `mockup/main.js` righe 814-830. Personaggio in scala 0,72. Ombre 2048 calcolate solo quando la città cambia; sotto persone e automobili un'ombra disegnata. Due automobili sull'anello, che si fermano a 3,4 unità dal giocatore. Il tempo viene dal `requestAnimationFrame`, non da `Clock`.
-- [ ] **Step 3: comandi.** Tocco su strada, luogo o persona; frecce sullo schermo e sulla tastiera; Invio = A, Esc = B; pulsante monopattino/a piedi. Oltre 10 px è un trascinamento, non un tocco.
+  La città si costruisce a pezzi (suolo e strade, edifici, alberi, oggetti): dopo circa 12 ms di lavoro `createWorld` lascia passare un fotogramma e poi riprende. Intanto `LoadingScreen` mostra il nome del gioco e una barra che avanza con `onProgress`. Sparisce dopo il primo disegno completo, che prepara anche gli shader. Così il telefono non resta bloccato per secondi su una pagina ferma.
+- [ ] **Step 3: comandi.** Ovunque: tocco su un luogo o una persona per andarci; pulsante monopattino/a piedi. Oltre 10 px è un trascinamento, non un tocco. Su PC: anche tocco sulla strada, frecce della tastiera, Invio = A, Esc = B.
+  Sugli schermi a tocco (`hasTouch`, da `pointer: coarse`): `Joystick` in basso a sinistra, dentro le aree sicure, base di 112 px. `readJoystick` trasforma lo spostamento del dito dal centro in una direzione di lunghezza 1 (destra = x, basso = z), qualunque angolo; sotto il 20% del raggio dà `null`; `knob` non esce dal raggio, ma il dito può uscire e continua a guidare. La velocità è sempre quella piena. La direzione va a `World.steer`, la stessa strada delle frecce, e da lì a `stepWalker` (Task 4). Muovere il joystick annulla il viaggio in corso. `Joystick` segue un solo dito con `setPointerCapture` e `touch-action: none`: l'altra mano può premere i pulsanti. Al rilascio, con `pointercancel`, con la pagina in sfondo o quando sparisce, la direzione torna `null`.
 - [ ] **Step 4: qualità.** `quality.ts` parte dal livello deciso nel Task 1. `lowerQuality(quality): Quality` segue l'ordine: ombre, pixel, alberi, contorni. Scatta se la media supera 34 ms per 3 s, mai durante uno srotolamento.
-- [ ] **Step 5: ritorno dallo sfondo.** Su `webglcontextlost` si blocca il ciclo, su `webglcontextrestored` la scena si ricostruisce dallo stato.
-- [ ] **Step 6: test.** `lowerQuality` applicata quattro volte dà la sequenza attesa, poi resta ferma; camera dentro i limiti a 390x844 e 844x390; automobile ferma davanti al giocatore; con `useTapSettle` un tocco a 399 ms dal cambio di vista non fa nulla, a 400 ms sì.
-- [ ] **Step 7: agente `browser`:** girare con tocco e frecce, ricaricare e ritrovarsi nello stesso posto; forzare la perdita della grafica con `WEBGL_lose_context` e vedere la città tornare. Zero errori in console.
+- [ ] **Step 5: ritorno dallo sfondo.** Su `webglcontextlost` si blocca il ciclo, su `webglcontextrestored` la scena si ricostruisce dallo stato, sempre a pezzi e dietro `LoadingScreen`.
+- [ ] **Step 6: test.** `lowerQuality` applicata quattro volte dà la sequenza attesa, poi resta ferma; camera dentro i limiti a 390x844 e 844x390; automobile ferma davanti al giocatore; `town.json` ha sette `friend-house`, tutte `closed`, e nessuna tocca una strada o un altro ostacolo; con `useTapSettle` un tocco a 399 ms dal cambio di vista non fa nulla, a 400 ms sì. `readJoystick`: al centro e al 19% del raggio `direction` è `null`; in diagonale e oltre il raggio ha lunghezza 1 e `knob` resta sul bordo. `Joystick`: un secondo dito non cambia la direzione; `pointerup`, `pointercancel` e la rimozione dalla pagina mandano `null`. `createWorld` lascia passare almeno un fotogramma tra un pezzo e l'altro e `onProgress` arriva a `total` una volta sola; `LoadingScreen` sparisce solo dopo il primo disegno.
+- [ ] **Step 7: agente `browser`:** girare con il joystick a 390x844 e 844x390, e con tocco e frecce a 1440x900; sul telefono un tocco sulla strada non sposta il personaggio; ricaricare e ritrovarsi nello stesso posto; forzare la perdita della grafica con `WEBGL_lose_context` e vedere la città tornare. Zero errori in console.
 - [ ] **Step 8: chiusura.** `feat: add the city to drive around`, poi **chiusura della fase F1**.
 
 ---
@@ -438,10 +445,10 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 - Produces: `visibleSigns(state, catalog): Sign[]` con `Sign = { story: string; object: ShapeName; spot: Spot; isFollowed: boolean; needs: Time | null }`; `HINT_DELAY_SECONDS = 60`; `createHintClock(): { tick(dt: number, isPlaying: boolean): boolean; reset(): void }`; `missionNotes(state, catalog): { story; resident; title; goal; hint; isFollowed }[]`.
 
 - [ ] **Step 1: segni.** Uno per ogni storia con un capitolo da cominciare o un abitante che aspetta (passi `talk`, `deliver`, `choose`). Posizione: `signAt`, poi casa dell'abitante, poi l'abitante. Durante `find`, `use` o `order` non c'è segno: non indica mai un oggetto da cercare. `needs` è l'ora mancante, mostrata con un piccolo sole o una piccola luna.
-- [ ] **Step 2: tocco sul segno.** Il personaggio ci va. Se manca l'ora giusta, un pannello la propone ("Qui di notte non c'è nessuno. Facciamo giorno?") con "Sì" e "Non ora".
+- [ ] **Step 2: tocco sul segno.** Il personaggio ci va, anche sul telefono. Con un pannello aperto il joystick sparisce e il personaggio si ferma. Se manca l'ora giusta, un pannello la propone ("Qui di notte non c'è nessuno. Facciamo giorno?") con "Sì" e "Non ora".
 - [ ] **Step 3: hint.** Il primo arriva con il passo; il secondo dopo 60 secondi di gioco vero (fermi con un pannello aperto o la pagina in sfondo). Resta visibile cambiando luogo.
 - [ ] **Step 4: biglietto.** Pulsante sempre presente. Elenca le storie aperte, dice chi aiutare quando una aspetta (`nextHelp`), permette di seguirne un'altra. "Portami lì" usa `helpTarget`: cambia l'ora se serve e porta alla guida del passo.
-- [ ] **Step 5: test.** A un passo `find`, `visibleSigns` è vuoto per quella storia; con due storie aperte una sola ha `isFollowed`; il capitolo 3 di Ines senza Teo non ha segno e il biglietto nomina chi aiutare; `tick` risponde `true` a 60 s e mai con `isPlaying` falso; "Portami lì" su Nilo di notte porta l'ora a `day`; `OrderPanel` funziona con soli tocchi e da tastiera.
+- [ ] **Step 5: test.** A un passo `find`, `visibleSigns` è vuoto per quella storia; con due storie aperte una sola ha `isFollowed`; il capitolo 3 di Ines senza Teo non ha segno e il biglietto nomina chi aiutare; `tick` risponde `true` a 60 s e mai con `isPlaying` falso; "Portami lì" su Nilo di notte porta l'ora a `day`; `OrderPanel` funziona con soli tocchi e da tastiera; aprire `TalkPanel` toglie il joystick e la direzione torna `null`.
 - [ ] **Step 6: chiusura.** `feat: add story signs, hints and the mission note`
 
 ### Task 10: Aspetto a strati, giorno e notte
@@ -476,7 +483,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 
 - [ ] **Step 1: apertura.** L'oggetto anni 90 sta chiuso, la facciata si abbassa e diventa il pavimento, poi salgono gli arredi. Stanza 16 x 11, profondità 4 più il pavimento. Con movimento ridotto è immediata.
 - [ ] **Step 2: parco,** che diventa `room`: chiosco, congelatore, fontana, panchine, lavagna. Tra due ostacoli, o tra ostacolo e parete, almeno 1,4 unità oppure nessun passaggio.
-- [ ] **Step 3: frasi.** `pickLine` sceglie tra le frasi con più condizioni soddisfatte e ruota ogni giorno. Ogni negozio ha almeno 6 frasi: 2 libere, 1 di notte, 1 di stagione, 2 dopo storie finite. Un tocco sulla scuola mostra una frase senza data.
+- [ ] **Step 3: frasi.** `pickLine` sceglie tra le frasi con più condizioni soddisfatte e ruota ogni giorno. Ogni negozio ha almeno 6 frasi: 2 libere, 1 di notte, 1 di stagione, 2 dopo storie finite. Un tocco sulla scuola mostra una frase senza data. Un tocco su una casa degli amici mostra la sua frase, scelta con la stessa regola.
 - [ ] **Step 4: negozianti** sulla porta solo quando una storia li chiede.
 - [ ] **Step 5: test.** La frase con due condizioni vince su quella con una; stesso giorno stessa frase, giorno dopo un'altra; nel parco i viaggi tra tutti i punti toccabili finiscono con `arrived` a 60, 30 e 20 fotogrammi al secondo.
 - [ ] **Step 6: chiusura.** `feat: add places to enter and shop phrases`
@@ -531,12 +538,12 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 |---|---|---|---|
 | 1. Il barattolo viola | talk Nilo; use congelatore (gocce viola); find cucchiaio viola in piazza; talk edicolante (ha visto rotolare qualcosa); find barattolo dietro la fontana del parco; deliver a Nilo | barattolo sul chiosco | `ice-cream-lamp` |
 | 2. Il sapore del sabato mattina | talk Nilo; talk fornaio (latte e biscotti); talk pizzaiolo (mandarino); talk edicolante (carta di fumetti); order la mattina del sabato; choose il nome del gusto, tre opzioni | lavagna dei gusti con il nome scelto | `flavour-poster` |
-| 3. La festa del gusto nuovo | talk Nilo; find scatola dei festoni vicino al laghetto; use chiosco (festoni); order le palline del cono; deliver l'assaggio al fioraio; talk Nilo alla festa con i quattro negozianti | chiosco nuovo con festoni; nastro pronto sul rotolo del bosco | `mini-kiosk` |
+| 3. La festa del gusto nuovo | talk Nilo; find scatola dei festoni vicino al laghetto; use chiosco (festoni); order le palline del cono; deliver l'assaggio al fioraio; talk Nilo alla festa con i quattro negozianti | chiosco nuovo con festoni; `house-1` diventa `lived-in`; nastro pronto sul rotolo del bosco | `mini-kiosk` |
 
 - [ ] **Step 1: scheda e forme.** Segno: barattolo viola. Due hint per passo: il primo dice la zona, il secondo un punto di riferimento, nessuno la soluzione. Condizioni: capitolo 1 `{}`, 2 `{ cityLevel: 1 }`, 3 `{ stars: { nilo: 2 } }`.
-- [ ] **Step 2: dopo la storia.** Nilo ha almeno 6 frasi: 4 per le stagioni e 2 libere. Quelle su Teo e Ines arrivano con i Task 16 e 17. Non ridà missioni.
-- [ ] **Step 3: test.** `playUntil` fino alla fine dà 3 stelle, i tre oggetti e `rollStatus(..., 'wood') === 'ready'`; le tre scelte del nome danno tre lavagne diverse; dopo la fine `availableChapter` per Nilo è `null`; `exportTexts` contiene ogni battuta del capitolo 1.
-- [ ] **Step 4: agente `browser`:** storia intera a 390x844 e 1440x900, con soli tocchi e con la sola tastiera, ricaricando a metà del capitolo 2.
+- [ ] **Step 2: dopo la storia.** Nilo ha almeno 6 frasi: 4 per le stagioni e 2 libere. Quelle su Teo e Ines arrivano con i Task 16 e 17. Non ridà missioni. La sua casa ha `label` "Nilo" e una frase nuova con `when: { storyDone: 'nilo' }`; il segno resta sul parco.
+- [ ] **Step 3: test.** `playUntil` fino alla fine dà 3 stelle, i tre oggetti e `rollStatus(..., 'wood') === 'ready'`; `house-1` è `closed` prima del capitolo 3 e `lived-in` dopo; le tre scelte del nome danno tre lavagne diverse; dopo la fine `availableChapter` per Nilo è `null`; `exportTexts` contiene ogni battuta del capitolo 1.
+- [ ] **Step 4: agente `browser`:** storia intera a 390x844 con joystick e tocchi e a 1440x900 con la sola tastiera, ricaricando a metà del capitolo 2.
 - [ ] **Step 5: chiusura.** `feat: add Nilo's story`, poi **chiusura della fase F2**. Oltre alla prova di Mara: un bambino di 7 anni che non ha mai visto il gioco finisce il primo capitolo senza aiuto di un adulto. Mara annota dove si ferma; quei punti si correggono prima della F3.
 
 ---
@@ -564,7 +571,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 
 **Files:**
 - Create: `src/scene/lookout.ts`, `src/sheets/residents/teo.json`, `src/sheets/stories/teo.json`, `src/sheets/places/tower.json`, `src/sheets/items/{leaf-rug,small-lantern,tower-model}.json`
-- Modify: `src/sheets/pieces/wood.json`, `src/sheets/residents/nilo.json`, `src/scene/shapes/{nature,props}.ts`
+- Modify: `src/sheets/pieces/{town,wood}.json`, `src/sheets/residents/nilo.json`, `src/scene/shapes/{nature,props}.ts`
 - Test: `src/sheets/teo.test.ts`, `lookout`
 
 **Interfaces:**
@@ -574,11 +581,11 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 |---|---|---|---|
 | 1. La luce tra gli alberi, `{ unrolled: 'wood' }` | talk Teo; use tre tracce, una alla volta; find vetro della lanterna; deliver a Teo | cartelli sul sentiero | `leaf-rug` |
 | 2. La vecchia lanterna, `{ stars: { teo: 1 } }` | talk Teo; find manico; find pila vicino all'edicola; order i pezzi; use lanterna | la lanterna illumina il bosco | `small-lantern` |
-| 3. La torretta, `{ stars: { teo: 2 } }` | talk Teo; use porta; use lampada; choose il colore della luce; use cannocchiale; talk Teo | lampada accesa del colore scelto; custodia vuota `tower-case` in vista | `tower-model` |
+| 3. La torretta, `{ stars: { teo: 2 } }` | talk Teo; use porta; use lampada; choose il colore della luce; use cannocchiale; talk Teo | lampada accesa del colore scelto; custodia vuota `tower-case` in vista, con una "A" cucita su un'etichetta di stoffa; `house-3` diventa `lived-in` | `tower-model` |
 
 - [ ] **Step 1: torretta.** Luogo `lookout`, apre con `{ stars: { teo: 2 } }` e resta aperta. La vista dall'alto mostra la città com'è: rotolo o mare a ovest, stagione, ora.
-- [ ] **Step 2: Teo non ha casa:** il segno (lanterna) sta sopra di lui. La sua storia non nomina la cassetta né Ines; la custodia è solo "vuota, chissà di chi". Le frasi su Ines hanno `when: { storyDone: 'ines' }`.
-- [ ] **Step 3: test.** Nessun testo di `stories/teo.json` contiene `cassetta` o `Ines`; con l'orologio sul giorno Teo non c'è, il segno mostra la luna e "Portami lì" lo fa trovare; `lookoutPieces` passa da `locked` a `open` per la spiaggia.
+- [ ] **Step 2: Teo non ha casa finché la sua storia non finisce:** `home` è `null` e il segno (lanterna) sta sempre sopra di lui. Alla fine si sistema in `house-3`, con `label` "Teo" e una frase con `when: { storyDone: 'teo' }`. La sua storia non nomina la cassetta, Ines né Adele; la custodia è solo "vuota, con una A cucita sopra. Chissà di chi è". Nessuno spiega la "A": è il primo indizio del filo di Adele (`docs/content/world-ideas.md`). Le frasi su Ines hanno `when: { storyDone: 'ines' }`.
+- [ ] **Step 3: test.** Nessun testo di `stories/teo.json` contiene `cassetta`, `Ines` o `Adele`; la frase di `tower-case` nomina la "A"; `house-3` è `lived-in` solo a storia finita; con l'orologio sul giorno Teo non c'è, il segno mostra la luna e "Portami lì" lo fa trovare; `lookoutPieces` passa da `locked` a `open` per la spiaggia.
 - [ ] **Step 4: chiusura.** `feat: add Teo, the wood and the tower`, poi **chiusura della fase F3**.
 
 ---
@@ -595,11 +602,11 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 **Interfaces:**
 - Produces: `foamBands(time: number, count: number): number[]`; `isNextRollVisible(state, catalog): boolean` in `src/core/rules.ts`.
 
-- [ ] **Step 1: capitolo 3 di Ines,** `{ stars: { ines: 2, teo: 3 } }`: talk Ines; use `tower-case` (la cassetta ci sta giusta); use cannocchiale (azzurro sotto il rotolo a ovest); talk Ines; use televisore di casa. Cambia: angolo cinema in videoteca, nastro pronto sul rotolo. Premio `video-recorder`.
+- [ ] **Step 1: capitolo 3 di Ines,** `{ stars: { ines: 2, teo: 3 } }`: talk Ines; use `tower-case` (la cassetta ci sta giusta, ma la "A" non è di Ines: resta un mistero); use cannocchiale (azzurro sotto il rotolo a ovest); talk Ines; use televisore di casa. Cambia: angolo cinema in videoteca, `house-2` diventa `lived-in` (`label` "Ines", frase con `when: { storyDone: 'ines' }`), nastro pronto sul rotolo. Premio `video-recorder`.
 - [ ] **Step 2: casa,** che diventa `room`: il televisore si apre su una stanza vuota con televisore, finestra e porta. Si arreda dal Task 23.
 - [ ] **Step 3: spiaggia,** stesse misure del bosco: sabbia, porticciolo, ombrelloni e la barca in riparazione, luogo `soon` con una frase senza data. Il mare è piatto, con strisce di schiuma che si muovono. `show`: ombrelloni, poi `wave`; `winterShow`: `gulls`, ombrelloni chiusi.
 - [ ] **Step 4: rotolo futuro** a nord con il cartello "Il prossimo pezzo è ancora in lavorazione", solo quando tutti i pezzi sono aperti.
-- [ ] **Step 5: test.** I 21 ordini di `allOrders` sulle schede vere finiscono tutti, anche con l'orologio sbagliato; in nessuno la spiaggia si apre prima del bosco; `isNextRollVisible` è vero solo con `wood` e `beach` aperti; in dicembre parte `winterShow`.
+- [ ] **Step 5: test.** I 21 ordini di `allOrders` sulle schede vere finiscono tutti, anche con l'orologio sbagliato; in nessuno la spiaggia si apre prima del bosco; `isNextRollVisible` è vero solo con `wood` e `beach` aperti; in dicembre parte `winterShow`; finite le tre storie, `house-1`, `house-2` e `house-3` sono `lived-in` e le altre quattro `closed`; nessun testo delle schede contiene `Adele`.
 - [ ] **Step 6: chiusura.** `feat: unroll the beach with Ines's last chapter`
 
 ### Task 18: Pesca
@@ -625,7 +632,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 
 - [ ] **Step 1: storia `finale`,** `{ unrolled: 'beach' }`, notte, guida Ines, `signAt` sopra la spiaggia, segno schermo, `cast` con i tre abitanti e i quattro negozianti. Passi: talk Ines; use telo dello schermo; find la prolunga; order le file di sedie; choose lo spuntino; use proiettore. Cambia: `beach-screen` resta. Premio `directors-chair`.
 - [ ] **Step 2: test.** Stelle e livello della città uguali prima e dopo; schermo presente anche di giorno; il finale parte solo con il tocco sul segno.
-- [ ] **Step 3: prova di velocità** sul Pocophone con i due pezzi aperti, di giorno e di notte. In sviluppo `?fps` mostra il riquadro del Task 1, dentro `src/preview`. Riuscita: p95 al massimo 34 ms in città, sulla mappa e durante gli srotolamenti. Altrimenti ordine della spec 6.5 (mare già piatto) e aggiornamento del livello di partenza.
+- [ ] **Step 3: prova di velocità** sul Pocophone con i due pezzi aperti, di giorno e di notte. In sviluppo `?fps` mostra il riquadro del Task 1, dentro `src/preview`. Il contatore parte quando `LoadingScreen` è sparita, così l'intervallo del caricamento non finisce tra i valori; il tempo di caricamento si scrive a parte. Riuscita: p95 al massimo 34 ms in città, sulla mappa e durante gli srotolamenti. Altrimenti ordine della spec 6.5 (mare già piatto) e aggiornamento del livello di partenza.
 - [ ] **Step 4: chiusura.** `feat: add the shared finale`, poi **chiusura della fase F4**.
 
 ---
@@ -658,7 +665,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 **Interfaces:**
 - Produces: `boardNotes(state, catalog, date: Date): BoardNote[]` con `BoardNote = { id: string; kind: 'resident' | 'surprise' | 'day' | 'soon'; text: string; spot: Spot | null }` (`null` se il pezzo è ancora chiuso); `placePins(targets: Pin[], size: { width: number; height: number }, buttons: Box[]): Pin[]` con `Box = { left: number; top: number; width: number; height: number }` e `Pin = Box & { id: string }`.
 
-- [ ] **Step 1: mappa.** Tocco su un luogo: il personaggio ci va per strada. Segni visibili, quello seguito si muove. `placePins` sposta le etichette che si coprono e le tiene fuori dai pulsanti. Elenco dei luoghi per tastiera e lettori di schermo.
+- [ ] **Step 1: mappa.** Tocco su un luogo: il personaggio ci va per strada, anche sul telefono. Sulla mappa il joystick non c'è. Segni visibili, quello seguito si muove. `placePins` sposta le etichette che si coprono e le tiene fuori dai pulsanti. Elenco dei luoghi per tastiera e lettori di schermo.
 - [ ] **Step 2: bacheca** in piazza dall'inizio. Raccoglie i biglietti dalle schede; tocco su un biglietto: mappa centrata sul posto. Mai una data per scuola e barca.
 - [ ] **Step 3: test.** A 390x664, 568x320 e 844x390 nessuna etichetta si sovrappone a un'altra o a un pulsante; `boardNotes` contiene scuola e barca già a partita nuova e nessun testo `soon` contiene cifre; i 21 ordini si finiscono senza mai chiamare `boardNotes`.
 - [ ] **Step 4: chiusura.** `feat: add the map and the notice board`
@@ -666,16 +673,16 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 ### Task 22: Console su PC e impostazioni
 
 **Files:**
-- Create: `src/ui/{ConsoleFrame,SettingsPanel}.tsx`
-- Modify: `src/app/{App.tsx,device.ts}`, `src/ui/Arrows.tsx`
+- Create: `src/ui/{ConsoleFrame,Arrows,SettingsPanel}.tsx`
+- Modify: `src/app/{App.tsx,device.ts}`
 - Test: `ConsoleFrame`, `SettingsPanel`, `device`
 
 **Interfaces:**
 - Produces: `frameFor(size: { width: number; height: number }, hasTouch: boolean): 'console' | 'phone'`.
 
-- [ ] **Step 1: console** sul PC: cornice originale, croce direzionale, A e B cliccabili, tastiera attiva. A = usa o avanti, B = indietro.
+- [ ] **Step 1: console** sul PC: cornice originale, croce direzionale (`Arrows`, verso `World.steer`), A e B cliccabili, tastiera attiva. A = usa o avanti, B = indietro. La croce c'è solo qui: sul telefono resta il joystick.
 - [ ] **Step 2: impostazioni** della spec 5.9, più muto, personaggio e crediti. Testo più grande: da 18 a 22 px. "Ricomincia da capo" ha due conferme diverse. La copia dei progressi arriva nel Task 28.
-- [ ] **Step 3: test.** Croce, A e B mandano gli stessi comandi della tastiera; ricominciare chiede due conferme e la prima da sola non cancella nulla. Con l'agente `browser`: un capitolo si finisce con soli clic su croce, A e B; con testo grande nessun pannello esce dallo schermo a 375x553; a 844x390 il dialogo non copre chi parla.
+- [ ] **Step 3: test.** Con la vista `phone` c'è il joystick e non la croce, con `console` il contrario. Croce, A e B mandano gli stessi comandi della tastiera; ricominciare chiede due conferme e la prima da sola non cancella nulla. Con l'agente `browser`: un capitolo si finisce con soli clic su croce, A e B; con testo grande nessun pannello esce dallo schermo a 375x553; a 844x390 il dialogo non copre chi parla.
 - [ ] **Step 4: chiusura.** `feat: add the console frame and the settings`, poi **chiusura della fase F5**.
 
 ---
@@ -804,8 +811,8 @@ expect(isUsable(scriptRequest, htmlResponse)).toBe(false);
 - [ ] **Step 1: testi.** `npm run texts` e consegna di `docs/content/texts.md` a Mara. **Aspettare il sì a tutti i testi.**
 - [ ] **Step 2: nome.** Cercare "Top Pop Ville" e "Top Pop" su Google Play, UIBM ed EUIPO; risultati a Mara, che decide.
 - [ ] **Step 3: preparare.** `released-ids.json` con tutti gli id, passato a `checkCatalog`; togliere il mockup e aggiornare README e CLAUDE.md; controllare che nella storia di git non ci siano segreti né `reference/`. Commit: `chore: prepare the first release`. **Chiusura della fase F7.**
-- [ ] **Step 4: sì separato.** Chiedere a Mara, con una domanda a parte, di rendere pubblico `MaraCDB/top-pop` con argomento `lab`. Senza quel sì ci si ferma qui.
-- [ ] **Step 5: pubblicare.** Pull request verso `main` e unione con il sì di Mara; repository pubblico e argomento `lab`. Dopo circa 2 minuti controllare `https://lab.maramelchiori.it/top-pop/`: si apre, meno di 5 MB, nessuna richiesta esterna, un capitolo giocabile, funziona senza rete alla seconda apertura.
+- [ ] **Step 4: sì alla pubblicazione.** `MaraCDB/top-pop` è già pubblico con argomento `lab`, con il sì di Mara del 26 dicembre 2026. Chiedere a Mara il sì alla versione finale. Senza quel sì ci si ferma qui.
+- [ ] **Step 5: pubblicare.** In `publish.json` togliere `inDevelopment` da `card`: è la scritta "in sviluppo" nella pagina iniziale del Lab. Push su `main`. Dopo circa 2 minuti controllare `https://lab.maramelchiori.it/top-pop/`: si apre, meno di 5 MB, nessuna richiesta esterna, un capitolo giocabile, funziona senza rete alla seconda apertura.
 - [ ] **Step 6: chiudere** le storie sulla board, aggiornare MEMORY.md e Archivist.
 
 ---
@@ -829,9 +836,10 @@ expect(isUsable(scriptRequest, htmlResponse)).toBe(false);
 |---|---|
 | 5.1 Inizio | 20 |
 | 5.2 Città, luoghi, negozi, scuola, piazza | 5, 7, 11 |
+| 5.2 Case degli amici, da fuori | 5, 7, 11, 14, 16, 17 |
 | 5.2 Bosco e torretta; spiaggia e pesca | 12, 16; 17, 18 |
 | 5.2 Mappa | 21 |
-| 5.3 Movimento | 4, 7 |
+| 5.3 Movimento; joystick sul telefono | 4, 7; 7, 9, 22 |
 | 5.4 Storie, ordine, finale | 8, 14-17, 19 |
 | 5.4 Giorno e notte | 9, 10 |
 | 5.5 Livelli, relazioni, srotolamento, rotolo futuro | 8, 12, 17 |

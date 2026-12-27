@@ -1,6 +1,19 @@
 # Top Pop Ville: idee per allargare il mondo
 
-27 dicembre 2026. Stato: **proposte, niente è ancora approvato**. Riguardano solo quello che viene dopo la prima versione. Il design doc approvato non cambia, salvo i punti elencati in fondo, che chiedono un sì a parte.
+27 dicembre 2026. Riguardano quello che viene dopo la prima versione. Ogni espansione avrà comunque il suo progetto e il suo sì, prima di essere costruita.
+
+**Deciso da Mara il 27 dicembre 2026**
+
+- Il filo di Adele (sezione 1), con un indizio già nella prima versione.
+- Niente quartieri a tema: in città le cose sono mescolate, soprattutto i mezzi.
+- La città allarga i confini, srotolandosi sui quattro lati, e così svela i mezzi.
+- Le case degli amici si vedono già e si sbloccano una alla volta, così la città si popola. Nella prima versione solo da fuori; dentro si entra dal primo aggiornamento.
+- Fuori dal centro: luna park, zoo, cantiere, aeroporto, bosco.
+- La mappa della sezione 2.
+
+**Forse, idea di Mara:** qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
+
+Tutto il resto è **proposta da approvare**: storie, personaggi, nomi, giochi, pet e ordine delle uscite.
 
 Ogni idea rispetta le regole già decise: storie con un finale, cambiamenti che restano, nessuna moneta, nessuna attesa, nessuna punizione, nessuna missione ripetuta.
 
@@ -14,17 +27,62 @@ Ogni idea rispetta le regole già decise: storie con un finale, cambiamenti che 
 
 Nella prima versione restano due domande senza risposta: chi ha girato la cassetta di Ines, e perché bosco e spiaggia erano arrotolati.
 
-**La risposta.** Tanti anni fa una bambina, Adele, giocava su questo tappeto. Il giorno del trasloco lo arrotolò un pezzo alla volta, per non rovinarlo. Prima di partire filmò la città dalla torretta, per ricordarsela com'era. Nessuno ha rubato niente e nessuno è cattivo: la città era solo stata messa via con cura.
+**La risposta.** Tanti anni fa una bambina, Adele, giocava su questo tappeto. Il giorno del trasloco lo arrotolò un pezzo alla volta, per non rovinarlo. Prima di partire filmò la città dalla torretta, per ricordarsela com'era, e lassù lasciò la custodia vuota. Nessuno ha rubato niente e nessuno è cattivo: la città era solo stata messa via con cura.
+
+**Il primo indizio, nella prima versione.** Sulla custodia vuota nella torretta è cucita una "A". Teo non sa di chi sia, e non è l'iniziale di Ines. Nessuno la spiega: resta un mistero fino agli aggiornamenti.
 
 **Come si scopre.** Sul bordo di ogni pezzo c'è un'etichetta di stoffa cucita a mano, con un pezzetto di disegno. Le etichette si raccolgono in una pagina dell'album, in qualunque ordine. Con cinque etichette il disegno si capisce: è la città, vista da una bambina.
 
-**Come finisce.** Adele, ormai grande, torna. Trova la città srotolata e piena di gente, e si trasferisce nella casetta vuota vicino alla piazza. Porta l'ultima etichetta, ancora bianca: il disegno lo sceglie il giocatore e resta appeso in piazza.
+**Come finisce.** Adele, ormai grande, torna. Trova la città srotolata e piena di gente, e si trasferisce nella casetta che era vuota dal primo giorno, sul prato oltre la videoteca, con la cassetta della posta senza nome. Porta l'ultima etichetta, ancora bianca: il disegno lo sceglie il giocatore e resta appeso in piazza.
 
 Per i bambini è un mistero da risolvere. Per gli adulti è ritrovare un gioco messo via. Dopo questo finale la città può continuare a crescere.
 
 Costo: schede, più una pagina dell'album.
 
 ## 2. Luoghi nuovi
+
+### La mappa (approvata da Mara il 27 dicembre 2026)
+
+```
+                 MONTAGNA (si arriva in treno)
+                          |
+        +------------------------------------+
+        | NORD: trenino, polizia, medico,    |
+        |       parco giochi, case           |
+        +------------------------------------+
+ LUNA   |                                    |  ZOO
+ PARK   | CENTRO: scuola, museo,             |  RIFUGIO
+   \    |         negozi, piazza, case       |   /
+ SPIAGGIA                                    BOSCO
+ (barca)|                                    |
+        +------------------------------------+
+        | SUD: bus, supermercato, pompieri,  |
+        |      palestra, negozio di mezzi,   |
+        |      discoteca, case               |
+        +------------------------------------+
+   AEROPORTO                          CANTIERE
+   (capitali)
+```
+
+- **Centro:** la città di partenza. Scuola, museo, negozi, piazza e case stanno insieme.
+- **Striscia nord:** si srotola in fondo alla strada nord, dove la prima versione lascia il rotolo "Il prossimo pezzo è ancora in lavorazione".
+- **Striscia sud:** si srotola sul lato oggi libero.
+- **Ovest ed est:** spiaggia e bosco, già nella prima versione.
+- **Fuori dal centro:** luna park vicino alla spiaggia, zoo e rifugio vicino al bosco, cantiere a sud-est, aeroporto a sud-ovest, montagna oltre il nord.
+
+Ogni striscia mescola servizi, svago, mezzi e case: nessuna è un quartiere a tema. Quanti pezzi si possono mostrare insieme dipende dalla prova di velocità sul Pocophone.
+
+### Le case degli amici
+
+Una casa chiusa ha le persiane abbassate e la cassetta della posta senza nome. Quando qualcuno si sistema, le persiane si aprono, compare il nome e di notte si accendono le luci. Così si vede la città che si popola.
+
+**Nella prima versione, da fuori.** Sette casette. Quelle di Nilo, Teo e Ines si aprono quando finisce la loro storia: Teo all'inizio non ha casa, e ne trova una solo allora. Le altre quattro restano vuote. I negozianti abitano sopra il loro negozio.
+
+**Dal primo aggiornamento, dentro.** L'oggetto che si apre è un diario con il lucchetto. Con 3 stelle un abitante ti invita a casa sua, e ogni casa racconta una cosa che di lui non sapevi: Nilo ha il congelatore pieno di gusti sbagliati, Teo dorme di giorno con una lucina accesa, Ines ha una parete di film mai finiti.
+
+**Chi arriva dopo.** Tre case vuote sono per gli insegnanti Ivo, Olga e Dalia, che arrivano con la scuola. La quarta è quella di Adele e resta vuota fino al suo ritorno. Le strisce nord e sud portano altre case, per chi arriva con il treno.
+
+Costo: forme.
 
 ### Scuola (primo aggiornamento, già deciso)
 
@@ -60,6 +118,14 @@ Costo: forme. Il motore delle isole è lo stesso dei pezzi di tappeto.
 I binari di legno girano attorno a tutta la città e passano da ogni pezzo aperto. È anche un mezzo nuovo: si sale e si guarda fuori.
 
 **Gina**, la capostazione, ha un treno puntualissimo su cui non sale nessuno. Si scopre che il cartello degli orari è scritto così piccolo che nessuno lo ha mai letto. Finale: cartello nuovo, prima corsa con tutti gli abitanti, e da allora ai finestrini si vedono passeggeri diversi.
+
+**Il primo passeggero (forse, idea di Mara).** Dal treno scende qualcuno che viene da fuori: per ora si chiama **Sami**.
+
+1. Ha preso la valigia di un altro. Dagli oggetti che ci sono dentro si capisce di chi è.
+2. Cerca casa: il giocatore lo accompagna a vederne tre, e ne sceglie una con lui.
+3. La casa è vuota. Per la cena di benvenuto ogni abitante porta una sedia, tutte diverse.
+
+Finale: la casa si accende e Sami resta. Dopo di lui, il treno può portare altri abitanti nuovi.
 
 Costo: forme e meccanica (percorso sui binari).
 
@@ -129,45 +195,43 @@ Costo: forme. Il rovescio della città si ricava in parte dalle strade che ci so
 
 ### I luoghi proposti da Mara (27 dicembre 2026)
 
-L'elenco è di Mara; storie, personaggi e oggetti sono proposte. Spiaggia con porto e parco sono già nella prima versione. Scuola, stazione e aeroporto (con le capitali) sono qui sopra. Gli altri si raccolgono in tre pezzi di tappeto nuovi, così ogni srotolamento apre un quartiere intero, più due luoghi che stanno nella città di partenza.
+L'elenco e la disposizione sono di Mara o approvati da Mara; storie, personaggi e oggetti sono proposte. Spiaggia con porto e parco sono già nella prima versione. Scuola, stazione del trenino, luna park, discoteca, montagna e aeroporto (con le capitali) sono descritti qui sopra.
 
-**Quartiere dei mestieri**
+**In centro**
+
+- **Museo** (raccoglitore di figurine): lo apre Bruno, il custode della scuola, quando la sua scatola di oggetti non basta più. Ogni storia finita lascia un oggetto in una vetrina, con una frase dell'abitante. È il posto dove rivedere tutto quello che si è fatto.
+
+**Striscia nord**
 
 | Luogo | Oggetto che si apre | Storia | Finale |
 |---|---|---|---|
 | **Polizia**, vigile Nora | ricetrasmittente | Sono sparite le strisce pedonali. Allo zoo c'è una zebra con troppe strisce | La zebra le restituisce, tutte tranne una. Da allora un passaggio pedonale ha una striscia in meno |
-| **Pompieri**, Tullio | torcia elettrica | La sirena ha perso la voce e un gatto non vuole scendere dall'albero | Il gatto miagola nella sirena: il camion adesso fa "miao" |
 | **Medico**, dottoressa Irma | valigetta giocattolo | Tutti hanno il singhiozzo, uno dopo l'altro | Si scopre da dove è partito e si ferma con una risata. In sala d'attesa resta il quaderno delle barzellette |
-| **Cantiere**, Santo | cassetta degli attrezzi | Ha costruito una casa bellissima e si è dimenticato la porta | Il giocatore sceglie dove metterla, e che cosa diventa la casa |
-| **Supermercato**, Pina | registratore di cassa | Le etichette si sono scambiate: nella scatola dei biscotti ci sono i calzini | Gli scaffali tornano in ordine e nasce lo scaffale delle cose sbagliate |
+| **Parco giochi**, senza adulti | molla colorata | Due gruppi di bambini vogliono lo stesso scivolo | Si inventa un gioco che li vuole tutti e due |
 
-**Quartiere dei viaggi**
+**Striscia sud**
 
 | Luogo | Oggetto che si apre | Storia | Finale |
 |---|---|---|---|
 | **Stazione dei bus**, Rino | macchinetta dei biglietti | L'autobus salta sempre una fermata, e Rino non vuole dire perché | Lì abita un amico con cui ha litigato. Fanno pace e la fermata riapre |
+| **Supermercato**, Pina | registratore di cassa | Le etichette si sono scambiate: nella scatola dei biscotti ci sono i calzini | Gli scaffali tornano in ordine e nasce lo scaffale delle cose sbagliate |
+| **Pompieri**, Tullio | torcia elettrica | La sirena ha perso la voce e un gatto non vuole scendere dall'albero | Il gatto miagola nella sirena: il camion adesso fa "miao" |
+| **Palestra**, Amos | scatola delle scarpe | L'allenatore più forte della città non sa fare la capriola e si vergogna | La impara con i bambini del parco giochi, e la prima viene storta |
 | **Negozio di mezzi**, Katia | garage giocattolo | Ogni mezzo ha un difetto buffo: la bici va solo a destra | Il giocatore li ripara uno alla volta, e ogni mezzo riparato è suo |
-| **Stazione del trenino** e **aeroporto** | binario di legno, macchina fotografica | descritti sopra | |
 
-I tre trasporti non si somigliano. Il **bus** porta subito a una fermata, il **trenino** fa il giro panoramico, l'**aereo** porta nelle capitali. I mezzi del negozio (bici, pattini, skateboard, macchinina a pedali) non si comprano e vanno tutti alla stessa velocità: cambiano solo il modo di muoversi e il suono.
-
-**Quartiere degli animali e del gioco**
+**Fuori dal centro**
 
 | Luogo | Oggetto che si apre | Storia | Finale |
 |---|---|---|---|
 | **Zoo**, Ambra | scatola degli animaletti | I cancelli sono aperti e gli animali restano perché si trovano bene, ma la giraffa è triste | Vuole vedere il mare. La si accompagna in spiaggia, e ogni tanto ci torna da sola |
 | **Rifugio** per cani e gatti, Nives | trasportino | È il posto delle adozioni: vedi la sezione 5 | Ogni animale trova casa da un abitante diverso |
-| **Parco giochi**, senza adulti | molla colorata | Due gruppi di bambini vogliono lo stesso scivolo | Si inventa un gioco che li vuole tutti e due |
-| **Palestra**, Amos | scatola delle scarpe | L'allenatore più forte della città non sa fare la capriola e si vergogna | La impara con i bambini del parco giochi, e la prima viene storta |
+| **Cantiere**, Santo | cassetta degli attrezzi | Ha costruito una casa bellissima e si è dimenticato la porta | Il giocatore sceglie dove metterla, e che cosa diventa la casa |
 
-**Nella città di partenza**
+I tre trasporti non si somigliano. Il **bus** porta subito a una fermata, il **trenino** fa il giro panoramico, l'**aereo** porta nelle capitali. I mezzi del negozio (bici, pattini, skateboard, macchinina a pedali) non si comprano e vanno tutti alla stessa velocità: cambiano solo il modo di muoversi e il suono.
 
-- **Museo** (raccoglitore di figurine): lo apre Bruno, il custode della scuola, quando la sua scatola di oggetti non basta più. Ogni storia finita lascia un oggetto in una vetrina, con una frase dell'abitante. È il posto dove rivedere tutto quello che si è fatto.
-- **Case degli amici** (diario con il lucchetto): con 3 stelle un abitante ti invita a casa sua. Ogni casa racconta una cosa che di lui non sapevi: Nilo ha il congelatore pieno di gusti sbagliati, Teo dorme con una lucina accesa, Ines ha una parete di film mai finiti.
+Le storie si intrecciano: la zebra unisce polizia e zoo, il gatto dei pompieri viene dal rifugio, la capriola unisce palestra e parco giochi. Quando una storia passa da un luogo ancora chiuso, aspetta che apra oppure si scrive in un altro modo.
 
-Le storie si intrecciano: la zebra unisce polizia e zoo, il gatto dei pompieri viene dal rifugio, la capriola unisce palestra e parco giochi.
-
-Costo: forme per tutti; meccanica per bus e mezzi nuovi. Quanti pezzi si possono mostrare insieme dipende dalla prova di velocità sul Pocophone.
+Costo: forme per tutti; meccanica per bus e mezzi nuovi.
 
 ## 3. Storie brevi per chi c'è già
 
@@ -228,25 +292,28 @@ Solo spunti. Ogni data va controllata su una fonte ufficiale prima di sceglierla
 
 Costo: schede per le cartoline, la cabina e gli incontri; meccanica per la pioggia.
 
-## 8. Ordine consigliato
+## 8. Ordine consigliato (proposta)
 
-1. **Scuola**, già decisa. Insieme, due storie brevi della sezione 3 e le prime **case degli amici**: danno qualcosa a chi ha finito tutto.
-2. **Museo**, poi **barca e prima isola**. La barca in riparazione è una promessa già visibile.
-3. **Quartiere degli animali e del gioco**, con il rifugio e il **pet**.
-4. **Quartiere dei mestieri.**
-5. **Quartiere dei viaggi**, con bus, trenino e mezzi nuovi. L'aeroporto si vede, ma è chiuso.
-6. **Luna park**, **discoteca** e **montagna**, uno alla volta.
+1. **Scuola**, già decisa, con gli insegnanti che prendono casa e il **museo**. Insieme, due storie brevi della sezione 3 e gli interni delle **case degli amici**: danno qualcosa a chi ha finito tutto.
+2. **Striscia nord**, con il trenino e, forse, il primo passeggero.
+3. **Barca e prima isola.** La barca in riparazione è una promessa già visibile.
+4. **Zoo e rifugio**, con il **pet**.
+5. **Striscia sud**, con il bus e i mezzi nuovi.
+6. **Luna park**, **discoteca**, **cantiere** e **montagna**, uno alla volta.
 7. **Sotto il tappeto**, poi il ritorno di **Adele**.
 8. **Capitali:** l'aeroporto apre. È l'espansione più grande.
 
-Ogni quartiere può uscire anche a metà, con due o tre luoghi aperti e gli altri "in arrivo", senza data.
+Una striscia può uscire anche a metà, con due o tre luoghi aperti e gli altri "in arrivo", senza data.
 
 Le etichette di Adele si aggiungono dal primo aggiornamento, anche a bosco e spiaggia già aperti.
 
-## 9. Che cosa deve decidere Mara
+## 9. Che cosa deve ancora decidere Mara
 
-1. **Il filo di Adele:** sì o no? Se sì, nella prima versione conviene lasciare un solo indizio, per esempio una "A" cucita sulla custodia vuota nella torretta. È l'unica modifica alla prima versione: tocca i Task 16 e 17 del piano.
-2. **I luoghi:** va bene raccoglierli in tre quartieri? "Sotto il tappeto" è l'unico luogo che non era in nessun elenco: si tiene?
-3. **Il pet:** va bene che al rifugio sia l'animale a scegliere il giocatore, senza bisogni che scendono?
-4. **I nomi** dei personaggi nuovi sono provvisori.
-5. **La parola "walkman"** negli appunti è un marchio Sony: nel gioco propongo "mangianastri con le cuffie".
+Niente di urgente: queste risposte servono quando si progetta il pezzo che riguardano.
+
+1. **Il primo passeggero:** il "forse" diventa un sì? E gli insegnanti prendono casa quando apre la scuola?
+2. **L'ordine** della sezione 8.
+3. **"Sotto il tappeto"** è l'unico luogo che non era in nessun elenco: si tiene?
+4. **Il pet:** va bene che al rifugio sia l'animale a scegliere il giocatore, senza bisogni che scendono?
+5. **I nomi** dei personaggi nuovi sono provvisori.
+6. **La parola "walkman"** negli appunti è un marchio Sony: nel gioco propongo "mangianastri con le cuffie".

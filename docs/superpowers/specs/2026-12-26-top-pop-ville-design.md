@@ -1,8 +1,8 @@
 # Top Pop Ville: design doc della prima versione
 
-Data: 26 dicembre 2026. Stato: **approvato da Mara il 26 dicembre 2026**, comprese tutte le proposte [P]. Task: TOP-4, epica TOP-1.
+Data: 26 dicembre 2026. Stato: **approvato da Mara il 26 dicembre 2026**, comprese tutte le proposte [P]. Modificato il 27 dicembre 2026 con le nuove decisioni di Mara: case degli amici, indizio della "A", crescita sui quattro lati, joystick sul telefono, lavoro su `main`. Task: TOP-4, epica TOP-1.
 
-Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, approvata da Mara con questo documento il 26 dicembre 2026.
+Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, approvata da Mara con questo documento il 26 dicembre 2026. **[P nuova]** = proposta del 27 dicembre 2026, da approvare con la revisione che precede la F1.
 
 ## 1. In breve
 
@@ -41,6 +41,7 @@ nuovi abitanti ← si srotola un pezzo ← il luogo cambia per sempre
 - Scuola visitabile: è il primo aggiornamento dopo l'uscita. **[M]**
 - Viaggi in barca, isole, giochi da spiaggia ed eventi estivi. La spiaggia c'è, con il porticciolo e la pesca semplice. **[M]**
 - Capitali: sono un'altra espansione, con l'aeroporto. **[M]**
+- Interni delle case degli amici: arrivano con il primo aggiornamento. Nella prima versione le case si vedono da fuori. **[M]**
 - Prova su iPhone e app sugli store. **[M]**
 - Pet, luna park, discoteca visitabile e montagna. Arrivano dopo, uno alla volta. **[P]**
 - Altri minigiochi oltre alla pesca, altri mezzi oltre al monopattino, editor visuale, altre lingue. **[P]**
@@ -85,14 +86,19 @@ Il codice del mockup è usa e getta. Il gioco si riscrive pulito e dal mockup pr
 - **Piazza piccola** al centro della città di partenza, con la bacheca. Fa parte della città: non è un terzo pezzo di tappeto. **[M]** Che cosa mostra la bacheca è nella sezione 5.6.
 - **Scuola:** l'edificio si vede ma è chiuso. Un tocco mostra una frase che dice che aprirà, senza una data. **[P]**
 - Pizzeria, edicola, forno e fioraio restano negozi da guardare: un tocco mostra una frase. Le frasi cambiano con il giorno, la stagione e le storie finite. I negozianti compaiono sulla porta quando una storia ne ha bisogno, come nel capitolo 2 di Nilo. **[P]**
-- Discoteca e luna park del mockup non ci sono ancora. Al loro posto, prati. Torneranno come pezzi nuovi. **[P]**
+- Discoteca e luna park del mockup non ci sono ancora: torneranno come pezzi nuovi. Al posto della discoteca c'è un prato. Al posto del luna park c'è un prato con due case degli amici. **[P]**
+- **Case degli amici:** si vedono dall'inizio, chiuse, e si aprono una alla volta, così la città si popola. Quando un amico si sistema, le persiane si aprono, compare il nome sulla cassetta della posta e di notte si accendono le luci. **[M]** Un tocco mostra una frase. **[P nuova]**
+- Le case sono sette. Quelle di Nilo, Teo e Ines si aprono quando finisce la loro storia. Le altre quattro restano vuote, con la cassetta della posta senza nome: aspettano chi arriverà con gli aggiornamenti. I negozianti abitano sopra il loro negozio. **[P nuova]**
 - Mappa con i luoghi da toccare per andarci. **[M]** Il personaggio ci va da solo lungo le strade, come nel mockup. **[P]**
 
 **Pesca [P]:** un tocco lancia la lenza, il galleggiante affonda dopo pochi secondi, un altro tocco tira su. Chi tocca tardi riprova subito. Si pescano 12 cose diverse, tra pesci e oggetti buffi anni 90: la prima volta ognuna entra in una pagina dell'album, poi si ributta in mare. Non dà monete né oggetti per la casa. Si apre con la spiaggia e resta dopo il finale **[M]**.
 
 ### 5.3 Come ci si muove
 
-- Tocco su una strada, un luogo o una persona, oppure frecce. In monopattino o a piedi. **[M]**
+- In monopattino o a piedi. **[M]**
+- **Telefono:** un joystick virtuale classico, come nei giochi per telefono. Il personaggio va nella direzione del dito. Non ci si muove indicando un punto della strada, come sul PC. **[M]** (27 dicembre 2026)
+- Il joystick sta in basso a sinistra, in città e nei luoghi, e sparisce quando si apre un dialogo o un pannello. Un tocco su un luogo, una persona o un segno porta ancora lì il personaggio da solo; un tocco sulla strada non fa nulla. **[P nuova]**
+- **PC:** tocco su una strada, un luogo o una persona, oppure frecce. **[M]**
 - Il personaggio non deve mai girare all'infinito attorno a un ostacolo. Regole già trovate con il mockup: lo scivolamento segue il verso del movimento; il viaggio finisce se il giocatore quasi non si sposta per 0,3 s o se per 1 s non si avvicina alla meta. Da provare in simulazione a 60, 30 e 20 fotogrammi al secondo.
 
 ### 5.4 Storie e abitanti
@@ -111,7 +117,7 @@ Traccia delle tre storie **[P]**. Sono decisi da Mara **[M]**: il bosco come pre
 |---|---|---|---|
 | **Nilo**, gelataio, parco | Il gusto segreto è scappato | 1. ritrovare il barattolo viola; 2. scoprire di che cosa sa il "sabato mattina" chiedendo ai negozianti; 3. la festa del gusto nuovo | Il chiosco cambia per sempre e **si srotola il bosco** |
 | **Ines**, videoteca | Una cassetta senza etichetta mostra la città vista dall'alto e un mare che oggi non c'è | 1. rimettere in ordine i pezzi del nastro; 2. trovare i punti ripresi: ci sono tutti, tranne il mare; 3. salire sulla torretta con la cassetta e capire che il mare è sotto il rotolo in fondo alla strada | La cassetta va in onda sulla tele di casa, in videoteca si apre l'angolo cinema e **si srotola la spiaggia** |
-| **Teo**, guardiano del bosco | Una luce lampeggia di notte tra gli alberi | 1. seguire le tracce; 2. riparare la vecchia lanterna; 3. salire sulla torretta | La lanterna illumina il bosco e la torretta resta aperta. Lassù c'è una custodia vuota di videocassetta: è quella di Ines, ma lo si scopre nel suo capitolo 3 |
+| **Teo**, guardiano del bosco | Una luce lampeggia di notte tra gli alberi | 1. seguire le tracce; 2. riparare la vecchia lanterna; 3. salire sulla torretta | La lanterna illumina il bosco e la torretta resta aperta. Lassù c'è una custodia vuota di videocassetta, con una "A" cucita su un'etichetta di stoffa **[M]**: è quella della cassetta di Ines, ma lo si scopre nel suo capitolo 3. Di chi sia la "A" non lo sa nessuno: è il primo indizio di una storia che continua dopo l'uscita |
 
 Ordine:
 
@@ -188,7 +194,7 @@ La città cambia con le stagioni e gli eventi **[M]**. Come funziona **[P]**:
 
 ### 5.9 Schermi
 
-- **Telefono [M]:** verticale e orizzontale, comandi a tocco.
+- **Telefono [M]:** verticale e orizzontale, con il joystick virtuale per muoversi (sezione 5.3) e il tocco per il resto.
 - **PC [M]:** stessa pagina, dentro una finestra che simula una console, con croce direzionale e pulsanti A e B cliccabili oltre alla tastiera.
 - Schermate: titolo, città, luogo, mappa, biglietto della missione, bacheca, personaggio, casa in modalità arredo, album, impostazioni.
 - Impostazioni **[P]:** volume, movimento ridotto, testo più grande, copia dei progressi, ricomincia da capo (con doppia conferma).
@@ -202,6 +208,10 @@ La città cambia con le stagioni e gli eventi **[M]**. Come funziona **[P]**:
 ### 5.11 Dopo l'uscita
 
 Non fa parte della prima versione. Serve a chi costruisce per non chiudersi la strada.
+
+**Come cresce la città [M].** Allarga i confini srotolandosi sui quattro lati e svela così i mezzi di trasporto. Non ci sono quartieri a tema: negozi, servizi, case e mezzi sono mescolati, come in una città vera. Luna park, zoo, cantiere, aeroporto e bosco stanno fuori dal centro. La mappa approvata da Mara il 27 dicembre 2026 è in `docs/content/world-ideas.md`; ogni pezzo avrà comunque il suo progetto e il suo sì.
+
+**Case degli amici [M].** Dal primo aggiornamento si entra.
 
 **Scuola, primo aggiornamento [M].** Classi di matematica, italiano, scienze, storia e altre, con piccoli giochi e qualche personaggio. Come funziona **[P]**:
 
@@ -273,14 +283,14 @@ L'anteprima gira sul PC di Mara e si apre anche dal telefono, sulla stessa rete 
 - Dopo la prima apertura si gioca anche senza rete. Un aggiornamento si scarica in sottofondo e vale dall'apertura successiva.
 - Indirizzo: `https://lab.maramelchiori.it/top-pop/`. **[M]** Non cambia dopo l'uscita: cambiarlo romperebbe le installazioni sulla schermata Home e l'accesso ai salvataggi.
 - Il Lab pubblica da solo i repository GitHub pubblici con argomento `lab`, all'indirizzo `/<nome del repository in minuscolo>/`, circa 2 minuti dopo ogni push su `main`. Esegue lui la build, descritta in `publish.json` (`build` e `output: dist`), e passa il percorso in `PUBLISH_BASE_PATH`: i file costruiti non vanno nel repository. Il repository resta `top-pop`.
-- Di conseguenza `main` riceve solo versioni pronte. Il lavoro sta sui rami e si pubblica con il sì di Mara.
+- Tutto il lavoro si fa su `main` **[M]**: fino all'uscita l'indirizzo mostra il gioco in costruzione. La versione finale si pubblica con il sì di Mara.
 - Prima di pubblicare: controllare il nome su Google Play e nei registri dei marchi (UIBM, EUIPO). **[M]**
 
 ### 6.5 Velocità
 
 - Obiettivo **[P]:** almeno 30 fotogrammi al secondo stabili su un telefono di fascia media, 60 dove possibile. Prima apertura sotto i 5 MB scaricati.
-- Telefono di prova: il Pocophone di Mara, Android di fascia media. **[M]** Il modello esatto si annota al momento della prova.
-- La velocità su un telefono vero **non è ancora misurata**. È il primo passo dello sviluppo: si prova il mockup con `node mockup/serve.mjs --lan`.
+- Telefono di prova: il Pocophone di Mara, Android di fascia media. **[M]** È un POCO M4 Pro 4G con Android 13 e Chrome 159.
+- La velocità del mockup è stata **misurata sul Pocophone il 27 dicembre 2026**: il 95% dei fotogrammi sta entro 33,3 ms nel giro in monopattino ed entro 16,8 ms nelle altre tre prove. La soglia è 34 ms: si parte dall'aspetto del mockup, senza riduzioni.
 - Il mockup non ha né bosco, né spiaggia, né notte. La prova si ripete sul gioco vero quando i due pezzi sono aperti insieme, di giorno e di notte.
 - iPhone: si sviluppa per Android e il gioco esce sul web senza aspettare la prova su iPhone. **[M]** Fino a quella prova il gioco su iPhone si può aprire, ma non è garantito.
 - Se è lento, in ordine: mare come disegno piatto, ombre più semplici o disegnate, meno pixel, meno alberi, contorni solo sugli oggetti vicini. Se non basta, si semplifica ancora l'aspetto e lo si mostra a Mara prima di andare avanti.
@@ -308,4 +318,4 @@ Qualità richiesta: controllo dei tipi, ESLint e build puliti; test automatici p
 
 ## 9. Domande aperte per Mara
 
-Il documento è approvato e non ci sono domande in sospeso. Resta una cosa da chiedere al momento giusto: il **modello esatto del Pocophone**, all'inizio della prova di velocità.
+Il documento è approvato. Restano da approvare solo le proposte segnate **[P nuova]**, con la revisione che precede la F1: le sette case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3).
