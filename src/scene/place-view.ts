@@ -1,0 +1,222 @@
+import { Group, MathUtils, Mesh } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Look, PlaceSheet, Point, SceneNode, ShapeName, SlotName } from '../core/sheets';
+import { exitOf } from '../core/spots';
+import { bakeParts } from './bake';
+import { ball, blob, box, frame, part, placement, placeParts, ring, SIDES, slab, tube, type Part } from './kit';
+import { outlineMaterial, type Palette } from './palette';
+import { createBody, type Body } from './pick';
+import { shapes } from './shapes';
+
+export interface PlaceView {
+  root: Group;
+  readonly bodies: Body[];
+  readonly exit: Body;
+  readonly isOpen: boolean;
+  open(): void;
+  close(): void;
+  setLook(look: Look): void;
+  animate(seconds: number): boolean;
+}
+
+interface ToyStyle {
+  shell: SlotName;
+  front: SlotName;
+  floor: SlotName;
+  backdrop: SlotName;
+  radius: number;
+  facade: () => Part[];
+  handle: () => Part[];
+  scenery: () => Part[];
+}
+
+type Baked = ReturnType<typeof bakeParts>;
+
+export const ROOM_GROUND_HEIGHT = 0.1;
+
+const WIDTH = 16;
+const HEIGHT = 11;
+const DEPTH = 4;
+const FLOOR = 0.9;
+const FLOOR_SURFACE = 0.06;
+const WALL = 0.8;
+const OPENINGS_PER_SECOND = 0.9;
+const FALL_END = 0.65;
+const RISE_START = 0.6;
+const FREE_TO_MOVE = 0.9;
+const LOWEST_SCALE = 0.001;
+const DAISY_PETALS = 9;
+const IN_ROOM = placement([0, ROOM_GROUND_HEIGHT, 0]);
+
+const lunchBasketFacade = (): Part[] => [
+  part(slab(11.4, 7.4, 0.3, 1), 'yellow', [0, -0.4, 0.05]),
+  part(ball(2), 'white', [0, -0.4, 0.2], { scale: [1, 1, 0.25] }),
+  part(ball(1.1), 'orange', [0, -0.4, 0.5], { scale: [1, 1, 0.4] }),
+  ...Array.from({ length: DAISY_PETALS }, (_, index) => {
+    const angle = (index / DAISY_PETALS) * Math.PI * 2;
+    return part(box(0.5, 1.2, 0.3, 0.14, 1), 'orange', [Math.sin(angle) * 2.75, Math.cos(angle) * 2.75 - 0.4, 0.25], { rotation: [0, 0, -angle] });
+  }),
+  ...SIDES.map((side) => part(box(1.2, 1.5, 0.5, 0.14), 'white', [side * 4.6, 4.7, 0.2])),
+];
+
+const parkScenery = (): Part[] => [
+  part(slab(3, 8.4, 0.05, 0.9).rotateX(-Math.PI / 2), 'sand', [-2.2, 0.03, 5.6], { flat: true }),
+  ...[-6.2, -3.4, 0.2, 3.2, 6].map((x, index) => part(blob(1.1 + (index % 2) * 0.35), index % 2 ? 'leaves' : 'leaves-light', [x, 0.6, -2.6])),
+  ...[-5.4, 5.2].flatMap((x) => [
+    part(tube(0.22, 0.32, 2, 12), 'wood', [x, 1, -1.6]),
+    part(blob(1.25), 'leaves', [x, 2.9, -1.6]),
+    part(blob(0.8), 'leaves-light', [x + 0.7, 2.4, -1.2]),
+  ]),
+  ...[-2.4, 2.6].flatMap((x, index) =>
+    [-0.9, 0, 0.9].map((shift) => part(ball(shift === 0 ? 0.75 : 0.5), 'white', [x + shift, 7.6 + index * 0.7, -3], { scale: [1, 1, 0.4], flat: true })),
+  ),
+];
+
+const PLAIN_STYLE: ToyStyle = {
+  shell: 'purple-dark',
+  front: 'purple',
+  floor: 'cream',
+  backdrop: 'butter',
+  radius: 1.2,
+  facade: () => [],
+  handle: () => [],
+  scenery: () => [],
+};
+
+const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
+  'lunch-basket': {
+    shell: 'coral-dark',
+    front: 'coral',
+    floor: 'grass',
+    backdrop: 'glass',
+    radius: 1.2,
+    facade: lunchBasketFacade,
+    handle: () => [part(ring(2.4, 0.34, Math.PI), 'ink', [0, HEIGHT + FLOOR - 0.1, 0], { scale: [1.2, 0.9, 1] })],
+    scenery: parkScenery,
+  },
+};
+
+const overshoot = (share: number) => 1 + 2.2 * (share - 1) ** 3 + 1.2 * (share - 1) ** 2;
+
+function shellParts({ shell, backdrop, radius, handle }: ToyStyle): Part[] {
+  const outer = { width: WIDTH, height: HEIGHT + FLOOR, radius };
+  const hole = { width: WIDTH - WALL * 2, height: HEIGHT + FLOOR - WALL * 2 - 0.3, radius: Math.max(0.4, radius - WALL) };
+  return [
+    part(frame(outer, hole, DEPTH), shell, [0, (HEIGHT + FLOOR) / 2, 0]),
+    part(slab(WIDTH - 0.6, HEIGHT + 0.3, 0.5, radius), backdrop, [0, (HEIGHT + FLOOR) / 2, -DEPTH / 2 + 0.3], { flat: true }),
+    part(box(WIDTH - WALL * 2 + 0.1, 0.14, DEPTH - 0.4, 0.04, 1), shell, [0, FLOOR - 0.05, 0], { flat: true }),
+    ...handle(),
+  ];
+}
+
+function frontParts({ front, floor, radius, facade }: ToyStyle, { x, z }: Point): Part[] {
+  return [
+    part(slab(WIDTH - 0.3, HEIGHT - 0.2, 0.8, radius), front, [0, HEIGHT / 2, 0.42]),
+    part(slab(WIDTH - 1.2, HEIGHT - 1, 0.1, 0.8), floor, [0, HEIGHT / 2, 0.01], { flat: true }),
+    part(slab(2, 1, 0.08, 0.25), 'coral', [x, z, -0.05]),
+    part(slab(1.5, 0.5, 0.08, 0.2), 'yellow', [x, z, -0.08], { flat: true }),
+    ...placeParts(facade(), placement([0, HEIGHT / 2, 0.85])),
+  ];
+}
+
+/**
+ * Prepares the inside of a place as a toy case that opens: `open` closes it and lets `animate` lower the facade, which becomes the floor, and then raise the furniture; `close` takes it off the scene and throws it away.
+ * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true.
+ */
+export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView {
+  const style = STYLES[place.shape] ?? PLAIN_STYLE;
+  const nodes = place.interior?.nodes ?? [];
+  const door = exitOf(place);
+  const root = new Group();
+  root.position.set(0, ROOM_GROUND_HEIGHT - FLOOR - FLOOR_SURFACE, -DEPTH / 2);
+  const hinge = new Group();
+  hinge.position.set(0, FLOOR, DEPTH / 2);
+  const inside = new Group();
+  inside.position.copy(hinge.position);
+  root.add(hinge, inside);
+  root.updateMatrixWorld(true);
+
+  let variants: Look['variants'] | null = null;
+  let crown: Look['crown'] = 'green';
+  let bodies: Body[] = [];
+  let opening = 1;
+
+  function add(parent: Group, { fill, outline }: Baked): void {
+    const mesh = new Mesh(fill, palette.material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    parent.add(mesh, new Mesh(outline, outlineMaterial));
+  }
+
+  function empty(parent: Group): void {
+    for (const child of [...parent.children]) {
+      if (child instanceof Mesh) child.geometry.dispose();
+      child.removeFromParent();
+    }
+  }
+
+  function bakeNode({ id, shape, x, z, angle = 0, scale = 1, color, label, variant }: SceneNode): Baked | null {
+    const parts = shapes[shape]({ color, label, variant: variants?.[id] ?? variant, crown });
+    return parts.length === 0
+      ? null
+      : bakeParts(placeParts(parts, placement([x, FLOOR_SURFACE / 2, z], [0, angle, 0], [scale, scale, scale])));
+  }
+
+  function furnish(): void {
+    empty(inside);
+    const furniture = nodes.flatMap((node) => {
+      const baked = bakeNode(node);
+      return baked ? [{ id: node.id, baked }] : [];
+    });
+    bodies = furniture.map(({ id, baked }) => createBody(id, baked.fill, IN_ROOM));
+    const all = [bakeParts(style.scenery()), ...furniture.map(({ baked }) => baked)].filter(({ fill }) => fill.hasAttribute('position'));
+    if (all.length === 0) return;
+    add(inside, {
+      fill: mergeGeometries(all.map(({ fill }) => fill)),
+      outline: mergeGeometries(all.map(({ outline }) => outline).filter((outline) => outline.hasAttribute('position'))),
+    });
+  }
+
+  function pose(): void {
+    const fall = MathUtils.smoothstep(Math.min(1, opening / FALL_END), 0, 1);
+    const rise = Math.max(0, (opening - RISE_START) / (1 - RISE_START));
+    hinge.rotation.x = (fall * Math.PI) / 2;
+    inside.visible = rise > 0;
+    inside.scale.y = Math.max(LOWEST_SCALE, overshoot(rise));
+  }
+
+  add(root, bakeParts(shellParts(style)));
+  add(hinge, bakeParts(frontParts(style, door)));
+  pose();
+
+  return {
+    root,
+    get bodies() {
+      return bodies;
+    },
+    exit: createBody(place.id, box(2.4, 0.5, 1.4), placement([door.x, ROOM_GROUND_HEIGHT, door.z])),
+    get isOpen() {
+      return opening > FREE_TO_MOVE;
+    },
+    open() {
+      opening = 0;
+      pose();
+    },
+    close() {
+      root.removeFromParent();
+      [root, hinge, inside].forEach(empty);
+    },
+    setLook(look) {
+      const isSame = variants !== null && look.crown === crown && nodes.every(({ id }) => variants?.[id] === look.variants[id]);
+      if (isSame) return;
+      variants = look.variants;
+      crown = look.crown;
+      furnish();
+    },
+    animate(seconds) {
+      if (opening === 1) return false;
+      opening = Math.min(1, opening + seconds * OPENINGS_PER_SECOND);
+      pose();
+      return true;
+    },
+  };
+}

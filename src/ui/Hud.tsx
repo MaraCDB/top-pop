@@ -6,12 +6,13 @@ interface HudProps {
   texts: Catalog['texts'];
   isRiding: boolean;
   onToggleRiding: (() => void) | null;
+  onLeave: (() => void) | null;
 }
 
 /**
- * The name of the game and the button to get on and off the scooter, which tells what the tap will do; without `onToggleRiding` there is only the name.
+ * The name of the game and the button to get on and off the scooter, which tells what the tap will do; without `onToggleRiding` there is only the name. With `onLeave`, inside a place, a second button goes back to the city.
  */
-export function Hud({ texts, isRiding, onToggleRiding }: HudProps) {
+export function Hud({ texts, isRiding, onToggleRiding, onLeave }: HudProps) {
   return (
     <>
       <header>
@@ -24,6 +25,11 @@ export function Hud({ texts, isRiding, onToggleRiding }: HudProps) {
           <button type="button" class="btn" onMouseDown={keepFocus} onClick={onToggleRiding} onTouchEnd={tapWithSecondFinger(onToggleRiding)}>
             {isRiding ? texts.walk : texts.ride}
           </button>
+          {onLeave && (
+            <button type="button" class="btn" onMouseDown={keepFocus} onClick={onLeave} onTouchEnd={tapWithSecondFinger(onLeave)}>
+              {texts['back-to-city']}
+            </button>
+          )}
         </nav>
       )}
     </>

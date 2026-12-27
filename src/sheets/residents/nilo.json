@@ -1,0 +1,13 @@
+{
+  "id": "nilo",
+  "name": "Nilo",
+  "look": { "skin": "#f0c19c", "hairStyle": "spiky", "hairColor": "#b7512c", "top": "#ffffff", "bottom": "#ef4f3c", "accessory": "glasses" },
+  "presence": "day",
+  "home": "house-1",
+  "at": { "area": "park", "x": 0.1, "z": 3 },
+  "lines": [
+    { "text": "Ciao! Il gelato si mangia piano. Se corri ti si congela il pensiero." },
+    { "text": "Oggi la fontana ha imparato una canzone nuova. Fa sempre plin, ma con sentimento." }
+  ],
+  "boardNotes": []
+}

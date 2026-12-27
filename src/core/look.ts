@@ -1,6 +1,6 @@
 import { dayKey, seasonOf } from './calendar';
 import { SLOT_NAMES } from './names';
-import type { Catalog, Change, LightLook, Look, LookLayer, SlotName } from './sheets';
+import type { Catalog, Change, DaySheet, LightLook, Look, LookLayer, SlotName } from './sheets';
 import type { GameState } from './state';
 import { activeChanges } from './story';
 
@@ -76,19 +76,21 @@ const NIGHT_LAYER: LookLayer = {
 const toVariants = (changes: Change[]) => Object.fromEntries(changes.map(({ node, variant }) => [node, variant]));
 
 /**
+ * Returns the special day in force, if any: one opened from the album takes the place of the one of the date.
+ */
+export function dayEventOf({ albumDay }: GameState, { days }: Catalog, date: Date): DaySheet | undefined {
+  const today = dayKey(date);
+  return albumDay === null ? Object.values(days).find((day) => today.endsWith(day.date) && today >= day.firstDate) : days[albumDay];
+}
+
+/**
  * Returns the layers of the look in force, from the weakest to the strongest: base, season, day event, permanent changes, night.
- * A day event opened from the album takes the place of the one of the date.
  */
 export function layersFor(state: GameState, catalog: Catalog, date: Date): LookLayer[] {
-  const today = dayKey(date);
-  const event =
-    state.albumDay === null
-      ? Object.values(catalog.days).find((day) => today.endsWith(day.date) && today >= day.firstDate)
-      : catalog.days[state.albumDay];
   return [
     BASE_LOOK,
     catalog.seasons[seasonOf(date)]?.layer ?? {},
-    event?.layer ?? {},
+    dayEventOf(state, catalog, date)?.layer ?? {},
     { variants: toVariants(activeChanges(state, catalog)) },
     state.time === 'night' ? NIGHT_LAYER : {},
   ];
@@ -109,6 +111,14 @@ export function resolveLook(layers: LookLayer[]): Look {
     }),
     BASE_LOOK,
   );
+}
+
+/**
+ * Returns the ids of the nodes that a step of any story asks the player to use.
+ */
+export function listUsedNodes({ stories }: Catalog): string[] {
+  const steps = Object.values(stories).flatMap(({ chapters }) => chapters.flatMap((chapter) => chapter.steps));
+  return steps.flatMap((step) => (step.kind === 'use' ? [step.node] : []));
 }
 
 /**

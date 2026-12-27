@@ -1,15 +1,14 @@
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { describeVisit, type Visit } from '../core/lines';
+import type { Visit } from '../core/lines';
 import type { Catalog } from '../core/sheets';
-import type { Visitable } from '../core/spots';
 import { keepFocus } from './keep-focus';
 import { tapWithSecondFinger } from './second-finger';
 
 interface VisitsProps {
-  catalog: Catalog;
-  near: Visitable | null;
-  opened: Visitable | null;
+  texts: Catalog['texts'];
+  near: Visit | null;
+  opened: Visit | null;
   onOpen: () => void;
   onClose: () => void;
 }
@@ -43,7 +42,7 @@ function VisitPanel({ title, line, action, onClose }: Omit<Visit, 'label'> & { a
 /**
  * The button with the name of the thing the player is near, or the panel with the sentence of the opened one, which keeps the taps off the city. The focus goes to the panel and, when it closes, back to the button.
  */
-export function Visits({ catalog, near, opened, onOpen, onClose }: VisitsProps) {
+export function Visits({ texts, near, opened, onOpen, onClose }: VisitsProps) {
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const isOpen = opened !== null;
@@ -53,9 +52,6 @@ export function Visits({ catalog, near, opened, onOpen, onClose }: VisitsProps) 
     wasOpen.current = isOpen;
   }, [isOpen]);
 
-  if (opened) {
-    const { title, line } = describeVisit(opened, catalog);
-    return <VisitPanel title={title} line={line} action={catalog.texts['close-panel']} onClose={onClose} />;
-  }
-  return near && <VisitButton label={describeVisit(near, catalog).label} buttonRef={button} onOpen={onOpen} />;
+  if (opened) return <VisitPanel title={opened.title} line={opened.line} action={texts['close-panel']} onClose={onClose} />;
+  return near && <VisitButton label={near.label} buttonRef={button} onOpen={onOpen} />;
 }

@@ -1,6 +1,6 @@
-import { Box3, PerspectiveCamera, Vector3 } from 'three';
+import { BoxGeometry, ConeGeometry, Matrix4, PerspectiveCamera, Ray, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { findGround, findTarget, listenForTaps, rayThrough, type TapTarget } from './pick';
+import { createBody, distanceTo, findGround, findTarget, listenForTaps, rayThrough, type TapTarget } from './pick';
 
 const SIZE = { width: 200, height: 100 };
 const camera = new PerspectiveCamera(40, 2, 0.1, 100);
@@ -11,7 +11,7 @@ const middle = rayThrough(camera, { left: 100, top: 50 }, SIZE);
 
 const targetAt = (id: string, z: number): TapTarget => ({
   target: { kind: 'place', id },
-  bounds: new Box3(new Vector3(-1, 0, z - 1), new Vector3(1, 2, z + 1)),
+  mesh: createBody(id, new BoxGeometry(2, 2, 2), new Matrix4().makeTranslation(0, 1, z)).mesh,
   front: { area: 'town', x: 0, z: z + 2 },
 });
 
@@ -30,6 +30,15 @@ describe('the ray of a tap', () => {
 
     expect(findTarget(middle, [far, near])).toBe(near);
     expect(findTarget(rayThrough(camera, { left: 5, top: 50 }, SIZE), [far, near])).toBeNull();
+  });
+
+  it('passes beside a sloping roof, through the empty corner of the box around it', () => {
+    const roof = { ...targetAt('roof', 0), mesh: createBody('roof', new ConeGeometry(2, 4, 4), new Matrix4().makeTranslation(0, 2, 0)).mesh };
+    const towards = (x: number, y: number) => new Ray(new Vector3(x, y, 10), new Vector3(0, 0, -1));
+
+    expect(findTarget(towards(1.8, 3.8), [roof])).toBeNull();
+    expect(findTarget(towards(0.1, 2), [roof])).toBe(roof);
+    expect(distanceTo(towards(1.8, 3.8), roof.mesh)).toBeNull();
   });
 });
 

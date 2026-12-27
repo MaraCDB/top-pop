@@ -22,6 +22,10 @@ export const SHAPE_NAMES = [
   'lunch-basket',
   'videotape',
   'tower',
+  'kiosk',
+  'freezer',
+  'fountain',
+  'blackboard',
 ] as const;
 
 export const SLOT_NAMES = [

@@ -8,5 +8,12 @@
   "variant": "flower-shop",
   "block": { "halfWidth": 2.7, "halfDepth": 2.4 },
   "opens": {},
-  "lines": [{ "text": "Le margherite si girano sempre verso il mulino. Chissà che cosa vedono." }]
+  "lines": [
+    { "text": "Le margherite si girano sempre verso il mulino. Chissà che cosa vedono." },
+    { "text": "Un cactus ha vinto la gara di abbracci. Nessuno ha voluto arrivare secondo." },
+    { "text": "Di notte i girasoli chiudono gli occhi. Domani ricominciano a cercare il sole.", "when": { "time": "night" } },
+    { "text": "È primavera: i tulipani sono arrivati tutti insieme e adesso litigano per la vetrina.", "when": { "season": "spring" } },
+    { "text": "Qualcuno ha ordinato un mazzo di margherite per il chiosco dei gelati.", "when": { "stars": { "resident": "nilo", "atLeast": 1 } } },
+    { "text": "La fioraia ha dedicato un vaso a Nilo. La pianta cresce solo se le racconti una barzelletta.", "when": { "stars": { "resident": "nilo", "atLeast": 3 } } }
+  ]
 }

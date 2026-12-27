@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Spot } from '../core/sheets';
-import { listVisitables } from '../core/spots';
+import { listVisitables, visitPlace } from '../core/spots';
+import { newGame } from '../core/state';
 import { createWorld, type World, type WorldEvent } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
 import { App } from './App';
@@ -26,7 +27,9 @@ const { texts } = catalog;
 const NOWHERE: Spot = { area: 'town', x: -22, z: 0.6 };
 const SCHOOL = { kind: 'place', id: 'school' } as const;
 const VIDEO_SHOP = { kind: 'place', id: 'video-shop' } as const;
-const frontOfId = (wanted: string) => listVisitables(catalog, []).find(({ id }) => id === wanted)!.front;
+const visitables = listVisitables(catalog, newGame());
+const PARK_ENTRY: Spot = { area: 'park', ...catalog.places.park.interior!.entry };
+const frontOfId = (wanted: string) => visitables.find(({ id }) => id === wanted)!.front;
 
 describe('App', () => {
   let storage: FakeStorage;
@@ -41,7 +44,11 @@ describe('App', () => {
   const stopWatchingSize = vi.fn();
   const world = {
     status: { where: WHERE, view: 'city', quality: { pixelRatio: 2, shadows: 'static', trees: 95, outlines: 'all' }, isReady: true, calls: 1, triangles: 1 },
+    visitables,
     goTo: vi.fn(),
+    travelTo: vi.fn(),
+    enter: vi.fn(),
+    leave: vi.fn(),
     steer: vi.fn(),
     setView: vi.fn(),
     applyLook: vi.fn(),
@@ -60,6 +67,7 @@ describe('App', () => {
     vi.clearAllMocks();
     worldListeners.clear();
     world.status.where = WHERE;
+    world.visitables = visitables;
     vi.mocked(hasTouch).mockReturnValue(false);
     vi.mocked(hasRoomForFrames).mockReturnValue(false);
     vi.mocked(onRoomForFramesChange).mockImplementation((listener) => {
@@ -571,5 +579,95 @@ describe('App', () => {
     pressKey('Enter');
     expect(reloadPage).toHaveBeenCalledTimes(2);
     report.mockRestore();
+  });
+
+  describe('the park', () => {
+    const waysToOpen: [string, () => unknown][] = [
+      ['the button', () => fireEvent.click(visitButton('Entra: Parco')!)],
+      ['Enter', () => pressKey('Enter')],
+      ['A', () => fireEvent.pointerDown(document.querySelector('[data-key=Enter]')!, { button: 0 })],
+    ];
+    const leaveButton = () => screen.queryByRole('button', { name: 'Torna in città' });
+
+    it.each(waysToOpen)('is entered with %s, without a panel', async (_, enter) => {
+      await play();
+      moveTo(visitPlace(catalog.places.park).front);
+      enter();
+      await act(async () => {});
+
+      expect(world.enter).toHaveBeenCalledOnce();
+      expect(world.enter).toHaveBeenCalledWith('park');
+      expect(panel()).toBeNull();
+    });
+
+    it('is entered on arrival when it was tapped from far away', async () => {
+      await play();
+      sendWorldEvent({ type: 'tapped', target: { kind: 'place', id: 'park' } });
+      expect(world.enter).not.toHaveBeenCalled();
+      moveTo(visitPlace(catalog.places.park).front);
+      sendWorldEvent({ type: 'arrived', target: { kind: 'place', id: 'park' } });
+
+      expect(world.enter).toHaveBeenCalledWith('park');
+    });
+
+    it.each<[string, () => unknown]>([
+      ['the button', () => fireEvent.click(leaveButton()!)],
+      ['Esc', () => pressKey('Escape')],
+      ['B', () => fireEvent.pointerDown(document.querySelector('[data-key=Escape]')!, { button: 0 })],
+    ])('is left with %s', async (_, leave) => {
+      await play();
+      expect(leaveButton()).toBeNull();
+      moveTo(PARK_ENTRY);
+      wait();
+      leave();
+
+      expect(world.leave).toHaveBeenCalledOnce();
+      expect(world.goTo).not.toHaveBeenCalled();
+    });
+
+    it('gives its name to the picture while the player is inside', async () => {
+      await play();
+      moveTo(PARK_ENTRY);
+      expect(screen.getByRole('img', { name: 'Parco' })).toBeTruthy();
+      moveTo(WHERE);
+      expect(screen.queryByRole('img', { name: 'Parco' })).toBeNull();
+    });
+
+    it('has a resident to talk to, whose panel closes with Esc without leaving', async () => {
+      await play();
+      moveTo(frontOfId('nilo'));
+      wait();
+      fireEvent.click(visitButton('Parla con Nilo')!);
+      expect(screen.getByRole('dialog', { name: 'Nilo' })).toBeTruthy();
+      wait();
+      pressKey('Escape');
+
+      expect(panel()).toBeNull();
+      expect(world.leave).not.toHaveBeenCalled();
+    });
+  });
+
+  it('puts the button of what is near away while the curtain is closed', async () => {
+    await play();
+    sendWorldEvent({ type: 'curtain', isClosed: true });
+    expect(visitButton()).toBeNull();
+    pressKey('Enter');
+    expect(panel()).toBeNull();
+    expect(document.querySelector('.curtain.closed')).toBeTruthy();
+
+    sendWorldEvent({ type: 'curtain', isClosed: false });
+    expect(visitButton()).toBeTruthy();
+    expect(document.querySelector('.curtain.closed')).toBeNull();
+  });
+
+  it('follows what the city offers when it changes, and opens nothing yet for an object', async () => {
+    await play();
+    world.visitables = [{ kind: 'object', id: 'spoon', front: WHERE, isNeeded: true }];
+    sendWorldEvent({ type: 'changed' });
+    expect(visitButton()).toBeNull();
+
+    fireEvent.click(visitButton('Raccogli')!);
+    await act(async () => {});
+    expect(panel()).toBeNull();
   });
 });

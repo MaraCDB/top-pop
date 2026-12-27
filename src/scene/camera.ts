@@ -1,7 +1,7 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import type { Point } from '../core/sheets';
 
-export type View = 'city';
+export type View = 'city' | 'room';
 
 export interface Framing {
   eye: Vector3;
@@ -19,14 +19,21 @@ export interface FollowCamera {
 
 const FIELD_OF_VIEW = 32;
 const EASE_PER_SECOND = 4;
+const ROOM_PAN = 3;
 const HALF_HEIGHT_TANGENT = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
 
-const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; wide: number }; halfHeight: number; aimOf(at: Point): Vector3 }> = {
+const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; wide: number }; halfHeight: number; aimOf(at: Point, isNarrow: boolean): Vector3 }> = {
   city: {
     direction: new Vector3(0, 0.95, 1).normalize(),
     halfWidth: { narrow: 9, wide: 19 },
     halfHeight: 11.5,
     aimOf: ({ x, z }) => new Vector3(x, 1.5, z - 2),
+  },
+  room: {
+    direction: new Vector3(0, 0.62, 1).normalize(),
+    halfWidth: { narrow: 5.6, wide: 9.6 },
+    halfHeight: 8.2,
+    aimOf: ({ x }, isNarrow) => (isNarrow ? new Vector3(MathUtils.clamp(x, -ROOM_PAN, ROOM_PAN), 1.7, 3.6) : new Vector3(0, 2.2, 3.6)),
   },
 };
 
@@ -35,9 +42,10 @@ const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; 
  */
 export function frameView(view: View, aspect: number, at: Point): Framing {
   const { direction, halfWidth, halfHeight, aimOf } = FRAMINGS[view];
-  const width = aspect < 1 ? halfWidth.narrow : halfWidth.wide;
+  const isNarrow = aspect < 1;
+  const width = isNarrow ? halfWidth.narrow : halfWidth.wide;
   const distance = Math.max(width / (HALF_HEIGHT_TANGENT * aspect), halfHeight / HALF_HEIGHT_TANGENT);
-  const aim = aimOf(at);
+  const aim = aimOf(at, isNarrow);
   return { aim, eye: direction.clone().multiplyScalar(distance).add(aim) };
 }
 

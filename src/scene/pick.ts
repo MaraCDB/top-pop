@@ -1,4 +1,4 @@
-import { Plane, Ray, Raycaster, Vector2, Vector3, type Box3, type Camera } from 'three';
+import { Mesh, Plane, Ray, Raycaster, Vector2, Vector3, type BufferGeometry, type Camera, type Matrix4 } from 'three';
 import type { Point, Spot } from '../core/sheets';
 
 export interface Target {
@@ -6,9 +6,14 @@ export interface Target {
   id: string;
 }
 
+export interface Body {
+  id: string;
+  mesh: Mesh;
+}
+
 export interface TapTarget {
   target: Target;
-  bounds: Box3;
+  mesh: Mesh;
   front: Spot;
 }
 
@@ -30,11 +35,29 @@ export function rayThrough(camera: Camera, { left, top }: ScreenPoint, { width, 
 }
 
 /**
- * Returns the target nearest to the camera among those the ray meets.
+ * Creates the solid that a tap must touch, out of the scene: the matrix takes its geometry to the coordinates of the scene.
+ */
+export function createBody(id: string, geometry: BufferGeometry, matrix: Matrix4): Body {
+  const mesh = new Mesh(geometry);
+  mesh.matrixWorld.copy(matrix);
+  return { id, mesh };
+}
+
+/**
+ * Tells how far from the start of the ray its surface is, or null when the ray misses it.
+ */
+export function distanceTo(ray: Ray, mesh: Mesh): number | null {
+  return new Raycaster(ray.origin, ray.direction).intersectObject(mesh, false)[0]?.distance ?? null;
+}
+
+/**
+ * Returns the target nearest to the camera among those whose surface the ray meets: the gaps beside a roof are not part of a building.
  */
 export function findTarget(ray: Ray, targets: TapTarget[]): TapTarget | null {
-  const hit = new Vector3();
-  const met = targets.flatMap((item) => (ray.intersectBox(item.bounds, hit) ? [{ item, distance: hit.distanceTo(ray.origin) }] : []));
+  const met = targets.flatMap((item) => {
+    const distance = distanceTo(ray, item.mesh);
+    return distance === null ? [] : [{ item, distance }];
+  });
   return met.sort((first, second) => first.distance - second.distance)[0]?.item ?? null;
 }
 

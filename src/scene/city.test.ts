@@ -1,13 +1,16 @@
-import { AdditiveBlending, Box3, Mesh, Texture, Vector3, type Object3D } from 'three';
+import { AdditiveBlending, Box3, Mesh, Texture, Vector3, type BufferAttribute, type Object3D } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { toWorld } from '../core/geometry';
 import { BASE_LOOK } from '../core/look';
 import { openPieces } from '../core/movement';
 import { listVisitables } from '../core/spots';
+import { newGame } from '../core/state';
 import { tinyCatalog } from '../test/tiny-catalog';
+import { useStep, withSteps } from '../test/with-steps';
 import { createCity, listPlants, type City } from './city';
 import { createPalette, outlineMaterial } from './palette';
+import type { Body } from './pick';
 import { createSignTexture } from './sign-texture';
 
 vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
@@ -27,6 +30,8 @@ function meshesOf(root: Object3D): Mesh[] {
   });
   return meshes;
 }
+
+const boundsOf = ({ mesh }: Body) => new Box3().setFromBufferAttribute(mesh.geometry.getAttribute('position') as BufferAttribute).applyMatrix4(mesh.matrixWorld);
 
 const verticesDrawn = (root: Object3D) =>
   meshesOf(root).reduce((sum, { geometry }) => sum + Math.min(geometry.drawRange.count, geometry.index?.count ?? geometry.getAttribute('position').count), 0);
@@ -58,31 +63,32 @@ describe('createCity', () => {
     expect(max.z - min.z).toBeGreaterThan(50);
   });
 
-  it('offers for a tap every place, every house of a friend and every roll, each with its front', async () => {
-    const { targets } = await build();
-    const ids = targets.map(({ target }) => target.id);
-    const sortedKeys = (things: { kind: string; id: string }[]) => things.map(({ kind, id }) => `${kind} ${id}`).sort();
-    expect(sortedKeys(targets.map(({ target }) => target))).toEqual(sortedKeys(listVisitables(catalog, [])));
-    expect(ids).toEqual(expect.arrayContaining(['school', 'house-7', 'roll-east', 'roll-west']));
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const { target, bounds, front } of targets) {
+  it('has a solid to tap for every place, every house of a friend and every roll, near its front', async () => {
+    const { bodies } = await build();
+    const visitables = listVisitables(catalog, newGame()).filter(({ kind }) => kind !== 'resident');
+
+    expect(bodies.map(({ id }) => id).sort()).toEqual(visitables.map(({ id }) => id).sort());
+    expect(bodies.map(({ id }) => id)).toEqual(expect.arrayContaining(['school', 'house-7', 'roll-east', 'roll-west']));
+    for (const { id, front } of visitables) {
       const door = toWorld(catalog.pieces[front.area].anchor, front);
-      expect(bounds.distanceToPoint(new Vector3(door.x, 0, door.z)), target.id).toBeLessThan(4);
+      expect(boundsOf(bodies.find((body) => body.id === id)!).distanceToPoint(new Vector3(door.x, 0, door.z)), id).toBeLessThan(4);
     }
-    const { at, door } = catalog.places.school;
-    const school = targets.find(({ target }) => target.id === 'school')!;
-    expect(school.target.kind).toBe('place');
-    expect(school.front).toEqual({ area: 'town', ...door });
-    expect(school.bounds.containsPoint(new Vector3(at.x, 1, at.z))).toBe(true);
+  });
+
+  it('has a solid also for a node that a story asks to use', async () => {
+    const isTappable = async (source: typeof catalog) => (await build(source)).bodies.some(({ id }) => id === 'bench-1');
+
+    expect(await isTappable(tinyCatalog())).toBe(false);
+    expect(await isTappable(withSteps(tinyCatalog(), [useStep('bench-1')]).catalog)).toBe(true);
   });
 
   it('puts the things of a turned piece where the piece is', async () => {
     const source = tinyCatalog();
     source.pieces.town.anchor = { x: 100, z: 50, angle: 90 };
-    const { targets } = await build(source);
+    const { bodies } = await build(source);
 
     const { x, z } = toWorld(source.pieces.town.anchor, source.places.home.at);
-    expect(targets[0].bounds.containsPoint(new Vector3(x, 1, z))).toBe(true);
+    expect(boundsOf(bodies.find(({ id }) => id === 'home')!).containsPoint(new Vector3(x, 1, z))).toBe(true);
   });
 
   it('draws only the first plants, and all of them again', async () => {
@@ -186,12 +192,13 @@ describe('createCity', () => {
     }
 
     it('draws again only the nodes whose variant is new, and frees the old drawing', async () => {
-      const { root, targets, applyLook } = await build(changeableCatalog());
+      const city = await build(changeableCatalog());
+      const { root, applyLook } = city;
       const before = meshesOf(root);
       const all = verticesDrawn(root);
       const freed = vi.fn();
       for (const { geometry } of before) geometry.addEventListener('dispose', freed);
-      const hasHouse = () => targets.some(({ target }) => target.id === 'house-1');
+      const hasHouse = () => city.bodies.some(({ id }) => id === 'house-1');
 
       expect(applyLook(BASE_LOOK)).toBe(false);
       expect(applyLook(lookWith({ 'house-1': 'hidden' }))).toBe(true);
@@ -210,13 +217,13 @@ describe('createCity', () => {
     });
 
     it('starts with the variants of its look and stops turning what is hidden', async () => {
-      const { root, targets, animate, applyLook } = await build(changeableCatalog(), undefined, lookWith({ 'house-1': 'hidden', windmill: 'hidden' }));
+      const { root, bodies, animate, applyLook } = await build(changeableCatalog(), undefined, lookWith({ 'house-1': 'hidden', windmill: 'hidden' }));
       const turned = () => {
         let count = 0;
         root.traverse(({ rotation }) => (count += rotation.z !== 0 ? 1 : 0));
         return count;
       };
-      expect(targets.some(({ target }) => target.id === 'house-1')).toBe(false);
+      expect(bodies.some(({ id }) => id === 'house-1')).toBe(false);
       const still = turned();
       animate(1);
       expect(turned()).toBe(still);

@@ -1,17 +1,34 @@
 import { distanceBetween, toLocal, toWorld } from './geometry';
 import { findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
-import type { Block, Catalog, PlaceSheet, Point, SceneNode, Spot } from './sheets';
-import { newGame } from './state';
+import { isAreaOpen } from './rules';
+import type { Block, Catalog, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
+import { newGame, type GameState } from './state';
+import { residentSpot, stepsInProgress } from './story';
 
 export interface Visitable {
-  kind: 'place' | 'friend-house' | 'roll';
+  kind: 'place' | 'friend-house' | 'roll' | 'resident' | 'object' | 'node';
   id: string;
   front: Spot;
+  isNeeded?: true;
 }
 
+export interface Actor {
+  kind: 'resident' | 'object';
+  id: string;
+  at: Spot;
+  shape?: ShapeName;
+  isNeeded?: true;
+}
+
+const HIDDEN = 'hidden';
+const CITY = 'city';
 const STEP_BEFORE_FRONT = 1.5;
 const STEP_BEFORE_ROLL = 3;
+const STEP_BEFORE_PERSON = 1.4;
+const STEP_BEFORE_FURNITURE = 0.3;
 const VISIT_DISTANCE = 3.4;
+const CLOSE_VISIT_DISTANCE = 2;
+const EXIT_Z = 9.4;
 
 /**
  * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior, a piece still rolled up or a point off the carpet. When an obstacle covers the spot, returns the nearest free one.
@@ -23,6 +40,27 @@ export function findSafeSpot(spot: Spot, catalog: Catalog, unrolled: string[], a
   if (!staysOnCarpet(area, point, point)) return newGame().where;
   const free = findFreePoint(area, point);
   return free === point ? spot : { area: piece.id, ...toLocal(piece.anchor, free) };
+}
+
+/**
+ * Returns the ground a spot belongs to, which is `city` for every piece of carpet and the id of the place for a room, with the point in the coordinates of that ground.
+ */
+export function toGround({ area, x, z }: Spot, { pieces }: Catalog): { ground: string; point: Point } {
+  return Object.hasOwn(pieces, area) ? { ground: CITY, point: toWorld(pieces[area].anchor, { x, z }) } : { ground: area, point: { x, z } };
+}
+
+/**
+ * Tells whether the player can go inside a place now: it has an interior and its condition is met.
+ */
+export function canEnter(state: GameState, catalog: Catalog, place: string): boolean {
+  return Object.hasOwn(catalog.places, place) && catalog.places[place].interior !== undefined && isAreaOpen(state, catalog, place);
+}
+
+/**
+ * Returns the spot of a room where the player goes back to the city: the doormat, on the side of the room open to the player.
+ */
+export function exitOf({ id, interior }: PlaceSheet): Spot {
+  return { area: id, x: interior?.entry.x ?? 0, z: EXIT_Z };
 }
 
 /**
@@ -51,32 +89,71 @@ export function visitPlace({ id, at, door }: PlaceSheet): Visitable {
  * Returns the friend's house or the roll as a thing to visit, or null when it is hidden, not solid or has nothing to say. The nodes of other shapes are never visited.
  */
 export function visitNode(area: string, { id, shape, x, z, block, lines, variant }: SceneNode): Visitable | null {
-  if (!block || !lines || variant === 'hidden') return null;
+  if (!block || !lines || variant === HIDDEN) return null;
   if (shape === 'roll') return { kind: shape, id, front: { area, ...frontOfRoll({ x, z, block }) } };
   return shape === 'friend-house' ? { kind: shape, id, front: { area, ...frontOf({ x, z, block }) } } : null;
 }
 
-/**
- * Returns everything the player can visit in the open pieces: places, friends' houses and rolls.
- */
-export function listVisitables(catalog: Catalog, unrolled: string[]): Visitable[] {
-  const places = Object.values(catalog.places);
-  return openPieces(catalog, unrolled).flatMap((piece) => [
-    ...places.filter(({ at }) => at.area === piece.id).map(visitPlace),
-    ...piece.nodes.flatMap((node) => visitNode(piece.id, node) ?? []),
-  ]);
+function visitUsedNode(area: string, isRoom: boolean, { id, x, z, block }: SceneNode): Visitable {
+  const radius = block && 'radius' in block ? block.radius : 0;
+  const front = isRoom || !block ? { x, z: z + (radius || STEP_BEFORE_PERSON) + STEP_BEFORE_FURNITURE } : frontOf({ x, z, block });
+  return { kind: 'node', id, front: { area, ...front }, isNeeded: true };
 }
 
 /**
- * Returns the thing whose front is nearest to the player, or null when none is within 3.4 units or the player is not in a piece of the city.
+ * Returns who and what stands on the ground now, in the open pieces and in the rooms: the residents who are around and the objects to find in the steps in progress. The ones a step needs are marked with `isNeeded`.
  */
-export function nearestVisitable(spot: Spot, visitables: Visitable[], { pieces }: Catalog): Visitable | null {
-  if (!Object.hasOwn(pieces, spot.area)) return null;
-  const inCity = (point: Spot) => toWorld(pieces[point.area].anchor, point);
-  const player = inCity(spot);
+export function listActors(catalog: Catalog, state: GameState): Actor[] {
+  const steps = stepsInProgress(state, catalog);
+  const residents = Object.values(catalog.residents).flatMap((resident): Actor[] => {
+    const at = residentSpot(resident, state, catalog);
+    if (!at) return [];
+    const isAwaited = steps.some((step) => 'resident' in step && step.resident === resident.id);
+    return [{ kind: 'resident', id: resident.id, at, ...(isAwaited && { isNeeded: true }) }];
+  });
+  const objects = steps.flatMap((step): Actor[] =>
+    step.kind === 'find' ? [{ kind: 'object', id: step.object, at: step.at, shape: step.shape, isNeeded: true }] : [],
+  );
+  return [...residents, ...objects].filter(({ at }) => isAreaOpen(state, catalog, at.area));
+}
+
+function visitActor({ kind, id, at, isNeeded }: Actor): Visitable {
+  const front = kind === 'resident' ? { ...at, z: at.z + STEP_BEFORE_PERSON } : at;
+  return { kind, id, front, ...(isNeeded && { isNeeded }) };
+}
+
+/**
+ * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, rolls, the residents who are around, the object to find and the node to use in the steps in progress.
+ * `variants` are the ones of the look in force: what they hide is left out, and what a step needs is marked with `isNeeded`.
+ */
+export function listVisitables(catalog: Catalog, state: GameState, variants: Record<string, string> = {}): Visitable[] {
+  const places = Object.values(catalog.places);
+  const used = new Set(stepsInProgress(state, catalog).flatMap((step) => (step.kind === 'use' ? [step.node] : [])));
+  const withLook = <Item extends { id: string; variant?: string }>(items: Item[]) =>
+    items.map((item) => ({ ...item, variant: variants[item.id] ?? item.variant })).filter(({ variant }) => variant !== HIDDEN);
+  const inPieces = openPieces(catalog, state.unrolled).flatMap((piece) => [
+    ...withLook(places.filter(({ at }) => at.area === piece.id)).map(visitPlace),
+    ...withLook(piece.nodes).flatMap((node) => (used.has(node.id) ? visitUsedNode(piece.id, false, node) : (visitNode(piece.id, node) ?? []))),
+  ]);
+  const inRooms = places
+    .filter(({ id }) => isAreaOpen(state, catalog, id))
+    .flatMap(({ id, interior }) => withLook(interior?.nodes ?? []).flatMap((node) => (used.has(node.id) ? visitUsedNode(id, true, node) : [])));
+  return [...inPieces, ...inRooms, ...listActors(catalog, state).map(visitActor)];
+}
+
+/**
+ * Returns what the player can visit from where they are, or null when nothing is within reach: 3.4 units in the city, 2 in a room and for an object to find.
+ * What a step in progress needs comes first; then the nearest front wins.
+ */
+export function nearestVisitable(spot: Spot, visitables: Visitable[], catalog: Catalog): Visitable | null {
+  const player = toGround(spot, catalog);
   const [nearest] = visitables
-    .map((visitable) => ({ visitable, distance: distanceBetween(player, inCity(visitable.front)) }))
-    .filter(({ distance }) => distance <= VISIT_DISTANCE)
-    .sort((first, second) => first.distance - second.distance);
+    .flatMap((visitable) => {
+      const { ground, point } = toGround(visitable.front, catalog);
+      const reach = ground !== CITY || visitable.kind === 'object' ? CLOSE_VISIT_DISTANCE : VISIT_DISTANCE;
+      const distance = distanceBetween(player.point, point);
+      return ground === player.ground && distance <= reach ? [{ visitable, distance }] : [];
+    })
+    .sort((first, second) => Number(second.visitable.isNeeded ?? false) - Number(first.visitable.isNeeded ?? false) || first.distance - second.distance);
   return nearest?.visitable ?? null;
 }

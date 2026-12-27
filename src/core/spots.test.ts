@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { tinyCatalog } from '../test/tiny-catalog';
+import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { woodPiece } from '../test/wood-piece';
 import { buildCityArea } from './movement';
-import { findSafeSpot, frontOf, listVisitables, nearestVisitable, visitNode, visitPlace, type Visitable } from './spots';
+import { canEnter, exitOf, findSafeSpot, frontOf, listActors, listVisitables, nearestVisitable, toGround, visitNode, visitPlace, type Visitable } from './spots';
+import type { Catalog } from './sheets';
 import { newGame } from './state';
 
 const tiny = tinyCatalog();
@@ -108,8 +110,25 @@ describe('nearestVisitable', () => {
     expect(nearestVisitable({ area: 'town', x: 6, z: 0 }, [hut], shifted)).toBeNull();
   });
 
-  it('finds nothing from inside a place', () => {
+  it('finds nothing of the city from inside a place', () => {
     expect(nearestVisitable({ area: 'home', x, z }, [home], catalog)).toBeNull();
+  });
+
+  it('reaches only 2 units in a room and for an object to find', () => {
+    const plant: Visitable = { kind: 'node', id: 'home-plant', front: { area: 'home', x: 3, z: 5 } };
+    const flower: Visitable = { kind: 'object', id: 'lost-flower', front: { area: 'town', x: 10, z: -3 } };
+
+    expect(nearestVisitable({ area: 'home', x: 1.01, z: 5 }, [plant], catalog)).toBe(plant);
+    expect(nearestVisitable({ area: 'home', x: 0.99, z: 5 }, [plant], catalog)).toBeNull();
+    expect(nearestVisitable({ area: 'town', x: 8.01, z: -3 }, [flower], catalog)).toBe(flower);
+    expect(nearestVisitable({ area: 'town', x: 7.99, z: -3 }, [flower], catalog)).toBeNull();
+  });
+
+  it('chooses what a step needs before what is nearer, but only within reach', () => {
+    const needed: Visitable = { kind: 'resident', id: 'nilo', front: from(3), isNeeded: true };
+
+    expect(nearestVisitable(from(0), [home, needed], catalog)).toBe(needed);
+    expect(nearestVisitable(from(-1), [home, needed], catalog)).toBe(home);
   });
 });
 
@@ -117,9 +136,78 @@ describe('listVisitables', () => {
   it('takes the things of the open pieces only', () => {
     const hut = { id: 'hut', shape: 'friend-house' as const, x: 6, z: 0, block: { radius: 1 }, lines: [{ text: 'Chiuso.' }] };
     const wide = { ...tiny, pieces: { ...tiny.pieces, wood: { ...woodPiece(), nodes: [hut] } } };
-    const ids = (unrolled: string[]) => listVisitables(wide, unrolled).map(({ id }) => id);
+    const ids = (unrolled: string[]) => listVisitables(wide, { ...newGame(), unrolled }).map(({ id }) => id);
 
-    expect(ids([])).toEqual(['home']);
-    expect(ids(['wood'])).toEqual(['home', 'hut']);
+    expect(ids([])).toEqual(['home', 'nilo']);
+    expect(ids(['wood'])).toEqual(['home', 'hut', 'nilo']);
+  });
+
+  it('leaves out what the look hides', () => {
+    const hut = { id: 'hut', shape: 'friend-house' as const, x: 6, z: 0, block: { radius: 1 }, lines: [{ text: 'Chiuso.' }] };
+    const town = { ...tiny.pieces.town, nodes: [hut] };
+    const ids = (variants: Record<string, string>) => listVisitables({ ...tiny, pieces: { town } }, newGame(), variants).map(({ id }) => id);
+
+    expect(ids({})).toEqual(['home', 'hut', 'nilo']);
+    expect(ids({ hut: 'hidden' })).toEqual(['home', 'nilo']);
+  });
+
+  it('adds who and what the steps in progress need, in the city and in the rooms, and marks it', () => {
+    const busy = withSteps(tiny, [talkStep('nilo'), findStep('spoon', { area: 'home', x: -2, z: 5 }), useStep('home-plant'), useStep('bench-1')]);
+    const needed = listVisitables(busy.catalog, busy.state).filter(({ isNeeded }) => isNeeded);
+
+    expect(needed).toEqual([
+      { kind: 'node', id: 'bench-1', front: { area: 'town', x: 0, z: expect.closeTo(-4.3) }, isNeeded: true },
+      { kind: 'node', id: 'home-plant', front: { area: 'home', x: 3, z: expect.closeTo(4.7) }, isNeeded: true },
+      { kind: 'resident', id: 'nilo', front: { area: 'town', x: 0, z: 4.4 }, isNeeded: true },
+      { kind: 'object', id: 'spoon', front: { area: 'home', x: -2, z: 5 }, isNeeded: true },
+    ]);
+    expect(listVisitables(tiny, newGame()).some(({ isNeeded }) => isNeeded)).toBe(false);
+  });
+});
+
+describe('listActors', () => {
+  const withNilo = (change: Partial<Catalog['residents'][string]>) => ({ ...tiny, residents: { nilo: { ...tiny.residents.nilo, ...change } } });
+
+  it('has the residents who are around now', () => {
+    expect(listActors(tiny, newGame())).toEqual([{ kind: 'resident', id: 'nilo', at: { area: 'town', x: 0, z: 3 } }]);
+    expect(listActors(withNilo({ presence: 'day' }), { ...newGame(), time: 'night' })).toEqual([]);
+  });
+
+  it('has a shopkeeper only when a step asks for them', () => {
+    const shop = withNilo({ onlyInStory: true });
+    const busy = withSteps(shop, [talkStep('nilo')]);
+
+    expect(listActors(shop, newGame())).toEqual([]);
+    expect(listActors(busy.catalog, busy.state)).toEqual([{ kind: 'resident', id: 'nilo', at: { area: 'town', x: 0, z: 3 }, isNeeded: true }]);
+  });
+
+  it('has the object to find with its shape', () => {
+    const at = { area: 'home', x: -2, z: 5 };
+    const busy = withSteps(tiny, [findStep('spoon', at)]);
+
+    expect(listActors(busy.catalog, busy.state)).toContainEqual({ kind: 'object', id: 'spoon', at, shape: 'flower', isNeeded: true });
+  });
+});
+
+describe('the ground', () => {
+  it('is one for all the pieces and another for each room', () => {
+    const turned = { ...catalog, pieces: { ...catalog.pieces, wood: woodPiece({ x: 50, z: 10, angle: 0 }) } };
+
+    expect(toGround({ area: 'wood', x: 2, z: 1 }, turned)).toEqual({ ground: 'city', point: { x: 52, z: 11 } });
+    expect(toGround({ area: 'home', x: 2, z: 1 }, turned)).toEqual({ ground: 'home', point: { x: 2, z: 1 } });
+  });
+
+  it('can be entered only when the place has an interior and is open', () => {
+    const { home } = tiny.places;
+    const locked = { ...catalog, places: { home: { ...home, opens: { cityLevel: 1 } } } };
+
+    expect(canEnter(newGame(), catalog, 'home')).toBe(true);
+    expect(canEnter(newGame(), catalog, 'shop')).toBe(false);
+    expect(canEnter(newGame(), catalog, 'constructor')).toBe(false);
+    expect(canEnter(newGame(), locked, 'home')).toBe(false);
+  });
+
+  it('has its way out on the side of the player, in line with the entry', () => {
+    expect(exitOf(tiny.places.home)).toEqual({ area: 'home', x: 0, z: 9.4 });
   });
 });

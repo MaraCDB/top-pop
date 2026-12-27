@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { playUntil } from './playthrough';
-import { availableChapter, cityLevel, isAreaOpen, isMet, nextHelp, rollStatus, starsOf, unrollPiece } from './rules';
+import { availableChapter, cityLevel, isAreaOpen, isMet, isStoryOver, nextHelp, rollStatus, starsOf, unrollPiece } from './rules';
 import { newGame } from './state';
 
 const catalog = threeStoriesCatalog();
@@ -63,6 +63,14 @@ describe('availableChapter', () => {
   it('keeps a chapter in progress even when its condition is no longer met', () => {
     const stories = { ines: { done: [], step: 'find-tape', hint: 1 as const, choices: {} } };
     expect(availableChapter({ ...start, stories }, catalog, 'ines')?.id).toBe('ines-1');
+  });
+});
+
+describe('isStoryOver', () => {
+  it('waits for the last chapter, and is never true for a story that does not exist', () => {
+    expect(isStoryOver(after('nilo', 'nilo-2'), catalog, 'nilo')).toBe(false);
+    expect(isStoryOver(niloDone, catalog, 'nilo')).toBe(true);
+    expect(isStoryOver(niloDone, catalog, 'moon')).toBe(false);
   });
 });
 

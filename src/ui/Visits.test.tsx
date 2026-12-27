@@ -1,18 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
+import { describeVisit } from '../core/lines';
 import { listVisitables } from '../core/spots';
+import { newGame } from '../core/state';
 import { Visits } from './Visits';
 
 const catalog = loadCatalog();
-const school = listVisitables(catalog, []).find(({ id }) => id === 'school')!;
+const school = describeVisit(listVisitables(catalog, newGame()).find(({ id }) => id === 'school')!, newGame(), catalog, new Date(2026, 5, 1));
 const secondFinger = { touches: [{ identifier: 1, target: document.body }] };
 
 describe('Visits', () => {
   const onOpen = vi.fn();
   const onClose = vi.fn();
   const visits = (near: typeof school | null, opened: typeof school | null) => (
-    <Visits catalog={catalog} near={near} opened={opened} onOpen={onOpen} onClose={onClose} />
+    <Visits texts={catalog.texts} near={near} opened={opened} onOpen={onOpen} onClose={onClose} />
   );
 
   beforeEach(() => vi.clearAllMocks());

@@ -1,7 +1,7 @@
-import { Box3, Color, Group, Mesh, type BufferGeometry } from 'three';
+import { Box3, Color, Group, Mesh, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { AVATAR_OPTIONS } from '../core/names';
-import { createAvatar, DEFAULT_LOOK } from './avatar';
+import { createAvatar, createFigure, DEFAULT_LOOK, ROOM_AVATAR_SCALE } from './avatar';
 
 const AT = { x: 3, z: -4 };
 
@@ -82,5 +82,28 @@ describe('createAvatar', () => {
     expect(tilts()).toBeGreaterThan(0.5);
     update({ at: AT, heading: null, riding: false }, 0.05);
     expect(tilts()).toBe(0);
+  });
+});
+
+describe('createFigure', () => {
+  it('is a person standing still, in the colours of the look and in two meshes', () => {
+    const figure = createFigure({ ...DEFAULT_LOOK, top: '#ef4f3c' });
+    const { min, max } = new Box3().setFromObject(figure);
+
+    expect(figure.children).toHaveLength(2);
+    expect(colorsOf(figure)).toContain('#ef4f3c');
+    expect(min.y).toBeGreaterThan(-0.2);
+    expect(max.y).toBeGreaterThan(2);
+  });
+});
+
+describe('the size of the avatar', () => {
+  it('is bigger in a room', () => {
+    const avatar = createAvatar(DEFAULT_LOOK);
+    const heightOf = () => new Box3().setFromObject(avatar.root).getSize(new Vector3()).y;
+    const inCity = heightOf();
+    avatar.setScale(ROOM_AVATAR_SCALE);
+
+    expect(heightOf()).toBeGreaterThan(inCity * 1.2);
   });
 });

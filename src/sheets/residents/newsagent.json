@@ -1,0 +1,13 @@
+{
+  "id": "newsagent",
+  "name": "Pia",
+  "look": { "skin": "#9a6240", "hairStyle": "bob", "hairColor": "#16918d", "top": "#ffc629", "bottom": "#6a48b8", "accessory": "glasses" },
+  "presence": "day",
+  "home": "newsstand",
+  "at": { "area": "town", "x": 7.9, "z": -10.35 },
+  "onlyInStory": true,
+  "lines": [
+    { "text": "Le notizie di oggi sono fresche. Quelle di ieri le uso per incartare le figurine." }
+  ],
+  "boardNotes": []
+}

@@ -253,22 +253,28 @@ nav button {
 
 @media (max-height: 480px) {
   nav {
-    justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-end;
   }
 }
 
 @media (pointer: coarse) {
   nav {
+    right: 140px;
     justify-content: flex-start;
+    align-items: flex-start;
   }
 }
 
 .phone nav {
+  right: 140px;
+  flex-direction: row;
   justify-content: flex-start;
 }
 
 @media (max-height: 670px) {
   .phone nav {
+    right: 12px;
     bottom: 140px;
   }
 }
@@ -305,7 +311,7 @@ nav button {
 
 @media (max-height: 670px) {
   .phone .visit-button {
-    bottom: 200px;
+    bottom: 250px;
   }
 }
 
@@ -330,6 +336,19 @@ nav button {
   border-radius: 50%;
   background: var(--ink);
   pointer-events: none;
+}
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: var(--grape);
+  clip-path: circle(0);
+  transition: clip-path 0.3s ease-in-out;
+  pointer-events: none;
+}
+
+.curtain.closed {
+  clip-path: circle(100%);
 }
 
 .loading {

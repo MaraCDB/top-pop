@@ -35,6 +35,12 @@ export interface Part {
 
 export type ShapeBuilder = (options: { color?: SlotName; label?: string; variant?: string; crown: Crown }) => Part[];
 
+interface RoundedSize {
+  width: number;
+  height: number;
+  radius: number;
+}
+
 interface PartOptions {
   rotation?: Triple;
   scale?: Triple;
@@ -120,6 +126,15 @@ export function extrude(shape: Shape, depth: number, bevel = Math.min(0.16, dept
  */
 export const slab = (width: number, height: number, depth: number, radius: number): BufferGeometry =>
   extrude(roundedShape(width, height, radius), depth);
+
+/**
+ * Builds a standing panel with rounded corners and an opening in the middle, centred on the origin and facing +z.
+ */
+export function frame(outer: RoundedSize, opening: RoundedSize, depth: number): BufferGeometry {
+  const shape = roundedShape(outer.width, outer.height, outer.radius);
+  shape.holes.push(roundedShape(opening.width, opening.height, opening.radius));
+  return extrude(shape, depth);
+}
 
 /**
  * Builds a sheet with rounded corners that lies on the ground, facing up.

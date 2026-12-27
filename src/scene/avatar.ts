@@ -2,7 +2,7 @@ import { BufferAttribute, CapsuleGeometry, Color, ConeGeometry, Group, Mesh, Mes
 import { DAY_COLORS } from '../core/look';
 import type { AvatarLook, Point } from '../core/sheets';
 import { bakeParts } from './bake';
-import { ball, box, part, ring, SIDES, tube, type Part, type Triple } from './kit';
+import { ball, box, part, placement, placeParts, ring, SIDES, tube, type Part, type Triple } from './kit';
 import { createPersonShadow } from './lights';
 import { outlineMaterial, toonGradient } from './palette';
 
@@ -14,6 +14,7 @@ export interface AvatarPose {
 
 export interface Avatar {
   root: Group;
+  setScale(scale: number): void;
   update(pose: AvatarPose, seconds: number): void;
 }
 
@@ -21,6 +22,7 @@ type ColoredPart = Part & { color: string };
 type Limb = (color: string, geometry: BufferGeometry, position?: Triple, options?: Parameters<typeof part>[3]) => ColoredPart;
 
 export const CITY_AVATAR_SCALE = 0.72;
+export const ROOM_AVATAR_SCALE = 1;
 
 export const DEFAULT_LOOK: AvatarLook = {
   skin: '#c98a5e',
@@ -31,13 +33,15 @@ export const DEFAULT_LOOK: AvatarLook = {
   accessory: 'headphones',
 };
 
-const GROUND_HEIGHT = 0.1;
+export const GROUND_HEIGHT = 0.1;
 const SCOOTER_HEIGHT = 0.36;
 const ARM_SPREAD = 0.35;
 const RIDING_ARMS = -1.1;
 const STRIDE = { angle: 0.75, perSecond: 11 };
 const TURN_PER_SECOND = 12;
 const HEAD_HEIGHT = 2.25;
+const LEG = { x: 0.24, y: 0.75 };
+const ARM = { x: 0.47, y: 1.38 };
 const { ink: INK, white: WHITE, coral: CORAL, teal: TEAL } = DAY_COLORS;
 const CHEEKS = '#ef7a6b';
 const CAP = '#2f6fd0';
@@ -127,6 +131,11 @@ const scooterParts = (): ColoredPart[] => [
   ...[-0.75, 1.05].map((z) => paint(INK, tube(0.22, 0.22, 0.16), [0, 0.22, z], { rotation: ACROSS })),
 ];
 
+function placeLimb(parts: ColoredPart[], position: Triple, rotation?: Triple): ColoredPart[] {
+  placeParts(parts, placement(position, rotation));
+  return parts;
+}
+
 function bakeColors(parts: ColoredPart[]): { fill: BufferGeometry; outline: BufferGeometry } {
   const { fill, outline } = bakeParts(parts);
   const colors = new Float32Array(fill.getAttribute('position').count * 3);
@@ -139,6 +148,23 @@ function bakeColors(parts: ColoredPart[]): { fill: BufferGeometry; outline: Buff
   }
   fill.deleteAttribute('uv').setAttribute('color', new BufferAttribute(colors, 3));
   return { fill, outline };
+}
+
+/**
+ * Builds a person who stands still, all in one mesh with its outline, facing +z with the feet on y = 0.
+ */
+export function createFigure(look: AvatarLook): Group {
+  const { fill, outline } = bakeColors([
+    ...SIDES.flatMap((side) => [
+      ...placeLimb(leg(look), [side * LEG.x, LEG.y, 0]),
+      ...placeLimb(arm(look), [side * ARM.x, ARM.y, 0], [0, 0, side * ARM_SPREAD]),
+    ]),
+    ...torso(look),
+    ...placeLimb(head(look), [0, HEAD_HEIGHT, 0]),
+  ]);
+  const mesh = new Mesh(fill, new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient }));
+  mesh.castShadow = true;
+  return new Group().add(mesh, new Mesh(outline, outlineMaterial));
 }
 
 /**
@@ -163,8 +189,8 @@ export function createAvatar(look: AvatarLook): Avatar {
   const scooter = addPart(figure, scooterParts());
   const limbs = SIDES.map((side) => ({
     side,
-    leg: addPart(body, leg(look), [side * 0.24, 0.75, 0]),
-    arm: addPart(body, arm(look), [side * 0.47, 1.38, 0]),
+    leg: addPart(body, leg(look), [side * LEG.x, LEG.y, 0]),
+    arm: addPart(body, arm(look), [side * ARM.x, ARM.y, 0]),
   }));
   addPart(body, torso(look));
   addPart(body, head(look), [0, HEAD_HEIGHT, 0]);
@@ -176,6 +202,10 @@ export function createAvatar(look: AvatarLook): Avatar {
 
   return {
     root,
+    setScale(scale) {
+      figure.scale.setScalar(scale);
+      shadow.mesh.scale.setScalar(scale / CITY_AVATAR_SCALE);
+    },
     update({ at, heading, riding }, seconds) {
       figure.position.x = at.x;
       figure.position.z = at.z;

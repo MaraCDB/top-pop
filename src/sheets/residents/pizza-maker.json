@@ -1,0 +1,13 @@
+{
+  "id": "pizza-maker",
+  "name": "Rocco",
+  "look": { "skin": "#f6d3b8", "hairStyle": "spiky", "hairColor": "#3a2420", "top": "#ef4f3c", "bottom": "#ffffff", "accessory": "cap" },
+  "presence": "day",
+  "home": "pizzeria",
+  "at": { "area": "town", "x": 26.5, "z": -8.2 },
+  "onlyInStory": true,
+  "lines": [
+    { "text": "Attento alla testa: la pizza sta per atterrare!" }
+  ],
+  "boardNotes": []
+}

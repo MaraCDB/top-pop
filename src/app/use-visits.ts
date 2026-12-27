@@ -1,33 +1,41 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { listVisitables, nearestVisitable, type Visitable } from '../core/spots';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { describeVisit } from '../core/lines';
+import { canEnter, nearestVisitable, toGround, type Visitable } from '../core/spots';
 import type { World, WorldEvent } from '../scene/world';
 import { useTapSettle } from '../ui/use-tap-settle';
 import type { Controls } from './controls';
 import type { Game } from './game';
+import { useGameValue } from './use-game-value';
 
 export interface Visits {
   near: Visitable | null;
   opened: Visitable | null;
+  place: string | null;
+  isCovered: boolean;
   settle: (handler: () => void) => () => void;
   openNear(): void;
   close(): void;
+  leave(): void;
   stop(): void;
 }
 
 /**
  * Follows what the player can look at: `near` is the thing within reach and `opened` the one whose panel is open, only while the screen is `playing`.
  * The panel opens with `openNear`, or with a tap in the city: at once when the thing is within reach, otherwise on arrival, unless the player goes elsewhere. Opening stops the player and releases what is held down.
+ * A place that can be entered opens no panel: the player goes in. A resident has a panel, an object and a node have none yet.
+ * `place` is the one the player is in, or null in the city, and `leave` goes back to the city. While the curtain is closed `isCovered` is true and nothing is near.
  * `settle` wraps the handlers of the buttons that change with the screen or with the panel, and `stop` ends a trip.
  */
 export function useVisits(game: Game, world: World | null, controls: Controls, screen: string): Visits {
   const { catalog } = game;
-  const visitables = useMemo(() => listVisitables(catalog, game.state.unrolled), [game, world]);
   const [near, setNear] = useState<Visitable | null>(null);
   const [chosen, setChosen] = useState<Visitable | null>(null);
+  const [isCovered, setIsCovered] = useState(false);
+  const ground = useGameValue(game, ({ state }) => toGround(state.where, catalog).ground);
   const wanted = useRef<Visitable | null>(null);
   const isPlaying = screen === 'playing';
   const opened = isPlaying ? chosen : null;
-  const settle = useTapSettle(opened ? 'visiting' : screen);
+  const settle = useTapSettle(`${opened ? 'visiting' : screen} ${ground}`);
 
   function stop(): void {
     wanted.current = null;
@@ -37,15 +45,22 @@ export function useVisits(game: Game, world: World | null, controls: Controls, s
   function open(visitable: Visitable): void {
     stop();
     controls.releaseAll();
-    setChosen(visitable);
+    if (visitable.kind === 'place' && canEnter(game.state, catalog, visitable.id)) world?.enter(visitable.id);
+    else if (describeVisit(visitable, game.state, catalog, game.now()).line !== null) setChosen(visitable);
+  }
+
+  function updateNear(): void {
+    setNear(world && nearestVisitable(world.status.where, world.visitables, catalog));
   }
 
   function handleEvent(event: WorldEvent): void {
-    if (event.type === 'failed' || !world) return;
+    if (event.type === 'curtain') setIsCovered(event.isClosed);
+    if (event.type === 'changed') updateNear();
+    if (!world || !('target' in event)) return;
     const { type, target } = event;
-    const visitable = visitables.find(({ kind, id }) => kind === target.kind && id === target.id) ?? null;
+    const visitable = world.visitables.find(({ kind, id }) => kind === target.kind && id === target.id) ?? null;
     if (type === 'arrived') {
-      if (visitable && visitable === wanted.current) open(visitable);
+      if (visitable && visitable.kind === wanted.current?.kind && visitable.id === wanted.current.id) open(visitable);
       return;
     }
     wanted.current = visitable;
@@ -60,24 +75,29 @@ export function useVisits(game: Game, world: World | null, controls: Controls, s
   useLayoutEffect(() => world?.on((event) => latestHandler.current(event)), [world]);
 
   useLayoutEffect(() => {
-    if (!world) return setNear(null);
-    const update = () => setNear(nearestVisitable(world.status.where, visitables, catalog));
-    update();
-    return game.subscribe(update);
-  }, [game, visitables, world]);
+    updateNear();
+    setIsCovered(false);
+    return game.subscribe(updateNear);
+  }, [game, world]);
 
   useLayoutEffect(() => {
     if (!isPlaying) setChosen(null);
   }, [isPlaying]);
 
   return {
-    near,
+    near: isCovered ? null : near,
     opened,
+    place: ground === 'city' ? null : ground,
+    isCovered,
     settle,
     openNear: settle(() => {
-      if (near) open(near);
+      if (near && !isCovered) open(near);
     }),
     close: settle(() => setChosen(null)),
+    leave: settle(() => {
+      controls.releaseAll();
+      world?.leave();
+    }),
     stop,
   };
 }

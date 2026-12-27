@@ -1,4 +1,4 @@
-import { availableChapter, nextChapter, progressOf, rollStatus } from './rules';
+import { availableChapter, isStoryOver, progressOf, rollStatus } from './rules';
 import type { Catalog, Change, Chapter, ResidentSheet, Spot, Step, Time } from './sheets';
 import type { GameState, StoryProgress } from './state';
 
@@ -85,6 +85,13 @@ function scenesInProgress(state: GameState, catalog: Catalog): Scene[] {
 }
 
 /**
+ * Returns the steps the player is playing now, one for each chapter in progress: the followed story comes first.
+ */
+export function stepsInProgress(state: GameState, catalog: Catalog): Step[] {
+  return scenesInProgress(state, catalog).map(({ step }) => step);
+}
+
+/**
  * Returns where a resident is now, or null when they are not around. The `cast` of a step in progress, in any story, gives them a place of its own; otherwise they stand in their usual place.
  * There they are at their time of day, or at any time when the `cast` of a chapter in progress names them. A resident who is only in the stories also needs a step or a `cast` that names them.
  */
@@ -147,7 +154,6 @@ function finishChapter(state: GameState, catalog: Catalog, { story, chapter }: S
   const rewards = [...new Set(chapter.rewards)].filter((item) => !state.items.includes(item));
   const { done } = progressOf(state, story);
   const finished = { ...withProgress(state, story, { step: null, done: [...done, chapter.id] }), items: [...state.items, ...rewards] };
-  const isStoryOver = nextChapter(finished, catalog, story) === undefined;
   const readyPieces = Object.keys(catalog.pieces).filter(
     (piece) => rollStatus(finished, catalog, piece) === 'ready' && rollStatus(state, catalog, piece) === 'locked',
   );
@@ -156,7 +162,7 @@ function finishChapter(state: GameState, catalog: Catalog, { story, chapter }: S
     events: [
       { type: 'chapterDone', story, id: chapter.id },
       ...rewards.map((item): GameEvent => ({ type: 'reward', item })),
-      ...(isStoryOver ? [{ type: 'storyDone', story, id: story } as const] : []),
+      ...(isStoryOver(finished, catalog, story) ? [{ type: 'storyDone', story, id: story } as const] : []),
       ...readyPieces.map((piece): GameEvent => ({ type: 'rollReady', piece })),
     ],
   };

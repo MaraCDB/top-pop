@@ -1,16 +1,15 @@
 import { Box3, Group, Mesh, MeshBasicMaterial, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { listChangeableNodes } from '../core/look';
+import { listChangeableNodes, listUsedNodes } from '../core/look';
 import { openPieces } from '../core/movement';
 import type { Catalog, Look, PieceSheet, Point, SceneNode, ShapeName } from '../core/sheets';
-import { visitNode, visitPlace, type Visitable } from '../core/spots';
 import { bakeParts } from './bake';
 import type { BuildStep } from './build-steps';
 import { groundWork } from './ground';
 import { placement, placeParts, type Part, type Triple } from './kit';
 import { createLampHalos } from './lights';
 import { outlineMaterial, type Palette } from './palette';
-import type { TapTarget } from './pick';
+import { createBody, type Body } from './pick';
 import type { Quality } from './quality';
 import { shapes } from './shapes';
 import { WINDMILL_HUB } from './shapes/props';
@@ -19,7 +18,7 @@ import { disposeMaterial } from './stage';
 
 export interface City {
   root: Group;
-  targets: TapTarget[];
+  bodies: Body[];
   groups: BuildStep[][];
   pieceRoot(id: string): Group;
   applyLook(look: Look): boolean;
@@ -71,6 +70,7 @@ const MOVERS: Partial<Record<ShapeName, Mover>> = {
     turn: ({ rotation }, seconds) => (rotation.y = Math.sin(seconds * 0.8) * 0.3),
   },
 };
+const TOUCHABLE_SHAPES: ShapeName[] = ['friend-house', 'roll'];
 const HIDDEN = 'hidden';
 const LAMP = 'street-lamp';
 const PLANT_ID = /^(tree|pine|bush|flower)-\d+$/;
@@ -88,13 +88,6 @@ export function listPlants(pieces: PieceSheet[]): string[] {
 const itemMatrix = ({ x, z, angle = 0, scale = 1 }: Item) => placement([x, 0, z], [0, angle, 0], [scale, scale, scale]);
 const vertexCount = (geometry: BufferGeometry) => geometry.index?.count ?? geometry.getAttribute('position').count;
 const withVertices = (geometries: BufferGeometry[]) => geometries.filter((geometry) => geometry.hasAttribute('position'));
-
-function boundsOf(parts: Part[]): Box3 {
-  return parts.reduce((bounds, { geometry }) => {
-    geometry.computeBoundingBox();
-    return geometry.boundingBox ? bounds.union(geometry.boundingBox) : bounds;
-  }, new Box3());
-}
 
 function addFill(parent: Group, geometry: BufferGeometry, palette: Palette): Mesh {
   const mesh = new Mesh(geometry, palette.material);
@@ -133,13 +126,14 @@ function drawCell({ parent, scenery, plants }: Cell, palette: Palette): DrawnCel
 /**
  * Prepares the drawing of the open pieces of the city. Nothing is built until the `groups` of steps run, in order: ground, buildings, plants, objects, then the merge into square cells, which keeps few draw calls and lets the camera skip what it does not see.
  * The nodes that a look can change stay out of the cells, each with its own meshes: `applyLook` draws again those whose variant is new and tells whether there were any. The crown of the plants is the one of the starting look.
- * `targets` fills up while the buildings are made. When the signal stops the work, the signs still being drawn are thrown away.
+ * `bodies` fills up while the buildings are made. When the signal stops the work, the signs still being drawn are thrown away.
  */
 export function createCity(catalog: Catalog, unrolled: string[], palette: Palette, look: Look, signal: AbortSignal): City {
   const root = new Group();
   const pieces = openPieces(catalog, unrolled);
   const pieceRoots = new Map<string, Group>();
-  const targets: TapTarget[] = [];
+  const bodies: Body[] = [];
+  const touchable = new Set([...Object.keys(catalog.places), ...listUsedNodes(catalog)]);
   const cells = new Map<string, Cell>();
   const changeable = listChangeableNodes(catalog);
   const looseNodes: LooseNode[] = [];
@@ -178,8 +172,8 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
   function removeLoose({ node, parent }: LooseNode) {
     drawnCells = drawnCells.filter((cell) => cell.parent !== parent);
     turning = turning.filter((mover) => mover.parent !== parent);
-    const target = targets.findIndex(({ target: { id } }) => id === node.id);
-    if (target >= 0) targets.splice(target, 1);
+    const body = bodies.findIndex(({ id }) => id === node.id);
+    if (body >= 0) bodies.splice(body, 1);
     discard(parent);
   }
 
@@ -197,7 +191,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     const { piece, node } = loose;
     const cell = looseCell(piece);
     loose.parent = cell.parent;
-    void addItem(cell, dress(node), visitNode(piece.id, dress(node)));
+    void addItem(cell, dress(node));
     draw(cell);
   }
 
@@ -215,18 +209,16 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
     else parent.add(new Mesh(geometry, new MeshBasicMaterial({ map, transparent: true })));
   }
 
-  async function addItem(cell: Cell, item: Item, visitable: Visitable | null) {
+  async function addItem(cell: Cell, item: Item) {
     const { parent } = cell;
     const mover = item.variant === HIDDEN ? undefined : MOVERS[item.shape];
     const parts = placeParts(buildItem(mover ? { ...item, variant: mover.still } : item), itemMatrix(item));
     if (parts.length === 0) return;
     const order = plantOrder.get(item.id);
-    if (order === undefined) cell.scenery.push(bakeParts(parts));
-    else cell.plants.push({ ...bakeParts(parts), order });
-    if (visitable) {
-      const { kind, id, front } = visitable;
-      targets.push({ target: { kind, id }, bounds: boundsOf(parts).applyMatrix4(parent.matrixWorld), front });
-    }
+    const baked = bakeParts(parts);
+    if (order === undefined) cell.scenery.push(baked);
+    else cell.plants.push({ ...baked, order });
+    if (touchable.has(item.id) || TOUCHABLE_SHAPES.includes(item.shape)) bodies.push(createBody(item.id, baked.fill, parent.matrixWorld));
     if (mover) addMover(parent, item, mover);
     for (const part of parts) if (part.sign) await addSign(parent, part);
   }
@@ -265,7 +257,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
       ...places.map((place) => {
         const { id, name, shape, variant, at } = place;
         const cell = cellAt(piece, at);
-        return () => addItem(cell, { id, shape, variant, label: name, x: at.x, z: at.z }, visitPlace(place));
+        return () => addItem(cell, { id, shape, variant, label: name, x: at.x, z: at.z });
       }),
     );
     for (const node of piece.nodes) {
@@ -276,7 +268,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
       }
       const group = plantOrder.has(node.id) ? plants : node.shape === 'friend-house' ? buildings : objects;
       const dressed = dress(node);
-      group.push(() => addItem(cell, dressed, visitNode(piece.id, dressed)));
+      group.push(() => addItem(cell, dressed));
     }
   }
 
@@ -284,7 +276,7 @@ export function createCity(catalog: Catalog, unrolled: string[], palette: Palett
 
   return {
     root,
-    targets,
+    bodies,
     groups: [ground, buildings, plants, objects, merges],
     pieceRoot: (id) => pieceRoots.get(id)!,
     applyLook(next) {

@@ -1,0 +1,13 @@
+{
+  "id": "baker",
+  "name": "Duilio",
+  "look": { "skin": "#c98a5e", "hairStyle": "curly", "hairColor": "#3a2420", "top": "#ffffff", "bottom": "#2f6fd0", "accessory": "cap" },
+  "presence": "day",
+  "home": "bakery",
+  "at": { "area": "town", "x": -27.75, "z": 11.9 },
+  "onlyInStory": true,
+  "lines": [
+    { "text": "Buongiorno! Il pane di oggi è di ottimo umore." }
+  ],
+  "boardNotes": []
+}

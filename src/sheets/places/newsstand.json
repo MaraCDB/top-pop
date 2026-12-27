@@ -8,5 +8,12 @@
   "variant": "newsstand",
   "block": { "halfWidth": 3, "halfDepth": 2.4 },
   "opens": {},
-  "lines": [{ "text": "Sono finite le figurine numero 27. Qualcuno le sta collezionando tutte." }]
+  "lines": [
+    { "text": "Sono finite le figurine numero 27. Qualcuno le sta collezionando tutte." },
+    { "text": "Il giornalino di oggi ha un cruciverba tutto di animali. Il sette orizzontale è un ornitorinco." },
+    { "text": "Le riviste dormono una sopra l’altra. Quella dei fumetti racconta ancora barzellette.", "when": { "time": "night" } },
+    { "text": "È estate: il giornalino regala un ventaglio. Fa più rumore che fresco.", "when": { "season": "summer" } },
+    { "text": "In prima pagina c’è Nilo davanti al chiosco. Ha gli occhiali storti e sorride.", "when": { "stars": { "resident": "nilo", "atLeast": 1 } } },
+    { "text": "Il giornale con la storia di Nilo è finito in un’ora. L’edicolante ne ha tenuta una copia per sé.", "when": { "stars": { "resident": "nilo", "atLeast": 3 } } }
+  ]
 }

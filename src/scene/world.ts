@@ -1,25 +1,27 @@
 import { Scene, Vector3 } from 'three';
 import type { Game } from '../app/game';
 import { dayKey } from '../core/calendar';
-import { distanceBetween, isInside, toLocal, toWorld } from '../core/geometry';
+import { distanceBetween, isInside, toLocal } from '../core/geometry';
 import { layersFor, resolveLook } from '../core/look';
-import { buildCityArea, createWalker, openPieces, SPEEDS, stepWalker } from '../core/movement';
-import { findSafeSpot } from '../core/spots';
-import type { Look, Point, Spot } from '../core/sheets';
+import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from '../core/movement';
+import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, toGround, visitPlace, type Visitable } from '../core/spots';
+import type { Look, PlaceSheet, Point, Spot } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
-import { createAvatar, DEFAULT_LOOK, type Avatar } from './avatar';
+import { CITY_AVATAR_SCALE, createAvatar, DEFAULT_LOOK, ROOM_AVATAR_SCALE, type Avatar } from './avatar';
 import { runInSlices, type BuildStep } from './build-steps';
 import { createFollowCamera, type View } from './camera';
+import { createCast, type Cast } from './cast';
 import { createCity, listPlants, type City } from './city';
 import { addLights, type Lights } from './lights';
-import { createPalette, updateOutlineWidth } from './palette';
-import { findGround, findTarget, listenForTaps, rayThrough, type ScreenPoint, type Target } from './pick';
+import { createPalette, updateOutlineWidth, type Palette } from './palette';
+import { distanceTo, findGround, findTarget, listenForTaps, rayThrough, type ScreenPoint, type Target } from './pick';
+import { createPlaceView, type PlaceView } from './place-view';
 import { createSlownessDetector, lowerQuality, type Quality } from './quality';
 import { createStage, emptyScene } from './stage';
 import { createTraffic, LANE_SPACING, type Traffic } from './traffic';
 
 export type { Target, View };
-export type WorldEvent = { type: 'arrived' | 'tapped'; target: Target } | { type: 'failed' };
+export type WorldEvent = { type: 'arrived' | 'tapped'; target: Target } | { type: 'curtain'; isClosed: boolean } | { type: 'changed' } | { type: 'failed' };
 
 export interface WorldStatus {
   where: Spot;
@@ -32,7 +34,11 @@ export interface WorldStatus {
 
 export interface World {
   readonly status: WorldStatus;
+  readonly visitables: Visitable[];
   goTo(spot: Spot): void;
+  travelTo(spot: Spot): void;
+  enter(place: string): void;
+  leave(): void;
   steer(direction: Point | null): void;
   setView(view: View): void;
   applyLook(look: Look): void;
@@ -48,12 +54,17 @@ interface Actors {
   lights: Lights;
   avatar: Avatar;
   traffic: Traffic[];
+  cast: Cast;
+  palette: Palette;
+  room: { place: PlaceSheet; view: PlaceView } | null;
 }
 
 const MAX_FRAME_SECONDS = 0.05;
 const HIDDEN = 'hidden';
 const RING = 'ring';
 const SAME_SPOT = 0.01;
+const COVER_SECONDS = 0.35;
+const EXIT_REACH = 0.9;
 
 const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && distanceBetween(first, second) < SAME_SPOT;
 
@@ -64,6 +75,8 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `movesOnRoadTap` tells whether a tap on the ground moves the player, as on a PC; a tap on a building always does.
  * The look follows the stories, the time and the date of the game by itself; `applyLook` puts another one until the next of these changes. A new crown of the plants builds the city again, from the loading screen.
  * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
+ * `goTo` walks on the ground where the player is, the city or a room; `travelTo` also goes through the doors, and steering ends it. `enter` and `leave` close a curtain with the `curtain` event, change the ground and open it again; with the calm setting they are immediate. Walking on the doormat of a room leaves it.
+ * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
  */
 export async function createWorld(
   canvas: HTMLCanvasElement,
@@ -77,7 +90,7 @@ export async function createWorld(
   const pieces = openPieces(catalog, unrolled);
   const plants = listPlants(pieces);
   const graph = buildStreetGraph(pieces);
-  const buildArea = () =>
+  const buildWalkableCity = () =>
     buildCityArea(catalog, unrolled, { ...look.variants, ...Object.fromEntries(plants.slice(quality.trees).map((id) => [id, HIDDEN])) });
 
   const stage = createStage(canvas);
@@ -90,13 +103,17 @@ export async function createWorld(
   let quality = startingQuality;
   let dressedFor = lookSources();
   let look = lookOfGame();
-  let area = buildArea();
-  let view: View = 'city';
-  let where = findSafeSpot(game.state.where, catalog, unrolled, area);
+  let cityArea = buildWalkableCity();
+  let where = findSafeSpot(game.state.where, catalog, unrolled, cityArea);
+  let area = areaAround();
+  let view: View = roomAround() ? 'room' : 'city';
+  let visitables = listVisitables(catalog, game.state, look.variants);
   let savedWhere = game.state.where;
-  let walker = createWalker(inCity(where));
+  let walker = createWalker(pointOf(where));
   let steering: Point | null = null;
   let destination: Target | null = null;
+  let journey: Spot | null = null;
+  let passage: { to: Spot; seconds: number } | null = null;
   let decorationTime = 0;
   let actors: Actors | null = null;
   let isReady = false;
@@ -104,20 +121,34 @@ export async function createWorld(
   let startBuilding = () => {};
 
   function lookSources() {
-    const { stories, time, albumDay } = game.state;
-    return [stories, time, albumDay, dayKey(game.now())];
+    const { stories, followed, time, albumDay } = game.state;
+    return [stories, followed, time, albumDay, dayKey(game.now())];
   }
 
   function lookOfGame(): Look {
     return resolveLook(layersFor(game.state, catalog, game.now()));
   }
 
-  function inCity(spot: Spot): Point {
-    return toWorld(catalog.pieces[spot.area].anchor, spot);
+  function pointOf(spot: Spot): Point {
+    return toGround(spot, catalog).point;
+  }
+
+  function isOnSameGround(first: Spot, second: Spot): boolean {
+    return toGround(first, catalog).ground === toGround(second, catalog).ground;
+  }
+
+  function roomAround(): PlaceSheet | null {
+    return Object.hasOwn(catalog.pieces, where.area) ? null : catalog.places[where.area];
+  }
+
+  function areaAround() {
+    const place = roomAround();
+    return place ? buildRoomArea(place, look.variants) : cityArea;
   }
 
   function spotAt(point: Point): Spot {
-    const index = area.pieces.findIndex(({ anchor, outline }) => isInside(outline, toLocal(anchor, point)));
+    if (roomAround()) return { area: where.area, ...point };
+    const index = cityArea.pieces.findIndex(({ anchor, outline }) => isInside(outline, toLocal(anchor, point)));
     const { id, anchor } = pieces[index] ?? catalog.pieces[where.area];
     return { area: id, ...toLocal(anchor, point) };
   }
@@ -143,18 +174,117 @@ export async function createWorld(
   function applyLook(next: Look): void {
     const hasNewCrown = next.crown !== look.crown;
     look = next;
-    area = buildArea();
-    const free = findSafeSpot(where, catalog, unrolled, area);
+    cityArea = buildWalkableCity();
+    area = areaAround();
+    const free = findSafeSpot(where, catalog, unrolled, cityArea);
     if (free !== where) game.change((state) => ({ ...state, where: free }));
     if (hasNewCrown && !work.signal.aborted) {
       clear();
+      refreshVisitables();
       onProgress(0, 1);
       startBuilding();
       return;
     }
+    if (actors) {
+      actors.lights.setLight(look.light);
+      if (actors.room) {
+        actors.room.view.setLook(look);
+        stage.refreshShadows();
+      }
+      if (actors.city.applyLook(look)) applyQuality();
+    }
+    refreshVisitables();
+  }
+
+  function refreshVisitables(): void {
+    visitables = listVisitables(catalog, game.state, look.variants);
+    showCast();
+    emit({ type: 'changed' });
+  }
+
+  function showCast(): void {
     if (!actors) return;
-    actors.lights.setLight(look.light);
-    if (actors.city.applyLook(look)) applyQuality();
+    const present = listActors(catalog, game.state).filter(({ at }) => isOnSameGround(at, where));
+    const placed = present.map((actor) => ({ ...actor, point: pointOf(actor.at) }));
+    if (actors.cast.show(placed, actors.room ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE)) stage.refreshShadows();
+  }
+
+  function showGround(): void {
+    if (!actors) return;
+    const place = roomAround();
+    if (actors.room && actors.room.place !== place) {
+      actors.room.view.close();
+      actors.room = null;
+    }
+    if (place && !actors.room) {
+      const roomView = createPlaceView(place, actors.palette);
+      roomView.setLook(look);
+      scene.add(roomView.root);
+      actors.room = { place, view: roomView };
+    }
+    for (const { root } of [actors.city, ...actors.traffic]) root.visible = !place;
+    actors.avatar.setScale(place ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE);
+    setView(place ? 'room' : 'city');
+    follower.jump();
+    showCast();
+    stage.refreshShadows();
+  }
+
+  function setView(next: View): void {
+    view = next;
+    follower.setView(next);
+  }
+
+  function placePlayer(spot: Spot): void {
+    const hasNewGround = !isOnSameGround(spot, where);
+    where = spot;
+    area = areaAround();
+    walker = createWalker(pointOf(where));
+    destination = null;
+    if (hasNewGround) showGround();
+    else follower.jump();
+  }
+
+  function crossTo(spot: Spot): void {
+    savedWhere = spot;
+    placePlayer(spot);
+    actors?.room?.view.open();
+    if (game.isCalm) actors?.room?.view.animate(Infinity);
+    slowness.reset();
+    game.change((state) => ({ ...state, where: spot }));
+    if (journey) travelTo(journey);
+  }
+
+  function pass(spot: Spot): void {
+    if (passage) return;
+    walker = createWalker(walker.at);
+    destination = null;
+    if (game.isCalm) {
+      crossTo(spot);
+      return;
+    }
+    passage = { to: spot, seconds: 0 };
+    emit({ type: 'curtain', isClosed: true });
+  }
+
+  function continuePassage(seconds: number): void {
+    if (!passage) return;
+    passage.seconds += seconds;
+    if (passage.seconds < COVER_SECONDS) return;
+    const { to } = passage;
+    passage = null;
+    crossTo(to);
+    emit({ type: 'curtain', isClosed: false });
+  }
+
+  function enter(place: string): void {
+    if (where.area === place || !canEnter(game.state, catalog, place)) return;
+    pass({ area: place, ...catalog.places[place].interior!.entry });
+  }
+
+  function leave(): void {
+    const place = roomAround();
+    if (place) pass(visitPlace(place).front);
   }
 
   function followLook(): void {
@@ -167,11 +297,13 @@ export async function createWorld(
   function updateScene(seconds: number, heading: Point | null): void {
     if (!actors) return;
     const { isCalm } = game;
-    const { city, avatar, traffic } = actors;
+    const { city, avatar, traffic, room, cast } = actors;
     if (!isCalm) decorationTime += seconds;
-    city.animate(decorationTime);
+    if (room?.view.animate(seconds)) stage.refreshShadows();
+    avatar.root.visible = cast.root.visible = !room || room.view.isOpen;
+    if (!room) city.animate(decorationTime);
     city.showOutlines(quality.outlines, walker.at);
-    for (const { update } of traffic) update(seconds, walker.at);
+    if (!room) for (const { update } of traffic) update(seconds, walker.at);
     avatar.update({ at: walker.at, heading, riding: game.state.riding }, seconds);
     follower.follow(walker.at, seconds, isCalm);
     updateOutlineWidth(follower.distance);
@@ -195,13 +327,14 @@ export async function createWorld(
             return { root, update: (seconds: number, player: Point) => update(seconds, toLocal(anchor, player)) };
           }),
       );
-      scene.add(city.root, avatar.root);
-      actors = { city, lights, avatar, traffic };
+      const cast = createCast(catalog, palette, look.crown);
+      scene.add(city.root, avatar.root, cast.root);
+      actors = { city, lights, avatar, traffic, cast, palette, room: null };
     };
     const drawFirstTime: BuildStep = async () => {
       city.applyLook(look);
+      showGround();
       applyQuality();
-      follower.jump();
       updateScene(0, null);
       await stage.prepare(scene, follower.camera);
     };
@@ -220,18 +353,51 @@ export async function createWorld(
     emptyScene(scene);
   }
 
+  function walkTo(spot: Spot): void {
+    const point = pointOf(spot);
+    walker = { ...createWalker(walker.at), route: area.kind === 'city' ? findRoute(graph, walker.at, point, area) : [point] };
+    const visitable = visitables.find(({ front }) => isSameSpot(front, spot));
+    destination = visitable ? { kind: visitable.kind, id: visitable.id } : null;
+  }
+
   function goTo(spot: Spot): void {
-    walker = { ...createWalker(walker.at), route: findRoute(graph, walker.at, inCity(spot), area) };
-    destination = actors?.city.targets.find(({ front }) => isSameSpot(front, spot))?.target ?? null;
+    journey = null;
+    if (isOnSameGround(spot, where)) walkTo(spot);
+  }
+
+  function travelTo(spot: Spot): void {
+    if (isOnSameGround(spot, where)) {
+      goTo(spot);
+      return;
+    }
+    const place = roomAround();
+    if (!place && !canEnter(game.state, catalog, spot.area)) return;
+    journey = spot;
+    walkTo(place ? exitOf(place) : visitPlace(catalog.places[spot.area]).front);
+  }
+
+  function isWaiting(): boolean {
+    return passage !== null || actors?.room?.view.isOpen === false;
   }
 
   function handleTap(point: ScreenPoint): void {
-    if (!isReady || !actors) return;
+    if (!isReady || !actors || isWaiting()) return;
+    const { city, room, cast } = actors;
     const ray = rayThrough(follower.camera, point, { width: canvas.clientWidth, height: canvas.clientHeight });
-    const tapped = findTarget(ray, actors.city.targets);
+    const scenery = room ? room.view.bodies : city.bodies;
+    const targets = visitables.flatMap(({ kind, id, front }) => {
+      const bodies = kind === 'resident' || kind === 'object' ? cast.bodies : scenery;
+      const body = bodies.find((candidate) => candidate.id === id);
+      return body ? [{ target: { kind, id }, mesh: body.mesh, front }] : [];
+    });
+    const tapped = findTarget(ray, targets);
     if (tapped) {
       goTo(tapped.front);
       emit({ type: 'tapped', target: tapped.target });
+      return;
+    }
+    if (room && distanceTo(ray, room.view.exit.mesh) !== null) {
+      goTo(exitOf(room.place));
       return;
     }
     const ground = movesOnRoadTap ? findGround(ray) : null;
@@ -239,9 +405,10 @@ export async function createWorld(
   }
 
   function walk(seconds: number): Point | null {
+    if (isWaiting()) return null;
     const { at } = walker;
-    if (steering) destination = null;
-    const step = stepWalker(walker, { direction: steering, speed: SPEEDS.city[game.state.riding ? 'riding' : 'walking'] }, area, seconds);
+    if (steering) destination = journey = null;
+    const step = stepWalker(walker, { direction: steering, speed: SPEEDS[area.kind][game.state.riding ? 'riding' : 'walking'] }, area, seconds);
     walker = step.walker;
     if (step.moved > 0) {
       where = spotAt(walker.at);
@@ -251,18 +418,22 @@ export async function createWorld(
     if (step.ended) {
       const reached = destination;
       destination = null;
-      if (reached && step.ended === 'arrived') emit({ type: 'arrived', target: reached });
+      const nextArea = journey?.area;
+      if (step.ended === 'stalled') journey = null;
+      else if (nextArea !== undefined && !roomAround()) enter(nextArea);
+      else if (reached) emit({ type: 'arrived', target: reached });
     }
+    const place = roomAround();
+    if (place && step.moved > 0 && distanceBetween(walker.at, exitOf(place)) < EXIT_REACH) leave();
     return steering ?? (step.moved > 0 ? { x: walker.at.x - at.x, z: walker.at.z - at.z } : null);
   }
 
   const stopWatchingGame = game.subscribe(() => {
     if (game.state.where === savedWhere) return;
     savedWhere = game.state.where;
-    where = findSafeSpot(savedWhere, catalog, unrolled, area);
-    walker = createWalker(inCity(where));
-    destination = null;
-    follower.jump();
+    if (passage) emit({ type: 'curtain', isClosed: false });
+    journey = passage = null;
+    placePlayer(findSafeSpot(savedWhere, catalog, unrolled, cityArea));
   });
 
   function dispose(): void {
@@ -315,22 +486,25 @@ export async function createWorld(
     get status() {
       return { where, view, quality, isReady, ...stage.cost };
     },
+    get visitables() {
+      return visitables;
+    },
     goTo,
+    travelTo,
+    enter,
+    leave,
     steer(direction) {
       steering = direction && (direction.x !== 0 || direction.z !== 0) ? direction : null;
     },
-    setView(next) {
-      view = next;
-      follower.setView(next);
-    },
+    setView,
     applyLook,
     project(spot, height) {
-      const { x, z } = inCity(spot);
+      const { x, z } = pointOf(spot);
       const point = new Vector3(x, height, z).project(follower.camera);
       return {
         left: (point.x * 0.5 + 0.5) * canvas.clientWidth,
         top: (0.5 - point.y * 0.5) * canvas.clientHeight,
-        visible: Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1,
+        visible: isOnSameGround(spot, where) && Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1,
       };
     },
     frame(ms) {
@@ -340,10 +514,14 @@ export async function createWorld(
       if (lowered !== quality) {
         const hasFewerTrees = lowered.trees !== quality.trees;
         quality = lowered;
-        if (hasFewerTrees) area = buildArea();
+        if (hasFewerTrees) {
+          cityArea = buildWalkableCity();
+          area = areaAround();
+        }
         applyQuality();
       }
       const seconds = Math.min(ms / 1000, MAX_FRAME_SECONDS);
+      continuePassage(seconds);
       updateScene(seconds, walk(seconds));
       stage.draw(scene, follower.camera);
     },

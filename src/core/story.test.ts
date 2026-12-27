@@ -5,7 +5,7 @@ import { tinyCatalog } from '../test/tiny-catalog';
 import { playUntil } from './playthrough';
 import type { Catalog, Spot, Step } from './sheets';
 import { newGame, type GameState } from './state';
-import { activeChanges, advanceStory, currentStep, helpTarget, isPresent, requiredTime, residentSpot, type StoryAction } from './story';
+import { activeChanges, advanceStory, currentStep, helpTarget, isPresent, requiredTime, residentSpot, stepsInProgress, type StoryAction } from './story';
 
 const catalog = threeStoriesCatalog();
 const guide: Spot = { area: 'town', x: 0, z: 3 };
@@ -71,6 +71,13 @@ describe('the step in progress', () => {
 
     expect(currentStep(stale, tinyCatalog(), 'nilo')?.id).toBe('ask');
     expect(play(stale, tinyCatalog(), { type: 'talk', resident: 'nilo' }).stories.nilo.step).toBe('search');
+  });
+});
+
+describe('stepsInProgress', () => {
+  it('has one step for each chapter in progress, and none before the first', () => {
+    expect(stepsInProgress(start, catalog)).toEqual([]);
+    expect(stepsInProgress(midChapter, tinyCatalog()).map(({ id }) => id)).toEqual(['search']);
   });
 });
 

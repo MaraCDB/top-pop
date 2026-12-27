@@ -61,3 +61,37 @@ describe('createFollowCamera', () => {
     expect(jumping.camera.position.x - start).toBeCloseTo(10);
   });
 });
+
+describe('the view of a room', () => {
+  it.each([
+    [390, 844],
+    [844, 390],
+    [1440, 900],
+  ])('keeps the player and the width it needs in the picture at %ix%i', (width, height) => {
+    const follower = createFollowCamera();
+    follower.setView('room');
+    follower.resize(width / height);
+    for (const at of [{ x: -6, z: 1 }, { x: 6, z: 9 }, { x: 0, z: 5 }]) {
+      follower.jump();
+      follower.follow(at, 0, false);
+      follower.camera.updateMatrixWorld();
+      const { x, y } = new Vector3(at.x, 1.5, at.z).project(follower.camera);
+      expect(Math.abs(x)).toBeLessThan(0.95);
+      expect(Math.abs(y)).toBeLessThan(0.95);
+    }
+  });
+
+  it('is closer than the one of the city, and goes back to it', () => {
+    const follower = settledCamera(1440 / 900);
+    const inCity = follower.distance;
+    const distanceIn = (view: 'city' | 'room') => {
+      follower.setView(view);
+      follower.jump();
+      follower.follow(PLAYER, 0, false);
+      return follower.distance;
+    };
+
+    expect(distanceIn('room')).toBeLessThan(inCity);
+    expect(distanceIn('city')).toBeCloseTo(inCity);
+  });
+});

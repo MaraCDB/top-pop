@@ -72,6 +72,13 @@ export function nextChapter(state: GameState, catalog: Catalog, story: string): 
 }
 
 /**
+ * Tells whether every chapter of a story is finished.
+ */
+export function isStoryOver(state: GameState, catalog: Catalog, story: string): boolean {
+  return Object.hasOwn(catalog.stories, story) && nextChapter(state, catalog, story) === undefined;
+}
+
+/**
  * Returns the chapter of a story that can be played now: the one in progress, or the next one when its condition is met.
  */
 export function availableChapter(state: GameState, catalog: Catalog, story: string): Chapter | null {

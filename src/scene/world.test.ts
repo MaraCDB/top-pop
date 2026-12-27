@@ -5,8 +5,10 @@ import { createGame, type Game } from '../app/game';
 import { distanceBetween } from '../core/geometry';
 import { BASE_LOOK } from '../core/look';
 import { buildCityArea, isWayClear, openPieces } from '../core/movement';
-import type { Spot } from '../core/sheets';
+import type { Spot, Step } from '../core/sheets';
+import { exitOf, visitPlace } from '../core/spots';
 import { FakeStorage } from '../test/fake-storage';
+import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { listPlants } from './city';
 import { startingQuality } from './quality';
 import { createSignTexture } from './sign-texture';
@@ -20,8 +22,10 @@ const HOME: Spot = { area: 'town', x: -22, z: 0.6 };
 const FRAME = 16;
 const CAR_HEIGHT = 0.07;
 const catalog = loadCatalog();
-const { school } = catalog.places;
+const { school, park } = catalog.places;
 const schoolDoor: Spot = { area: 'town', ...school.door };
+const parkFront = visitPlace(park).front;
+const parkEntry: Spot = { area: 'park', ...park.interior!.entry };
 
 describe('createWorld', () => {
   let canvas: HTMLCanvasElement;
@@ -554,5 +558,191 @@ describe('createWorld', () => {
     expect(stage.dispose).toHaveBeenCalledOnce();
     expect(stage.draw).toHaveBeenCalledTimes(drawn);
     expect(events).toEqual([]);
+  });
+
+  describe('a place to enter', () => {
+    const PASSAGE = 0.5;
+    const OPENING = 1.5;
+    const setCalm = (calm: boolean) => game.change((state) => ({ ...state, settings: { ...state.settings, calm } }));
+    const startAt = (where: Spot) => game.change((state) => ({ ...state, where }));
+    const curtains = () => events.flatMap((event) => (event.type === 'curtain' ? [event.isClosed] : []));
+    const arrivals = () => events.filter(({ type }) => type === 'arrived');
+
+    function playSteps(...steps: Step[]) {
+      const { catalog: source, state } = withSteps(catalog, steps);
+      game = createGame(source, new FakeStorage(), () => new Date(2026, 5, 1));
+      game.change((current) => ({ ...current, stories: state.stories }));
+    }
+
+    async function openInPark(): Promise<World> {
+      startAt(parkEntry);
+      return open();
+    }
+
+    it('is entered behind the curtain, and then opens before the player can move', async () => {
+      const world = await open();
+      world.enter('park');
+      play(world, 0.2);
+      expect(curtains()).toEqual([true]);
+      expect(game.state.where).toEqual(HOME);
+
+      play(world, PASSAGE - 0.2);
+      expect(curtains()).toEqual([true, false]);
+      expect(game.state.where).toEqual(parkEntry);
+      expect(world.status.view).toBe('room');
+
+      world.steer({ x: 0, z: -1 });
+      play(world, 0.2);
+      expect(game.state.where).toEqual(parkEntry);
+      play(world, OPENING);
+      expect(game.state.where.z).toBeLessThan(parkEntry.z);
+    });
+
+    it('is entered and left at once, without a curtain, in a calm game', async () => {
+      setCalm(true);
+      const world = await open();
+      world.enter('park');
+      expect(world.status.where).toEqual(parkEntry);
+      world.steer({ x: 0, z: -1 });
+      play(world, 0.1);
+      expect(world.status.where.z).toBeLessThan(parkEntry.z);
+
+      world.leave();
+      expect(world.status.where).toEqual(parkFront);
+      expect(world.status.view).toBe('city');
+      expect(curtains()).toEqual([]);
+    });
+
+    it('cannot be entered when it has no room, and cannot be left from the city', async () => {
+      const world = await open();
+      world.enter('bakery');
+      world.enter('nowhere');
+      world.leave();
+      play(world, PASSAGE);
+
+      expect(game.state.where).toEqual(HOME);
+      expect(curtains()).toEqual([]);
+    });
+
+    it('puts the player back in front of its door', async () => {
+      const world = await openInPark();
+      world.leave();
+      play(world, PASSAGE);
+
+      expect(game.state.where).toEqual(parkFront);
+      expect(world.status.view).toBe('city');
+    });
+
+    it('is left also by walking on the doormat', async () => {
+      const world = await openInPark();
+      world.goTo(exitOf(park));
+      play(world, 2);
+
+      expect(game.state.where).toEqual(parkFront);
+      expect(curtains()).toEqual([true, false]);
+    });
+
+    it('starts again from there after a reload, already open', async () => {
+      const world = await openInPark();
+      expect(world.status).toMatchObject({ where: parkEntry, view: 'room', isReady: true });
+      expect(game.state.where).toEqual(parkEntry);
+      expect(world.project(parkEntry, 0).visible).toBe(true);
+      expect(world.project(HOME, 0).visible).toBe(false);
+
+      world.steer({ x: 0, z: -1 });
+      play(world, 0.2);
+      expect(game.state.where.z).toBeLessThan(parkEntry.z);
+    });
+
+    it('draws the shadows again when the room or its look changes', async () => {
+      const world = await openInPark();
+      stage.refreshShadows.mockClear();
+      world.applyLook({ ...BASE_LOOK, variants: { freezer: 'hidden' } });
+      expect(stage.refreshShadows).toHaveBeenCalled();
+
+      setCalm(true);
+      stage.refreshShadows.mockClear();
+      world.leave();
+      expect(stage.refreshShadows).toHaveBeenCalled();
+    });
+
+    it('sends the player to the resident that was tapped', async () => {
+      const world = await openInPark();
+      const { at } = catalog.residents.nilo;
+      tap(world.project(at, 1.5));
+      play(world, 4);
+
+      const nilo = { kind: 'resident', id: 'nilo' };
+      expect(events).toEqual([
+        { type: 'tapped', target: nilo },
+        { type: 'arrived', target: nilo },
+      ]);
+    });
+
+    it('hides the city and draws what is in the room, and the opposite outside', async () => {
+      const world = await openInPark();
+      const inPark = countMeshes();
+      const isCityVisible = () => scene.children.filter(({ visible }) => !visible).length === 0;
+      expect(isCityVisible()).toBe(false);
+
+      setCalm(true);
+      world.leave();
+      expect(isCityVisible()).toBe(true);
+      expect(countMeshes()).toBeLessThan(inPark);
+    });
+
+    it('is reached from far away through its door, and the trip goes on inside', async () => {
+      const world = await open();
+      const { front } = world.visitables.find(({ id }) => id === 'nilo')!;
+      startAt(parkFront);
+      world.travelTo(front);
+      play(world, 8);
+      expect(distanceBetween(game.state.where, front)).toBeLessThan(0.5);
+      expect(game.state.where.area).toBe('park');
+      expect(arrivals()).toEqual([{ type: 'arrived', target: { kind: 'resident', id: 'nilo' } }]);
+
+      world.travelTo(schoolDoor);
+      play(world, 20);
+      expect(distanceBetween(game.state.where, schoolDoor)).toBeLessThan(0.5);
+      expect(arrivals()).toHaveLength(2);
+    });
+
+    it('is not reached any more when the player steers on the way', async () => {
+      const world = await open();
+      startAt({ ...parkFront, x: parkFront.x - 6 });
+      world.travelTo(parkEntry);
+      play(world, 0.1);
+      world.steer({ x: -1, z: 0 });
+      play(world, 0.1);
+      world.steer(null);
+      play(world, 5);
+
+      expect(game.state.where.area).not.toBe('park');
+    });
+
+    it('lets go of the passage when the position comes from elsewhere', async () => {
+      const world = await open();
+      world.enter('park');
+      play(world, 0.1);
+      startAt(schoolDoor);
+      play(world, 1);
+
+      expect(curtains()).toEqual([true, false]);
+      expect(game.state.where).toEqual(schoolDoor);
+    });
+
+    it('offers what the steps in progress need, and says so when that changes', async () => {
+      playSteps(talkStep('baker'), findStep('spoon', { area: 'park', x: -5, z: 8.5 }), useStep('freezer'));
+      const world = await open();
+      const needed = () => world.visitables.filter(({ isNeeded }) => isNeeded).map(({ id }) => id);
+      expect(needed().sort()).toEqual(['baker', 'freezer', 'spoon']);
+
+      events.length = 0;
+      game.change((state) => ({ ...state, stories: {} }));
+      world.frame(FRAME);
+      expect(needed()).toEqual([]);
+      expect(world.visitables.some(({ id }) => id === 'baker')).toBe(false);
+      expect(events).toEqual([{ type: 'changed' }]);
+    });
   });
 });

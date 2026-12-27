@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { threeStoriesCatalog } from '../test/three-stories';
-import { BASE_LOOK, layersFor, LIGHT_SLOTS, listChangeableNodes, resolveLook } from './look';
+import { useStep, withSteps } from '../test/with-steps';
+import { BASE_LOOK, dayEventOf, layersFor, LIGHT_SLOTS, listChangeableNodes, listUsedNodes, resolveLook } from './look';
 import { playUntil } from './playthrough';
 import type { Catalog, LookLayer } from './sheets';
 import { newGame, type GameState } from './state';
@@ -92,5 +93,24 @@ describe('listChangeableNodes', () => {
     if (choice.kind === 'choose') choice.options[0].change = { node: 'of-answer', variant: 'a' };
 
     expect([...listChangeableNodes(catalog)].sort()).toEqual(['of-answer', 'of-chapter', 'of-day', 'of-season']);
+  });
+});
+
+describe('dayEventOf', () => {
+  it('is the day of the date, or the one opened from the album', () => {
+    const catalog = dressedCatalog({});
+
+    expect(dayEventOf(start, catalog, fairDay)?.id).toBe('fair');
+    expect(dayEventOf(start, catalog, summer)).toBeUndefined();
+    expect(dayEventOf({ ...start, albumDay: 'fair' }, catalog, summer)?.id).toBe('fair');
+  });
+});
+
+describe('listUsedNodes', () => {
+  it('has the nodes to use in every step of every story', () => {
+    const source = { ...threeStoriesCatalog(), stories: {} };
+
+    expect(listUsedNodes(source)).toEqual([]);
+    expect(listUsedNodes(withSteps(source, [useStep('freezer'), useStep('bench-1')]).catalog)).toEqual(['freezer', 'bench-1']);
   });
 });

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { tinyCatalog } from '../test/tiny-catalog';
+import { useStep, withSteps } from '../test/with-steps';
 import { isInside, toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from './movement';
 import type { Point, SceneNode } from './sheets';
-import { listVisitables } from './spots';
+import { exitOf, listVisitables } from './spots';
+import { newGame } from './state';
 import { buildStreetGraph, findRoute } from './streets';
 import { simulateTrip, type Trip } from './trips';
 
@@ -27,8 +29,8 @@ const cityDoors = Object.values(catalog.places)
   .filter(({ at }) => at.area === 'town')
   .map(({ door }) => toWorld(catalog.pieces.town.anchor, door));
 
-const nodeFronts = listVisitables(catalog, [])
-  .filter(({ kind }) => kind !== 'place')
+const nodeFronts = listVisitables(catalog, newGame())
+  .filter(({ kind }) => kind === 'friend-house' || kind === 'roll')
   .map(({ front }) => toWorld(catalog.pieces[front.area].anchor, front));
 
 const furniture = [
@@ -38,6 +40,20 @@ const furniture = [
   [-5.6, 8.3, 0.8],
 ].map(([x, z, radius], index): SceneNode => ({ id: `furniture-${index}`, shape: 'bush', x, z, block: { radius } }));
 const roomArea = buildRoomArea({ ...tinyCatalog().places.home, interior: { entry: { x: 0, z: 8 }, nodes: furniture } });
+
+const { park } = catalog.places;
+const parkArea = buildRoomArea(park);
+const parkUse = withSteps(
+  catalog,
+  park.interior!.nodes.map(({ id }) => useStep(id)),
+);
+const parkSpots = [
+  ...listVisitables(parkUse.catalog, parkUse.state)
+    .map(({ front }) => front)
+    .filter(({ area }) => area === 'park'),
+  { ...park.interior!.entry },
+  exitOf(park),
+];
 
 const areas = [
   {
@@ -81,6 +97,16 @@ describe.each(cases)('trips in $name at $rate frames per second, $mode', ({ door
     expect(outward).toHaveLength(RANDOM_POINTS);
     expect(outward.filter(({ ended }) => ended === null)).toEqual([]);
     expect(notArrived(back)).toEqual([]);
+  });
+});
+
+describe.each(cases.filter(({ name }) => name === 'a room'))('trips in the park at $rate frames per second, $mode', ({ rate, speed }) => {
+  it('arrive from every thing to touch, from the entry and from the exit to all the others', () => {
+    const trips = parkSpots.flatMap((from) => parkSpots.filter((to) => to !== from).map((to) => simulateTrip(from, [to], parkArea, speed, 1 / rate)));
+
+    expect(parkSpots).toHaveLength(9);
+    expect(trips).toHaveLength(72);
+    expect(notArrived(trips)).toEqual([]);
   });
 });
 

@@ -3,6 +3,7 @@ import type { ShapeName } from '../../core/sheets';
 import type { ShapeBuilder } from '../kit';
 import { friendHouse, house, tower } from './buildings';
 import { bush, flower, hill, pine, pond, tree } from './nature';
+import { blackboard, fountain, freezer, kiosk } from './park';
 import { basketballCourt, carPark, noticeBoard, roll, square, windmill } from './props';
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
@@ -33,6 +34,10 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'lunch-basket': lunchBasket,
   videotape,
   tower,
+  kiosk,
+  freezer,
+  fountain,
+  blackboard,
 };
 
 const hideable =

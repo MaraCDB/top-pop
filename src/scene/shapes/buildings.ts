@@ -66,7 +66,7 @@ export const house: ShapeBuilder = ({ color, label, variant = 'plain' }) => {
       part(box(0.95, 0.8, 0.2, 0.08), 'window', [side * width * 0.31, 1.15, front + 0.06]),
     ]),
     ...(style.awning ? awning(width, front, roof) : []),
-    ...signBoard(label, { width: width * 0.94, height: 1.15, position: [0, height - 0.25, front + 0.45], tilt: 0.35, slot: 'sign' }),
+    ...signBoard(label, { width: width * 0.94, height: 1.15, position: [0, height - 0.25, front + 0.95], tilt: 0.35, slot: 'sign' }),
   ];
 };
 

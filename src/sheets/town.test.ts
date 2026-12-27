@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { isInside, smoothOutline } from '../core/geometry';
-import type { Block, Point } from '../core/sheets';
+import type { Block, Line, Point } from '../core/sheets';
 import { describeVisit } from '../core/lines';
 import { listVisitables } from '../core/spots';
 import { newGame } from '../core/state';
@@ -53,7 +53,7 @@ describe('the town', () => {
   it('has every place where it belongs', () => {
     expect(Object.fromEntries(Object.values(places).map(({ id, kind, at }) => [id, [kind, at.area, at.x, at.z]]))).toEqual({
       home: ['closed', 'town', -25, -7.5],
-      park: ['closed', 'town', 12.7, -6.1],
+      park: ['room', 'town', 12.7, -6.1],
       school: ['soon', 'town', -13.5, -13.5],
       'video-shop': ['closed', 'town', 6.5, 12],
       pizzeria: ['shop', 'town', 25, -12],
@@ -94,7 +94,7 @@ describe('the town', () => {
 
   it('lines the pavements with street lamps that never stop the player', () => {
     const lamps = withId(byShape('street-lamp').map(({ id }) => id));
-    const fronts = listVisitables(catalog, []).map(({ front }) => front);
+    const fronts = listVisitables(catalog, newGame()).map(({ front }) => front);
     const distances = lamps.map((lamp) => gapToPoints(lamp, streetPoints));
 
     expect(lamps).toHaveLength(24);
@@ -125,10 +125,12 @@ describe('the town', () => {
   });
 
   it('has a sentence for everything the player can visit', () => {
-    const visits = listVisitables(catalog, Object.keys(pieces)).map((visitable) => ({ id: visitable.id, ...describeVisit(visitable, catalog) }));
+    const state = { ...newGame(), unrolled: Object.keys(pieces) };
+    const inCity = listVisitables(catalog, state).filter(({ kind }) => kind !== 'resident');
+    const visits = inCity.map((visitable) => ({ id: visitable.id, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
 
     expect(visits).toHaveLength(Object.keys(places).length + byShape('friend-house', 'roll').length);
-    expect(visits.filter(({ label, title, line }) => ![label, title, line].every((text) => text?.trim()))).toEqual([]);
+    expect(visits.filter(({ id, label, title, line }) => ![label, title, ...(id === 'park' ? [] : [line])].every((text) => text?.trim()))).toEqual([]);
   });
 
   it('starts the game on the carpet, away from every obstacle', () => {
@@ -137,4 +139,62 @@ describe('the town', () => {
     expect(isInside(outline, { x, z }, WALKABLE_SCALE)).toBe(true);
     expect(solids.filter((solid) => gapBetween(solid, { x, z, block: { radius: PLAYER_RADIUS } }) <= 0)).toEqual([]);
   });
+});
+
+describe('the phrases of the shops', () => {
+  const shops = Object.values(places).filter(({ kind }) => kind === 'shop');
+
+  it.each(shops.map(({ id, lines }) => ({ id, lines })))('are at least six for $id: two free, one at night, one of a season and two after the stories', ({ lines }) => {
+    const count = (fits: (when: Line['when']) => unknown) => lines.filter(({ when }) => fits(when)).length;
+
+    expect(lines.length).toBeGreaterThanOrEqual(6);
+    expect(count((when) => !when)).toBeGreaterThanOrEqual(2);
+    expect(count((when) => when?.time === 'night')).toBeGreaterThanOrEqual(1);
+    expect(count((when) => when?.season)).toBeGreaterThanOrEqual(1);
+    expect(count((when) => when?.stars || when?.storyDone)).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('the shopkeepers', () => {
+  const keepers = Object.values(catalog.residents).filter(({ onlyInStory }) => onlyInStory);
+
+  it('stand beside the door of their shop, not on it, and only in a story', () => {
+    expect(keepers.map(({ home }) => home).sort()).toEqual(['bakery', 'flower-shop', 'newsstand', 'pizzeria']);
+    for (const { home, at } of keepers) {
+      const { door } = places[home!];
+      expect(at.area).toBe(places[home!].at.area);
+      expect(Math.hypot(at.x - door.x, at.z - door.z), home!).toBeCloseTo(1.6, 0);
+      expect(Math.abs(at.x - door.x), home!).toBeGreaterThanOrEqual(1.5);
+    }
+  });
+});
+
+describe('the rooms', () => {
+  const NARROWEST_PASSAGE = 1.4;
+  const WALLS = { minX: -6.8, maxX: 6.8, minZ: 0.6, maxZ: 9.8 };
+  const rooms = Object.values(places).filter(({ interior }) => interior);
+
+  it('has the park, with what its stories need', () => {
+    expect(rooms.map(({ id }) => id)).toContain('park');
+    expect(places.park.interior!.nodes.map(({ id }) => id)).toEqual(expect.arrayContaining(['kiosk', 'freezer', 'fountain', 'blackboard']));
+  });
+
+  it.each(rooms.map(({ id, interior }) => ({ id, nodes: interior!.nodes })))(
+    'leave in $id at least 1.4 between two obstacles and between an obstacle and a wall, or no passage at all',
+    ({ nodes }) => {
+      const obstacles = nodes.flatMap(({ id, x, z, block }) => (block && 'radius' in block ? [{ id, x, z, radius: block.radius }] : []));
+      const isNarrow = (gap: number) => gap > 0 && gap < NARROWEST_PASSAGE;
+      const pairs = obstacles.flatMap((first, index) =>
+        obstacles.slice(index + 1).map((second) => ({
+          pair: `${first.id} ${second.id}`,
+          gap: Math.hypot(first.x - second.x, first.z - second.z) - first.radius - second.radius,
+        })),
+      );
+      const sides = obstacles.flatMap(({ id, x, z, radius }) =>
+        [x - WALLS.minX, WALLS.maxX - x, z - WALLS.minZ, WALLS.maxZ - z].map((distance, side) => ({ pair: `${id} wall ${side}`, gap: distance - radius })),
+      );
+
+      expect([...pairs, ...sides].filter(({ gap }) => isNarrow(gap))).toEqual([]);
+    },
+  );
 });
