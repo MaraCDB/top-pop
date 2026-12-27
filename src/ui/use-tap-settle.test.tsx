@@ -1,12 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useTapSettle } from './use-tap-settle';
+import { dropEarlyTap, useTapSettle } from './use-tap-settle';
 
 const onTap = vi.fn();
 
 function View({ view }: { view: string }) {
   const settle = useTapSettle(view);
   return <button onClick={settle(onTap)}>{view}</button>;
+}
+
+function City({ view }: { view: string }) {
+  return <canvas role="img" onPointerDownCapture={dropEarlyTap(useTapSettle(view))} />;
 }
 
 const tap = () => fireEvent.click(screen.getByRole('button'));
@@ -40,6 +44,22 @@ describe('useTapSettle', () => {
     vi.advanceTimersByTime(400);
     rerender(<View view="city" />);
     tap();
+    expect(onTap).toHaveBeenCalledOnce();
+  });
+
+  it('hides an early tap from the other listeners of the element, and only that one', () => {
+    const { rerender } = render(<City view="panel" />);
+    const city = screen.getByRole('img');
+    city.addEventListener('pointerdown', onTap);
+    vi.advanceTimersByTime(1000);
+    rerender(<City view="city" />);
+
+    vi.advanceTimersByTime(399);
+    fireEvent.pointerDown(city);
+    expect(onTap).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    fireEvent.pointerDown(city);
     expect(onTap).toHaveBeenCalledOnce();
   });
 });

@@ -7,6 +7,7 @@ import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
 import { LoadingScreen } from '../ui/LoadingScreen';
 import { Notice } from '../ui/Notice';
+import { dropEarlyTap } from '../ui/use-tap-settle';
 import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
 import { hasTouch, reloadPage } from './device';
@@ -64,7 +65,7 @@ export function App({ game }: { game: Game }) {
       <BackToLab texts={texts} />
       {frame && <FrameSwitch texts={texts} frame={frame} onChoose={chooseFrame} />}
       <ConsoleFrame controls={controls} frame={frame}>
-        <canvas ref={canvas} role="img" aria-label={texts['city-view']} />
+        <canvas ref={canvas} role="img" aria-label={texts['city-view']} onPointerDownCapture={dropEarlyTap(settle)} />
         {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
         {screen !== 'loading' && <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} />}
         {screen === 'playing' && (isTouch || frame === 'phone') && <Joystick label={texts.joystick} onSteer={controls.point} />}

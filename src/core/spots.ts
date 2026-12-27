@@ -4,7 +4,7 @@ import type { Block, Catalog, PlaceSheet, Point, SceneNode, Spot } from './sheet
 import { newGame } from './state';
 
 export interface Visitable {
-  kind: 'place' | 'node' | 'roll';
+  kind: 'place' | 'friend-house' | 'roll';
   id: string;
   front: Spot;
 }
@@ -48,13 +48,12 @@ export function visitPlace({ id, at, door }: PlaceSheet): Visitable {
 }
 
 /**
- * Returns the node of a piece as a thing to visit, or null when it is hidden, not solid or has nothing to say.
+ * Returns the friend's house or the roll as a thing to visit, or null when it is hidden, not solid or has nothing to say. The nodes of other shapes are never visited.
  */
 export function visitNode(area: string, { id, shape, x, z, block, lines, variant }: SceneNode): Visitable | null {
   if (!block || !lines || variant === 'hidden') return null;
-  return shape === 'roll'
-    ? { kind: 'roll', id, front: { area, ...frontOfRoll({ x, z, block }) } }
-    : { kind: 'node', id, front: { area, ...frontOf({ x, z, block }) } };
+  if (shape === 'roll') return { kind: shape, id, front: { area, ...frontOfRoll({ x, z, block }) } };
+  return shape === 'friend-house' ? { kind: shape, id, front: { area, ...frontOf({ x, z, block }) } } : null;
 }
 
 /**

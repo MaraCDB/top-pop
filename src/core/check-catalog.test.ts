@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
 import { checkCatalog } from './check-catalog';
-import type { Block, Catalog, ItemSheet, ShapeName, SlotName, Step } from './sheets';
+import type { Block, Catalog, ItemSheet, SceneNode, ShapeName, SlotName, Step } from './sheets';
 
 function changed(change: (catalog: Catalog) => void): Catalog {
   const catalog = tinyCatalog();
@@ -276,6 +276,18 @@ describe('checkCatalog', () => {
     expect(errors).toHaveLength(2);
     expect(errors[0]).toContain('campo interior');
     expect(errors[1]).toContain('campo lockedLine');
+  });
+
+  it('accepts a sentence in the city only from a solid house of a friend or roll', () => {
+    const lines = [{ text: 'Chiuso.' }];
+    const block = { radius: 1 };
+    const errorsWith = (node: Pick<SceneNode, 'shape' | 'block'>) =>
+      checkCatalog(changed((catalog) => void catalog.pieces.town.nodes.push({ id: 'talking', x: 5, z: -6, lines, ...node })));
+
+    expect(errorsWith({ shape: 'friend-house', block })).toEqual([]);
+    expect(errorsWith({ shape: 'roll', block })).toEqual([]);
+    expect(errorsWith({ shape: 'bench', block })).toEqual([expect.stringContaining('pieces/town.json, campo nodes.1.lines')]);
+    expect(errorsWith({ shape: 'roll' })).toEqual([expect.stringContaining('pieces/town.json, campo nodes.1.block')]);
   });
 
   it('wants two hints and a sign object', () => {

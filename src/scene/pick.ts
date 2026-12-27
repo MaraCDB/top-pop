@@ -2,7 +2,7 @@ import { Plane, Ray, Raycaster, Vector2, Vector3, type Box3, type Camera } from 
 import type { Point, Spot } from '../core/sheets';
 
 export interface Target {
-  kind: 'place' | 'resident' | 'node' | 'roll' | 'object' | 'surprise';
+  kind: 'place' | 'resident' | 'friend-house' | 'node' | 'roll' | 'object' | 'surprise';
   id: string;
 }
 

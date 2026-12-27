@@ -12,3 +12,16 @@ export function useTapSettle(view: string): (handler: () => void) => () => void 
     if (performance.now() - change.current.time >= SETTLE_MS) handler();
   };
 }
+
+/**
+ * Returns the `pointerdown` handler, for the capture phase, that hides from the other listeners of the same element a tap that comes too early for `settle`: the second tap of a double one must not reach the city under a panel that has just closed.
+ */
+export function dropEarlyTap(settle: (handler: () => void) => () => void): (event: Event) => void {
+  return (event) => {
+    let isEarly = true;
+    settle(() => {
+      isEarly = false;
+    })();
+    if (isEarly) event.stopImmediatePropagation();
+  };
+}

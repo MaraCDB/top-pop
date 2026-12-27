@@ -207,6 +207,11 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     sheet.streets.forEach(({ points }, index) => {
       if (points.length < 2) report(file, `streets.${index}.points`, 'una strada vuole almeno due punti');
     });
+    sheet.nodes.forEach(({ shape, block, lines }, index) => {
+      if (!lines) return;
+      if (shape !== 'friend-house' && shape !== 'roll') report(file, `nodes.${index}.lines`, 'in città solo una casetta o un rotolo mostra una frase');
+      else if (!block) report(file, `nodes.${index}.block`, 'una casetta o un rotolo con una frase vuole un ostacolo');
+    });
     sheet.show?.pop.forEach((node, index) => checkNodeReference(file, `show.pop.${index}`, node));
     sheet.winterShow?.pop.forEach((node, index) => checkNodeReference(file, `winterShow.pop.${index}`, node));
   }

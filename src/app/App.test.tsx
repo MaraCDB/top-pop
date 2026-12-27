@@ -263,6 +263,22 @@ describe('App', () => {
     expect(panel()).toBeTruthy();
   });
 
+  it('keeps from the city the second tap of a double tap that closes the panel', async () => {
+    await play();
+    const tapOnCity = vi.fn();
+    const canvas = screen.getByRole('img');
+    canvas.addEventListener('pointerdown', tapOnCity);
+    fireEvent.click(visitButton()!);
+    wait();
+    fireEvent.click(screen.getByRole('button', { name: 'Va bene' }));
+    fireEvent.pointerDown(canvas);
+    expect(tapOnCity).not.toHaveBeenCalled();
+
+    wait();
+    fireEvent.pointerDown(canvas);
+    expect(tapOnCity).toHaveBeenCalledOnce();
+  });
+
   it('keeps the player still while the panel is open, also with an arrow held from before, while the city goes on', async () => {
     await play();
     pressKey('ArrowRight');
