@@ -1,1 +1,9 @@
-{"output": "mockup"}
+{
+  "output": "mockup",
+  "card": {
+    "name": "Top Pop Ville",
+    "logo": "assets/logo-card.webp",
+    "color": "#F4BE35",
+    "inDevelopment": true
+  }
+}
