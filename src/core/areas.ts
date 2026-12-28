@@ -8,7 +8,7 @@ export interface Zone {
   isBalcony: boolean;
 }
 
-export const USUAL_ROOM: RoomSize = { width: 16, depth: 11 };
+export const USUAL_ROOM = { width: 16, depth: 11 };
 
 /**
  * Returns the size of the floor of a room: the one in its sheet, otherwise the usual one.

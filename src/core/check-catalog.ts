@@ -1,4 +1,4 @@
-import { findZone, listZones, type Zone } from './areas';
+import { findZone, listZones, roomSize, USUAL_ROOM, type Zone } from './areas';
 import { distanceBetween, toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, isUncovered, SPEEDS } from './movement';
 import { SHAPE_NAMES, SLOT_NAMES, VARIANT_NAMES } from './names';
@@ -158,6 +158,9 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
       report(file, 'interior.entry', `chi entra parte a meno di ${MIN_EXIT_DISTANCE} unità dal punto in cui si esce`);
     }
     if (!balcony) return;
+    if (roomSize(place).width !== USUAL_ROOM.width) {
+      report(file, 'interior.size', `una stanza con la balconata è larga ${USUAL_ROOM.width} unità`);
+    }
     const isLinked = (from: Zone, to: Zone) => from.nodes.some(({ leadsTo }) => leadsTo === to.id);
     if (!isLinked(room, balcony)) report(file, 'interior.nodes', 'manca la scala per salire sulla balconata');
     if (!isLinked(balcony, room)) report(file, 'interior.balcony.nodes', 'manca la scala per scendere dalla balconata');

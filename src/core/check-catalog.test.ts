@@ -3,7 +3,7 @@ import { threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
 import { checkCatalog } from './check-catalog';
-import type { Block, Catalog, ItemSheet, PlaceSheet, RoomSize, SceneNode, ShapeName, SlotName, Step } from './sheets';
+import type { Block, Catalog, ItemSheet, PlaceSheet, SceneNode, ShapeName, SlotName, Step } from './sheets';
 
 function changed(change: (catalog: Catalog) => void): Catalog {
   const catalog = tinyCatalog();
@@ -359,19 +359,27 @@ describe('checkCatalog', () => {
     ]);
   });
 
-  it('wants whoever enters a room at least 3 units from the point where the exit fires, whatever its size', () => {
-    const withEntryAt = (z: number, size?: RoomSize) =>
+  it.each(
+    (['room', 'shop', 'lookout'] as const).flatMap((kind) =>
+      [
+        { width: 16, depth: 11 },
+        { width: 20, depth: 14 },
+        { width: 24, depth: 16 },
+      ].map((size) => ({ kind, size, ...size })),
+    ),
+  )('wants whoever enters a $kind of $width x $depth at least 3 units from the point where the exit fires', ({ kind, size }) => {
+    const withEntryAt = (z: number) =>
       checkCatalog(
         changed(({ places }) => {
+          places.home.kind = kind;
           places.home.interior = { ...places.home.interior!, entry: { x: 0, z }, size };
         }),
       );
-    const tooNear = ['places/home.json, campo interior.entry: chi entra parte a meno di 3 unità dal punto in cui si esce'];
 
-    expect(withEntryAt(5.4)).toEqual([]);
-    expect(withEntryAt(5.6)).toEqual(tooNear);
-    expect(withEntryAt(10.4, { width: 24, depth: 16 })).toEqual([]);
-    expect(withEntryAt(10.6, { width: 24, depth: 16 })).toEqual(tooNear);
+    expect(withEntryAt(size.depth - 5.6)).toEqual([]);
+    expect(withEntryAt(size.depth - 5.4)).toEqual([
+      'places/home.json, campo interior.entry: chi entra parte a meno di 3 unità dal punto in cui si esce',
+    ]);
   });
 
   describe('a home with a balcony', () => {
@@ -393,6 +401,16 @@ describe('checkCatalog', () => {
 
     it('is accepted when the stairs go both ways', () => {
       expect(withBalcony()).toEqual([]);
+    });
+
+    it('is reported in a room of another width, where the balcony would not fit', () => {
+      const withWidth = (width: number) =>
+        withBalcony((interior) => {
+          interior.size = { width, depth: 11 };
+        });
+
+      expect(withWidth(16)).toEqual([]);
+      expect(withWidth(20)).toEqual(['places/home.json, campo interior.size: una stanza con la balconata è larga 16 unità']);
     });
 
     it('is reported without a way down or a way up', () => {

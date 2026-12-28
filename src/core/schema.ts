@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { USUAL_ROOM } from './areas';
 import { AVATAR_OPTIONS, type ShapeName, type SlotName } from './names';
 import { groupSheets, sheetFolder, type Catalog, type SheetFolder } from './sheets';
 
@@ -93,7 +94,11 @@ export const placeSchema = z.strictObject({
   lockedLine: z.string().optional(),
   lines: z.array(line),
   interior: z
-    .strictObject({ ...zone, size: z.strictObject({ width: z.number(), depth: z.number() }).optional(), balcony: z.strictObject(zone).optional() })
+    .strictObject({
+      ...zone,
+      size: z.strictObject({ width: z.number().min(USUAL_ROOM.width), depth: z.number().min(USUAL_ROOM.depth) }).optional(),
+      balcony: z.strictObject(zone).optional(),
+    })
     .optional(),
   tune: z.string().optional(),
   boardNote: z.string().optional(),

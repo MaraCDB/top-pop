@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { USUAL_ROOM } from '../core/areas';
 import type { RoomSize } from '../core/sheets';
 import { createFollowCamera } from './camera';
+import { RAILING } from './home-case';
+import { BALCONY_HEIGHT } from './toy-style';
 
 const PLAYER = { x: -22, z: 0.6 };
+const MIDDLE_ROOM: RoomSize = { width: 20, depth: 14 };
 const LARGE_ROOM: RoomSize = { width: 24, depth: 16 };
 
 function settledCamera(aspect: number) {
@@ -93,6 +96,35 @@ describe('the view of the balcony', () => {
   });
 });
 
+describe('the railing of the balcony', () => {
+  it.each([
+    [390, 844],
+    [1440, 900],
+  ])('stays wholly in the picture with the player behind it at %ix%i', (width, height) => {
+    const follower = createFollowCamera();
+    follower.setView('balcony');
+    follower.resize(width / height);
+    for (const x of [-6.6, 0, 6.6]) {
+      for (const z of [-2.6, -0.8]) {
+        follower.jump();
+        follower.follow({ x, z }, 0, false);
+        const points = [
+          new Vector3(x, BALCONY_HEIGHT, z),
+          new Vector3(x, BALCONY_HEIGHT + 3, z),
+          ...[RAILING.from, RAILING.to].flatMap((end) =>
+            [BALCONY_HEIGHT, BALCONY_HEIGHT + RAILING.height].map((y) => new Vector3(end, y, RAILING.z)),
+          ),
+        ];
+        for (const point of points) {
+          const seen = point.project(follower.camera);
+          expect(Math.abs(seen.x)).toBeLessThan(1);
+          expect(Math.abs(seen.y)).toBeLessThan(1);
+        }
+      }
+    }
+  });
+});
+
 describe('the view of a room', () => {
   it.each([
     [390, 844],
@@ -114,10 +146,13 @@ describe('the view of a room', () => {
 
   it.each([
     [390, 844, USUAL_ROOM],
+    [390, 844, MIDDLE_ROOM],
     [390, 844, LARGE_ROOM],
     [844, 390, USUAL_ROOM],
+    [844, 390, MIDDLE_ROOM],
     [844, 390, LARGE_ROOM],
     [1440, 900, USUAL_ROOM],
+    [1440, 900, MIDDLE_ROOM],
     [1440, 900, LARGE_ROOM],
   ])('shows the whole floor at %ix%i, or on a phone at least 9 units of it on each side, in a room of %o', (width, height, room) => {
     const follower = createFollowCamera();

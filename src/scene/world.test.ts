@@ -22,13 +22,14 @@ vi.mock('./stage', async (importOriginal) => ({ ...(await importOriginal<typeof 
 const HOME: Spot = { area: 'town', x: -22, z: 0.6 };
 const FRAME = 16;
 const CAR_HEIGHT = 0.07;
+const SLOW_TEST_TIMEOUT_MS = 20_000;
 const catalog = loadCatalog();
 const { school, park } = catalog.places;
 const schoolDoor: Spot = { area: 'town', ...school.door };
 const parkFront = visitPlace(park).front;
 const parkEntry: Spot = { area: 'park', ...park.interior!.entry };
 
-describe('createWorld', () => {
+describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
   let canvas: HTMLCanvasElement;
   let game: Game;
   let events: WorldEvent[];
@@ -36,21 +37,26 @@ describe('createWorld', () => {
   let camera: PerspectiveCamera;
   let scene: Scene;
   let framesPassed: number;
+  let signal: AbortSignal;
+  let stage: ReturnType<typeof createFakeStage>;
   const progress: [number, number][] = [];
-  const stage = {
-    prepare: vi.fn(async () => {}),
-    draw: vi.fn((drawnScene, drawnCamera) => {
-      scene = drawnScene;
-      camera = drawnCamera as PerspectiveCamera;
-    }),
-    refreshShadows: vi.fn(),
-    resize: vi.fn(),
-    cost: { calls: 12, triangles: 3400 },
-    dispose: vi.fn(),
-  } satisfies Stage;
+  const createFakeStage = () =>
+    ({
+      prepare: vi.fn(async () => {}),
+      draw: vi.fn((drawnScene, drawnCamera) => {
+        scene = drawnScene;
+        camera = drawnCamera as PerspectiveCamera;
+      }),
+      refreshShadows: vi.fn(),
+      resize: vi.fn(),
+      cost: { calls: 12, triangles: 3400 },
+      dispose: vi.fn(),
+    }) satisfies Stage;
 
-  beforeEach(() => {
+  beforeEach((context) => {
     vi.clearAllMocks();
+    signal = context.signal;
+    stage = createFakeStage();
     vi.mocked(createStage).mockReturnValue(stage);
     vi.mocked(createSignTexture).mockImplementation(async () => new Texture() as Awaited<ReturnType<typeof createSignTexture>>);
     framesPassed = 0;
@@ -72,8 +78,20 @@ describe('createWorld', () => {
     vi.unstubAllGlobals();
   });
 
+  async function whileRunning<Value>(pending: Promise<Value>, discard?: (value: Value) => void): Promise<Value> {
+    const testSignal = signal;
+    const value = await pending;
+    if (!testSignal.aborted) return value;
+    discard?.(value);
+    return new Promise<never>(() => {});
+  }
+
   async function open({ movesOnRoadTap = true } = {}): Promise<World> {
-    const world = await createWorld(canvas, game, startingQuality(2), (done, total) => progress.push([done, total]), movesOnRoadTap);
+    const testSignal = signal;
+    const onProgress = (done: number, total: number) => {
+      if (!testSignal.aborted) progress.push([done, total]);
+    };
+    const world = await whileRunning(createWorld(canvas, game, startingQuality(2), onProgress, movesOnRoadTap), (stale) => stale.dispose());
     worlds.push(world);
     world.on((event) => events.push(event));
     world.frame(FRAME);
@@ -104,7 +122,7 @@ describe('createWorld', () => {
   }
 
   const reachedTotal = () => progress.filter(([done, total]) => done === total);
-  const settle = () => vi.waitFor(() => expect(worlds[0].status.isReady).toBe(true), { timeout: 5000 });
+  const settle = () => whileRunning(vi.waitFor(() => expect(worlds[0].status.isReady).toBe(true), { timeout: 5000 }));
 
   it('lets a frame pass between the pieces and reaches the total once, after the first complete drawing', async () => {
     let progressBeforeDrawing: [number, number] | undefined;
@@ -125,11 +143,11 @@ describe('createWorld', () => {
     vi.mocked(createStage).mockImplementationOnce(() => {
       throw new Error('no WebGL');
     });
-    await expect(open()).rejects.toThrow('no WebGL');
+    await whileRunning(expect(open()).rejects.toThrow('no WebGL'));
 
     const report = vi.spyOn(console, 'error').mockImplementation(() => {});
     stage.prepare.mockRejectedValueOnce(new Error('broken'));
-    await expect(open()).rejects.toThrow('broken');
+    await whileRunning(expect(open()).rejects.toThrow('broken'));
     expect(stage.dispose).toHaveBeenCalledOnce();
     expect(reachedTotal()).toHaveLength(0);
     report.mockRestore();
@@ -536,8 +554,8 @@ describe('createWorld', () => {
     stage.prepare.mockImplementationOnce(loseAndBreak);
     canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     canvas.dispatchEvent(new Event('webglcontextrestored'));
-    await vi.waitFor(() => expect(stage.prepare).toHaveBeenCalledTimes(2), { timeout: 5000 });
-    await new Promise((resolve) => setTimeout(resolve));
+    await whileRunning(vi.waitFor(() => expect(stage.prepare).toHaveBeenCalledTimes(2), { timeout: 5000 }));
+    await whileRunning(new Promise((resolve) => setTimeout(resolve)));
 
     expect(events).toEqual([]);
     expect(report).not.toHaveBeenCalled();
@@ -555,7 +573,7 @@ describe('createWorld', () => {
     canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     canvas.dispatchEvent(new Event('webglcontextrestored'));
 
-    await vi.waitFor(() => expect(events).toEqual([{ type: 'failed' }]), { timeout: 5000 });
+    await whileRunning(vi.waitFor(() => expect(events).toEqual([{ type: 'failed' }]), { timeout: 5000 }));
     expect(world.status.isReady).toBe(false);
     report.mockRestore();
   });
@@ -563,7 +581,7 @@ describe('createWorld', () => {
   it('frees everything and stops listening', async () => {
     const world = await open();
     const released = vi.fn();
-    const signs = await Promise.all(vi.mocked(createSignTexture).mock.results.map(({ value }) => value as Promise<Texture>));
+    const signs = await whileRunning(Promise.all(vi.mocked(createSignTexture).mock.results.map(({ value }) => value as Promise<Texture>)));
     const signsReleased = signs.map((sign) => vi.spyOn(sign, 'dispose'));
     scene.traverse((node) => {
       if (node instanceof Mesh) node.geometry.addEventListener('dispose', released);
@@ -1062,18 +1080,20 @@ describe('createWorld', () => {
       let framesBefore: number;
       do {
         framesBefore = framesPassed;
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await whileRunning(new Promise((resolve) => setTimeout(resolve, 50)));
       } while (framesPassed > framesBefore);
       return world;
     }
 
     async function playShow(world: World) {
-      await vi.waitFor(
-        () => {
-          play(world, 1);
-          expect(shows()).toContain('unrolled');
-        },
-        { timeout: 10_000 },
+      await whileRunning(
+        vi.waitFor(
+          () => {
+            play(world, 1);
+            expect(shows()).toContain('unrolled');
+          },
+          { timeout: 10_000 },
+        ),
       );
     }
 

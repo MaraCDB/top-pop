@@ -63,6 +63,24 @@ describe('parseSheets', () => {
     expect(errors.join('\n')).toContain('nodez');
   });
 
+  it('accepts a room at least as large as the usual one, and refuses a smaller size', () => {
+    const errorsOf = (width: number, depth: number) => {
+      const home = tinyCatalog().places.home;
+      return parseSheets({ 'places/home.json': { ...home, interior: { ...home.interior!, size: { width, depth } } } }).errors;
+    };
+
+    expect(errorsOf(16, 11)).toEqual([]);
+    expect(errorsOf(20, 14)).toEqual([]);
+    for (const [width, depth, field] of [
+      [0, 0, 'width'],
+      [-4, 14, 'width'],
+      [2, 1, 'depth'],
+      [15.9, 11, 'width'],
+    ] as const) {
+      expect(errorsOf(width, depth)).toContainEqual(expect.stringContaining(`places/home.json, campo interior.size.${field}: `));
+    }
+  });
+
   it('leaves a missing sign object and missing hints to the catalog check', () => {
     const story = structuredClone(tinyCatalog().stories.nilo) as unknown as Record<string, unknown> & {
       chapters: { steps: Record<string, unknown>[] }[];

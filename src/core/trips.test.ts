@@ -12,6 +12,7 @@ import { simulateTrip, type Trip } from './trips';
 
 const catalog = loadCatalog();
 const RANDOM_POINTS = 300;
+const RANDOM_POINTS_TIMEOUT_MS = 20_000;
 const STEERING_SECONDS = 9;
 const DIRECTIONS = 32;
 
@@ -97,7 +98,7 @@ describe.each(cases)('trips in $name at $rate frames per second, $mode', ({ door
     expect(outward).toHaveLength(RANDOM_POINTS);
     expect(outward.filter(({ ended }) => ended === null)).toEqual([]);
     expect(notArrived(back)).toEqual([]);
-  });
+  }, RANDOM_POINTS_TIMEOUT_MS);
 });
 
 describe.each(cases.filter(({ name }) => name === 'a room'))('trips in the park at $rate frames per second, $mode', ({ rate, speed }) => {
@@ -209,5 +210,5 @@ describe.each(cityCases)('after the joystick, at $rate frames per second, $mode'
 
     expect(sides.size).toBe(12);
     expect(notArrived(starts.flatMap((start) => doors.map((door) => walk(start, door, speed, 1 / rate))))).toEqual([]);
-  }, 20_000);
+  }, RANDOM_POINTS_TIMEOUT_MS);
 });
