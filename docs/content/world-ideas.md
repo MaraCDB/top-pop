@@ -236,6 +236,8 @@ L'elenco e la disposizione sono di Mara o approvati da Mara; storie, personaggi 
 
 I tre trasporti non si somigliano. Il **bus** porta subito a una fermata, il **trenino** fa il giro panoramico, l'**aereo** porta nelle capitali. I mezzi del negozio (bici, pattini, skateboard, macchinina a pedali) non si comprano e vanno tutti alla stessa velocità: cambiano solo il modo di muoversi e il suono.
 
+**Deciso da Mara il 28 dicembre 2026:** dopo il monopattino arriva la **bici**, nel primo aggiornamento dopo l'uscita, e poi i **pattini**. La bici arriva quindi prima della striscia sud: dove si trova, finché il negozio di Katia non c'è, si decide con il suo progetto. Con la bici il salvataggio e il pulsante "Monopattino" passano da due modi di muoversi a più mezzi, senza perdere i progressi già salvati.
+
 Le storie si intrecciano: la zebra unisce polizia e zoo, il gatto dei pompieri viene dal rifugio, la capriola unisce palestra e parco giochi. Quando una storia passa da un luogo ancora chiuso, aspetta che apra oppure si scrive in un altro modo.
 
 Costo: forme per tutti; meccanica per bus e mezzi nuovi.
@@ -402,11 +404,11 @@ Costo: schede per le cartoline, la cabina e gli incontri; meccanica per la piogg
 
 ## 8. Ordine consigliato (proposta)
 
-1. **Scuola**, già decisa, con gli insegnanti che prendono casa e il **museo**. Insieme, due storie brevi della sezione 3 e gli interni delle **case degli amici**: danno qualcosa a chi ha finito tutto.
+1. **Scuola**, già decisa, con gli insegnanti che prendono casa e il **museo**. Insieme, due storie brevi della sezione 3 e gli interni delle **case degli amici**: danno qualcosa a chi ha finito tutto. Qui arriva anche la **bici** (decisione di Mara, 28 dicembre 2026).
 2. **Striscia nord**, con il trenino e, forse, il primo passeggero.
 3. **Barca e prima isola.** La barca in riparazione è una promessa già visibile.
 4. **Zoo e rifugio**, con il **pet**.
-5. **Striscia sud**, con il bus e i mezzi nuovi.
+5. **Striscia sud**, con il bus e gli altri mezzi nuovi. I **pattini** vengono dopo la bici.
 6. **Luna park**, **discoteca**, **cantiere** e **montagna**, uno alla volta.
 7. **Sotto il tappeto**, poi il ritorno di **Adele**.
 8. **Capitali:** l'aeroporto apre. È l'espansione più grande.

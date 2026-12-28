@@ -569,6 +569,21 @@ Anticipato dal Task 17 il 27 dicembre 2026, su richiesta di Mara. Prima della F4
 
 ## F3. Ines e Teo
 
+### Task 14b: Stanze più grandi e vista più lontana
+
+Chiesto da Mara il 28 dicembre 2026, dopo la prova sul telefono: nelle stanze c'è poco posto, nel parco non ci si muove e si esce subito. Oggi si entra a z 7,4 e l'uscita scatta a z 8,5. Viene prima del Task 15, perché la videoteca è una stanza.
+
+**Files:**
+- Modify: `src/core/{schema,sheets,movement,spots,check-catalog}.ts`, `src/scene/{camera,place-view,world,home-case}.ts`, `src/sheets/places/{park,home}.json`, `src/sheets/stories/nilo.json` se serve
+- Test: quelli dei file toccati
+
+- [ ] **Step 1: misura della stanza nella scheda.** `interior.size?: { width, depth }`, facoltativa; senza, la stanza resta 16 x 11. Da lì vengono pavimento, giocattolo che si apre, limiti di movimento, zerbino e uscita. La balconata non cambia.
+- [ ] **Step 2: parco** 24 x 16. Chiosco, lavagna, congelatore e posti della storia di Nilo restano dove sono; fontana e panchine vanno verso i bordi. Davanti al chiosco resta un prato libero.
+- [ ] **Step 3: vista.** Fissa, senza pinch: due dita sullo schermo disturbano il joystick. Sul telefono in verticale si vede una larghezza doppia rispetto a oggi (metà larghezza da 5,6 a circa 11); la casa si vede tutta senza spostare la vista. Su PC la stanza intera sta nello schermo.
+- [ ] **Step 4: uscita.** Chi entra parte ad almeno 3 unità dal punto in cui l'uscita scatta, in tutte le stanze. `checkCatalog` lo controlla.
+- [ ] **Step 5: test.** Dall'ingresso, un secondo di monopattino verso ognuno dei due lati e verso il fondo non fa uscire; camminando sullo zerbino si esce; una stanza senza `size` ha i limiti di oggi; un salvataggio fatto nel parco vecchio riparte in un punto libero; la storia di Nilo si finisce ancora.
+- [ ] **Step 6: chiusura.** `feat: give the rooms more space and a wider view`
+
 ### Task 15: Videoteca e primi due capitoli di Ines
 
 **Files:**

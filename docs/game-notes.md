@@ -29,11 +29,14 @@ Aggiornati al 28 dicembre 2026. Il design doc è stato approvato da Mara il 26 d
 - Filo di Adele approvato. Nella prima versione c'è un solo indizio: una "A" cucita sulla custodia vuota nella torretta, che nessuno spiega (27 dicembre 2026).
 - Sul telefono ci si muove con un joystick virtuale classico: il personaggio segue la direzione del dito. Il movimento per puntamento, come sul PC, sul telefono non va bene. Il joystick sta in basso a destra e il pulsante monopattino/a piedi in basso a sinistra: a sinistra Mara trovava scomodo il joystick, e dopo la prova sul telefono ha confermato il lato destro. Il posto del pulsante è da confermare. Toccare un luogo, una persona o un segno porta ancora lì il personaggio, toccare la strada no; le frecce sullo schermo ci sono solo nella console su PC (27 dicembre 2026).
 - Su PC due pulsanti, "Telefono" e "Console", cambiano la vista come in Top-Pet. All'inizio c'è la console viola, uguale al mockup (27 dicembre 2026).
-- Un pulsante "Torna al Lab" riporta a https://lab.maramelchiori.it/. Va messo anche nella Scatola dei giochi e in Top-Pet, dopo la F1; KoKiWord Learn e Studio Magico restano come sono (27 dicembre 2026).
+- Un pulsante "Torna al Lab" riporta a https://lab.maramelchiori.it/. In Top-Pet c'è già (`1630cfa`), va ancora messo nella Scatola dei giochi; KoKiWord Learn e Studio Magico restano come sono (27 dicembre 2026).
 - Fino all'uscita la pagina resta visibile ai motori di ricerca, con la fascia "gioco in sviluppo" in alto e il link a www.maramelchiori.it (27 dicembre 2026).
 - Casa nella prima versione: armadio per cambiare il personaggio e balconata. Il pappagallino passa per un momento nel bosco di Teo. Top-Pet si integra dopo la F1. Tutte le decisioni sui pet sono in `docs/content/world-ideas.md` (27 dicembre 2026).
 - Schermata di caricamento: la città si costruisce a pezzi dietro una barra che avanza, così il telefono non resta fermo (27 dicembre 2026).
 - `publish.json`: la F1 cambia solo `build` e `output`. `card` resta, altrimenti il gioco sparisce dalla pagina iniziale del Lab (27 dicembre 2026).
+- Prossimi mezzi: la bici nel primo aggiornamento dopo l'uscita, poi i pattini (28 dicembre 2026).
+- Stanze: vista più lontana e più spazio per muoversi, soprattutto nel parco. Mara, dopo la prova sul telefono: "c'è davvero poco posto sullo schermo negli edifici". È il Task 14b, prima della videoteca (28 dicembre 2026).
+- Sì di Mara alla fase F3 (28 dicembre 2026).
 - Stile visivo: cartone animato.
 - La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).
 - Tecnologia: Three.js. Ogni pezzo di città è una scheda (file di dati). Un editor visuale può arrivare dopo e leggerà le stesse schede. Scartati Godot e Unity (26 dicembre 2026).
@@ -107,4 +110,4 @@ Il piano è approvato e le storie sono su Workspace sotto TOP-1, una per fase: T
 1. TOP-6, fase F0: chiusa il 27 dicembre 2026 con il sì di Mara.
 2. TOP-7, fase F1: Task 2-7 fatti e pubblicati il 27 dicembre 2026. Mara l'ha provata sul telefono la sera stessa.
 3. TOP-8, fase F2: costruita il 27 e 28 dicembre 2026. Si chiude con la prova di Mara e quella con il bambino. La F3 (TOP-9, Ines e Teo) parte solo con un altro sì, e così ogni fase dopo.
-4. Dopo la F2, in un ordine che decide Mara: integrare Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) e mettere "Torna al Lab" nella Scatola dei giochi e in Top-Pet.
+4. Dopo la F2, in un ordine che decide Mara: integrare Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) e mettere "Torna al Lab" nella Scatola dei giochi. In Top-Pet c'è già (`1630cfa`).
