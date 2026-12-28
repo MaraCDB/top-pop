@@ -13,7 +13,7 @@ import { shownPlants, type Quality } from './quality';
 import { createReveal, POP_LENGTH, type Reveal, type RisingVertices } from './reveal';
 import { shapes } from './shapes';
 import { WINDMILL_HUB } from './shapes/props';
-import { LANTERN_FLAME } from './shapes/wood';
+import { LANTERN_FLAME, PARROT_NECK } from './shapes/wood';
 import { createSignTexture } from './sign-texture';
 import { disposeMaterial } from './stage';
 
@@ -86,6 +86,13 @@ const MOVERS: Partial<Record<ShapeName, Mover>> = {
     pivot: LANTERN_FLAME,
     isNightOnly: true,
     turn: ({ scale }, seconds) => scale.setScalar(0.7 + Math.cos(seconds * 1.5) * 0.3),
+  },
+  parrot: {
+    variant: 'perched',
+    still: 'body',
+    moving: 'head',
+    pivot: PARROT_NECK,
+    turn: ({ rotation }, seconds) => rotation.set(0, Math.sin(seconds * 0.9) * 0.6, Math.sin(seconds * 1.7) * 0.15),
   },
 };
 const HIDDEN = 'hidden';
@@ -284,7 +291,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     const pivot = new Group();
     pivot.position.set(x, y, z);
     addFill(pivot, fill, palette);
-    addOutline(pivot, outline);
+    if (outline.hasAttribute('position')) addOutline(pivot, outline);
     parent.add(holder.add(pivot));
     turning.push({ parent, pivot, turn, isNightOnly });
   }

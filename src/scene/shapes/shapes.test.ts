@@ -23,6 +23,7 @@ const VARIANTS: Partial<Record<ShapeName, string[]>> = {
   'cinema-corner': ['covered'],
   lantern: ['broken', 'lit'],
   'tower-lamp': ['yellow', 'light-blue', 'white'],
+  parrot: ['perched'],
 };
 const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower', 'blackboard'];
 const MAX_TRIANGLES = 6000;
@@ -123,6 +124,14 @@ describe('shapes', () => {
     expect(triangleCount(groups.flat())).toBe(triangleCount(whole));
   });
 
+  it('splits the parrot into a body on its branch and a head that turns by itself', () => {
+    const partsOf = (variant?: string) => shapes.parrot({ crown: 'green', variant });
+
+    expect(partsOf('perched')).toHaveLength(partsOf().length);
+    expect([...partsOf('body'), ...partsOf('head')]).toHaveLength(partsOf().length);
+    expect(boundsOf(partsOf('head')).min.y).toBeGreaterThan(1.5);
+  });
+
   it('puts the padlock of the roll on top of the carpet, clear of the bow and turned to the camera', () => {
     const [carpet, ribbon, lock] = VARIANTS.roll!.map((variant) => boundsOf(shapes.roll({ crown: 'green', variant })));
     const keyhole = boundsOf(shapes.roll({ crown: 'green', variant: 'lock' }).filter(({ slot }) => slot === 'ink'));
@@ -147,7 +156,7 @@ describe('shapes', () => {
     expect(boundsOf(shapes[name]({ crown: 'green' })).max.y).toBeLessThan(TAP_HEIGHT);
   });
 
-  it.each(['lantern', 'lamp-switch', 'telescope'] as const)('keeps %s about one unit wide and low enough for a tap, in every variant', (name) => {
+  it.each(['lantern', 'lamp-switch', 'telescope', 'trace', 'lantern-glass', 'lantern-handle', 'battery', 'empty-case'] as const)('keeps %s about one unit wide and low enough for a tap, in every variant', (name) => {
     for (const variant of [undefined, ...(VARIANTS[name] ?? [])]) {
       const { min, max } = boundsOf(shapes[name]({ crown: 'green', variant }));
       expect(max.y, variant).toBeLessThan(TAP_HEIGHT);

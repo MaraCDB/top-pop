@@ -276,6 +276,148 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - Nilo: Adesso tiro il filo delle bandierine. Uno, due, tre… festa!
 - Nilo: Hai sentito? In fondo alla strada, a est, si è mosso qualcosa di grande.
 
+## Storia di Teo (`stories/teo`)
+
+### 1. La luce tra gli alberi
+
+#### `light-teo`
+
+- Obiettivo: Vai nel bosco di notte: tra gli alberi c’è una luce che lampeggia.
+- Aiuto: Il bosco è a destra della città, in fondo alla strada.
+- Aiuto: Cerca Teo, il guardiano: è vicino al sentiero della torretta.
+- Teo: Ciao! Io sono Teo, il guardiano del bosco. Di notte gli alberi dormono e io resto sveglio.
+- Teo: Vedi quella luce che si accende e si spegne? È la mia vecchia lanterna. Si è rotta.
+- Teo: Il suo vetro è rotolato via nel buio, però ha lasciato delle tracce che luccicano.
+- Teo: Io devo fare la guardia qui. Segui tu le tracce e mi riporti il vetro?
+
+#### `light-trace-first`
+
+- Obiettivo: Cerca la prima traccia: luccica per terra, a destra di Teo.
+- Aiuto: Segui la strada verso destra e guarda il bordo in alto.
+- Aiuto: La traccia è subito sopra la strada, prima del cerchio con l’albero in mezzo.
+- Frase: Segni rotondi e stelline che luccicano! Il vetro è passato di qui, verso destra.
+
+#### `light-trace-second`
+
+- Obiettivo: Segui la strada verso destra e cerca la seconda traccia, più in alto.
+- Aiuto: La strada gira in cerchio intorno a un albero: passa dalla parte di sopra.
+- Aiuto: Guarda per terra sopra il cerchio, davanti agli alberi.
+- Frase: Un’altra traccia! Il vetro ha preso la curva senza nemmeno frenare.
+
+#### `light-trace-third`
+
+- Obiettivo: Continua a girare con la strada: la terza traccia è tutta a destra.
+- Aiuto: Vai dalla parte destra del cerchio, dove il bosco finisce.
+- Aiuto: Guarda per terra a destra della strada, vicino a un lampione.
+- Frase: Ecco la terza traccia! Da qui il vetro è rotolato in giù.
+
+#### `light-glass`
+
+- Obiettivo: Cerca il vetro della lanterna: è rotolato in basso, sotto la strada.
+- Aiuto: Segui la strada in cerchio fino in basso.
+- Aiuto: Guarda per terra sotto la strada, un po’ a sinistra.
+- Frase: Ecco il vetro! È tutto intero. Se lo tocchi con un dito, fa «din».
+
+#### `light-glass-back`
+
+- Obiettivo: Riporta il vetro a Teo, vicino al sentiero della torretta.
+- Aiuto: Torna indietro lungo la strada, verso sinistra.
+- Aiuto: Teo è ai piedi della torretta, a destra del sentiero.
+- Teo: Il mio vetro! Ha fatto il giro del bosco e non si è fatto neanche un graffio.
+- Teo: Stanotte metto due cartelli. Così qui non si perde più nessuno, nemmeno i vetri.
+- Teo: Questo tappeto è per te. È una foglia, ma non cade nemmeno in autunno.
+
+### 2. La vecchia lanterna
+
+#### `lantern-teo`
+
+- Obiettivo: Torna da Teo nel bosco: la lanterna ha ancora bisogno di te.
+- Aiuto: Il bosco è a destra della città, in fondo alla strada.
+- Aiuto: Teo è ai piedi della torretta, a destra del sentiero.
+- Teo: Il vetro c’è, ma la lanterna lampeggia ancora. Le mancano il manico e una pila nuova.
+- Teo: Il manico mi è caduto all’inizio del bosco. Ho sentito «tonf», ma pensavo fosse una pigna.
+- Teo: La pila l’ho persa in città, vicino all’edicola. Avevo le tasche troppo piene di ghiande.
+- Teo: Se li trovi, la lanterna smette di lampeggiare e fa luce sul serio!
+
+#### `lantern-handle`
+
+- Obiettivo: Cerca il manico della lanterna, all’inizio del bosco.
+- Aiuto: L’inizio del bosco è a sinistra, dove arriva la strada della città.
+- Aiuto: Guarda per terra sotto la strada, a sinistra del primo lampione.
+- Frase: Ecco il manico! È giallo e ha preso soltanto un po’ di rugiada.
+
+#### `lantern-battery`
+
+- Obiettivo: Vai in città e cerca la pila vicino all’edicola.
+- Aiuto: L’edicola è vicino al parco, sulla sinistra.
+- Aiuto: Guarda per terra, a sinistra della porta dell’edicola.
+- Frase: Ecco la pila! È bella grossa: giusta per una lanterna coraggiosa.
+
+#### `lantern-order`
+
+- Obiettivo: Resta vicino all’edicola e metti in ordine i pezzi della lanterna.
+- Aiuto: Una lanterna si monta dal basso verso l’alto.
+- Aiuto: Sotto va la pila, in cima va il manico.
+- Richiesta: Come si monta la lanterna? Tocca i pezzi dal basso verso l’alto.
+- Pezzo 1: La pila, che sta dentro la base.
+- Pezzo 2: Il vetro, che protegge la luce.
+- Pezzo 3: Il manico, per prenderla da sopra.
+
+#### `lantern-on`
+
+- Obiettivo: Torna nel bosco e accendi la lanterna di Teo.
+- Aiuto: Il bosco è a destra della città, in fondo alla strada.
+- Aiuto: La lanterna è appena sopra la strada, a sinistra del sentiero della torretta.
+- Frase: Clic! La lanterna non lampeggia più: adesso fa luce sul serio. Teo te ne regala una piccola, tutta tua.
+
+### 3. La torretta
+
+#### `lamp-teo`
+
+- Obiettivo: Vai da Teo, ai piedi della torretta: ha una sorpresa.
+- Aiuto: Il bosco è a destra della città, in fondo alla strada.
+- Aiuto: Teo è ai piedi della torretta, a destra del sentiero.
+- Teo: Con la lanterna accesa il bosco dorme meglio. Perfino i pini russano.
+- Teo: Adesso manca la torretta. Lassù c’è una lampada grande, spenta da tanto tempo.
+- Teo: La torretta è aperta. Sali con me: la accendiamo insieme!
+
+#### `lamp-switch`
+
+- Obiettivo: Sali sulla torretta e tira la leva della lampada.
+- Aiuto: La torretta è in cima al sentiero: toccala per salire.
+- Aiuto: La leva è a sinistra e ha il pomello giallo.
+- Frase: Clac! La leva funziona. Adesso la lampada aspetta solo il suo colore.
+
+#### `lamp-color`
+
+- Obiettivo: Parla con Teo, sulla torretta, e scegli il colore della luce.
+- Aiuto: La torretta è in cima al sentiero del bosco.
+- Aiuto: Teo è al centro della torretta.
+- Teo: La lampada può avere tre colori, e la luce si vedrà da tutto il sentiero. Quale scegli?
+- Risposta `yellow`: Gialla, come il sole
+- Teo: Gialla! Così abbiamo un pezzetto di sole anche di notte. Adesso prova il cannocchiale!
+- Risposta `light-blue`: Azzurra, come il cielo
+- Teo: Azzurra! Così il cielo del mattino comincia da qui. Adesso prova il cannocchiale!
+- Risposta `white`: Bianca, come la luna
+- Teo: Bianca! Così la luna ha una sorellina. Adesso prova il cannocchiale!
+
+#### `lamp-telescope`
+
+- Obiettivo: Guarda la città dal cannocchiale, sulla torretta.
+- Aiuto: La torretta è in cima al sentiero del bosco.
+- Aiuto: Il cannocchiale è viola, a destra di Teo.
+- Frase: Quante cose! I tetti, la piazza, le strade… Da quassù tutta la città sta in una mano.
+
+#### `lamp-teo-goodbye`
+
+- Obiettivo: Parla ancora con Teo, sulla torretta.
+- Aiuto: La torretta è in cima al sentiero del bosco.
+- Aiuto: Teo è al centro della torretta.
+- Teo: Bella, vero? Da oggi la torretta resta aperta per tutti.
+- Teo: E io ho finalmente una casa! È quella rossa in fondo alla città, verso il bosco.
+- Teo: Facendo ordine quassù ho trovato una custodia vuota. Non è mia: la lascio qui, vicino alla leva.
+- Teo: Grazie di tutto! Questa torretta piccola è per te. Quella grande non passava dalla porta.
+
 ## Duilio (`residents/baker`)
 
 - Frase: Buongiorno! Il pane di oggi è di ottimo umore.
@@ -313,6 +455,17 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 ## Rocco (`residents/pizza-maker`)
 
 - Frase: Attento alla testa: la pizza sta per atterrare!
+
+## Teo (`residents/teo`)
+
+- Frase: Ssst! Di notte gli alberi dormono e io faccio la guardia. Tu però puoi parlare, se parli piano.
+- Frase: Ogni notte conto le stelle. Arrivo a cento, poi mi viene fame.
+- Frase (dopo la storia teo): Adesso ho una casetta rossa in città. Di giorno dormo lì, di notte torno dai miei alberi.
+- Frase (dopo la storia teo): La torretta resta aperta. Sali quando vuoi: i gradini scricchiolano, ma sono gentili.
+- Frase (primavera): In primavera gli alberi si svegliano presto. Certe notti li sento già sbadigliare.
+- Frase (estate): D’estate la notte è corta. Faccio appena in tempo a contare dieci stelle.
+- Frase (autunno): In autunno ho provato a contare le foglie che cadono. Una mi è caduta sul naso e ho perso il conto.
+- Frase (inverno): D’inverno il bosco è zitto zitto. Se senti un rumore, sono i miei denti che battono.
 
 ## Forno (`places/bakery`)
 
@@ -390,6 +543,8 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `tower-lamp-switch`, frase: È una leva grande, con il pomello giallo. In su fa «clic», in giù fa «clac».
 - `tower-lamp-inside`, nome: Lampada della torretta
 - `tower-lamp-inside`, frase: È uguale a quella sul tetto, ma piccola. Così sai sempre che cosa fa la sorella grande.
+- `tower-case`, nome: Custodia vuota
+- `tower-case`, frase: È vuota, con una «A» cucita sopra, su un’etichetta di stoffa. Chissà di chi è.
 - `tower-telescope`, nome: Cannocchiale
 - `tower-telescope`, frase: Da qui il mulino a vento sembra un ventilatore da tavolo.
 - `tower-telescope`, frase: Se guardi dalla parte sbagliata, diventa tutto piccolissimo. Anche il tuo naso.
@@ -428,7 +583,9 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `house-1`, frase: È la casetta verde dietro il parco. Da qui si sente il plin della fontana.
 - `house-1`, frase (dopo la storia nilo): Adesso qui abita Nilo. Dalla finestra esce un profumo di mandarino.
 - `house-2`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
-- `house-3`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
+- `house-3`, scritta: Teo
+- `house-3`, frase: È la casetta rossa vicino al bosco. Persiane chiuse: chissà chi verrà ad abitare qui.
+- `house-3`, frase (dopo la storia teo): Adesso qui abita Teo. Di giorno dorme: si sente russare piano piano.
 - `house-4`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
 - `house-5`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
 - `house-6`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
@@ -444,8 +601,11 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `city-poster`: Poster della città
 - `flavour-poster`: Poster del gusto nuovo
 - `ice-cream-lamp`: Lampada gelato
+- `leaf-rug`: Tappeto a foglia
 - `mini-kiosk`: Chiosco in miniatura
+- `small-lantern`: Lanterna piccola
 - `tape-stack`: Pila di videocassette
+- `tower-model`: Torretta in miniatura
 
 ## Scritte dello schermo
 

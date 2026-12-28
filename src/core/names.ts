@@ -51,6 +51,16 @@ export const SHAPE_NAMES = [
   'tower-lamp',
   'lamp-switch',
   'telescope',
+  'trace',
+  'signpost',
+  'lantern-glass',
+  'lantern-handle',
+  'battery',
+  'parrot',
+  'empty-case',
+  'leaf-rug',
+  'small-lantern',
+  'tower-model',
 ] as const;
 
 export const SLOT_NAMES = [
@@ -112,6 +122,7 @@ export const VARIANT_NAMES: Partial<Record<ShapeName, readonly string[]>> = {
   'cinema-corner': ['covered'],
   lantern: ['broken', 'lit'],
   'tower-lamp': ['yellow', 'light-blue', 'white'],
+  parrot: ['perched'],
 };
 
 export type ShapeName = (typeof SHAPE_NAMES)[number];

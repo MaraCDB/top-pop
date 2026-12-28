@@ -5,9 +5,8 @@
   "at": { "area": "wood", "x": 10, "z": -10.2 },
   "door": { "x": 10, "z": -7 },
   "shape": "tower",
-  "variant": "hidden",
   "block": { "radius": 2.4 },
-  "opens": {},
+  "opens": { "stars": { "teo": 2 } },
   "lockedLine": "La torretta è chiusa. Si apre quando aiuti Teo con la vecchia lanterna.",
   "lines": [],
   "interior": {
@@ -34,6 +33,18 @@
         "block": { "radius": 0.8 },
         "lines": [
           { "text": "È uguale a quella sul tetto, ma piccola. Così sai sempre che cosa fa la sorella grande." }
+        ]
+      },
+      {
+        "id": "tower-case",
+        "name": "Custodia vuota",
+        "shape": "empty-case",
+        "variant": "hidden",
+        "x": -4.1,
+        "z": 1,
+        "block": { "radius": 0.4 },
+        "lines": [
+          { "text": "È vuota, con una «A» cucita sopra, su un’etichetta di stoffa. Chissà di chi è." }
         ]
       },
       {

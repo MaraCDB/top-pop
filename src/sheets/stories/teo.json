@@ -1,0 +1,255 @@
+{
+  "id": "teo",
+  "kind": "resident",
+  "leader": "teo",
+  "signObject": "lantern",
+  "chapters": [
+    {
+      "id": "teo-1",
+      "title": "La luce tra gli alberi",
+      "condition": { "unrolled": "wood" },
+      "time": "night",
+      "steps": [
+        {
+          "id": "light-teo",
+          "kind": "talk",
+          "goal": "Vai nel bosco di notte: tra gli alberi c’è una luce che lampeggia.",
+          "hints": ["Il bosco è a destra della città, in fondo alla strada.", "Cerca Teo, il guardiano: è vicino al sentiero della torretta."],
+          "guide": { "area": "wood", "x": 10.2, "z": -4.8 },
+          "resident": "teo",
+          "lines": [
+            "Ciao! Io sono Teo, il guardiano del bosco. Di notte gli alberi dormono e io resto sveglio.",
+            "Vedi quella luce che si accende e si spegne? È la mia vecchia lanterna. Si è rotta.",
+            "Il suo vetro è rotolato via nel buio, però ha lasciato delle tracce che luccicano.",
+            "Io devo fare la guardia qui. Segui tu le tracce e mi riporti il vetro?"
+          ]
+        },
+        {
+          "id": "light-trace-first",
+          "kind": "use",
+          "goal": "Cerca la prima traccia: luccica per terra, a destra di Teo.",
+          "hints": ["Segui la strada verso destra e guarda il bordo in alto.", "La traccia è subito sopra la strada, prima del cerchio con l’albero in mezzo."],
+          "guide": { "area": "wood", "x": 16.4, "z": -2.6 },
+          "node": "wood-trace-1",
+          "line": "Segni rotondi e stelline che luccicano! Il vetro è passato di qui, verso destra."
+        },
+        {
+          "id": "light-trace-second",
+          "kind": "use",
+          "goal": "Segui la strada verso destra e cerca la seconda traccia, più in alto.",
+          "hints": ["La strada gira in cerchio intorno a un albero: passa dalla parte di sopra.", "Guarda per terra sopra il cerchio, davanti agli alberi."],
+          "guide": { "area": "wood", "x": 24, "z": -6.9 },
+          "node": "wood-trace-2",
+          "line": "Un’altra traccia! Il vetro ha preso la curva senza nemmeno frenare."
+        },
+        {
+          "id": "light-trace-third",
+          "kind": "use",
+          "goal": "Continua a girare con la strada: la terza traccia è tutta a destra.",
+          "hints": ["Vai dalla parte destra del cerchio, dove il bosco finisce.", "Guarda per terra a destra della strada, vicino a un lampione."],
+          "guide": { "area": "wood", "x": 31, "z": -3.4 },
+          "node": "wood-trace-3",
+          "line": "Ecco la terza traccia! Da qui il vetro è rotolato in giù."
+        },
+        {
+          "id": "light-glass",
+          "kind": "find",
+          "goal": "Cerca il vetro della lanterna: è rotolato in basso, sotto la strada.",
+          "hints": ["Segui la strada in cerchio fino in basso.", "Guarda per terra sotto la strada, un po’ a sinistra."],
+          "guide": { "area": "wood", "x": 23.4, "z": 5 },
+          "object": "lantern-glass",
+          "shape": "lantern-glass",
+          "at": { "area": "wood", "x": 22.3, "z": 8.4 },
+          "line": "Ecco il vetro! È tutto intero. Se lo tocchi con un dito, fa «din»."
+        },
+        {
+          "id": "light-glass-back",
+          "kind": "deliver",
+          "goal": "Riporta il vetro a Teo, vicino al sentiero della torretta.",
+          "hints": ["Torna indietro lungo la strada, verso sinistra.", "Teo è ai piedi della torretta, a destra del sentiero."],
+          "guide": { "area": "wood", "x": 10.2, "z": -4.8 },
+          "object": "lantern-glass",
+          "resident": "teo",
+          "lines": [
+            "Il mio vetro! Ha fatto il giro del bosco e non si è fatto neanche un graffio.",
+            "Stanotte metto due cartelli. Così qui non si perde più nessuno, nemmeno i vetri.",
+            "Questo tappeto è per te. È una foglia, ma non cade nemmeno in autunno."
+          ]
+        }
+      ],
+      "changes": [
+        { "node": "wood-trace-1", "variant": "hidden" },
+        { "node": "wood-trace-2", "variant": "hidden" },
+        { "node": "wood-trace-3", "variant": "hidden" },
+        { "node": "wood-signpost-1", "variant": "standing" },
+        { "node": "wood-signpost-2", "variant": "standing" }
+      ],
+      "rewards": ["leaf-rug"]
+    },
+    {
+      "id": "teo-2",
+      "title": "La vecchia lanterna",
+      "condition": { "stars": { "teo": 1 } },
+      "time": "night",
+      "steps": [
+        {
+          "id": "lantern-teo",
+          "kind": "talk",
+          "goal": "Torna da Teo nel bosco: la lanterna ha ancora bisogno di te.",
+          "hints": ["Il bosco è a destra della città, in fondo alla strada.", "Teo è ai piedi della torretta, a destra del sentiero."],
+          "guide": { "area": "wood", "x": 10.2, "z": -4.8 },
+          "resident": "teo",
+          "lines": [
+            "Il vetro c’è, ma la lanterna lampeggia ancora. Le mancano il manico e una pila nuova.",
+            "Il manico mi è caduto all’inizio del bosco. Ho sentito «tonf», ma pensavo fosse una pigna.",
+            "La pila l’ho persa in città, vicino all’edicola. Avevo le tasche troppo piene di ghiande.",
+            "Se li trovi, la lanterna smette di lampeggiare e fa luce sul serio!"
+          ]
+        },
+        {
+          "id": "lantern-handle",
+          "kind": "find",
+          "goal": "Cerca il manico della lanterna, all’inizio del bosco.",
+          "hints": ["L’inizio del bosco è a sinistra, dove arriva la strada della città.", "Guarda per terra sotto la strada, a sinistra del primo lampione."],
+          "guide": { "area": "wood", "x": 2.6, "z": 2.4 },
+          "object": "lantern-handle",
+          "shape": "lantern-handle",
+          "at": { "area": "wood", "x": 1.2, "z": 5.8 },
+          "line": "Ecco il manico! È giallo e ha preso soltanto un po’ di rugiada."
+        },
+        {
+          "id": "lantern-battery",
+          "kind": "find",
+          "goal": "Vai in città e cerca la pila vicino all’edicola.",
+          "hints": ["L’edicola è vicino al parco, sulla sinistra.", "Guarda per terra, a sinistra della porta dell’edicola."],
+          "guide": { "area": "town", "x": 6.4, "z": -8 },
+          "object": "lantern-battery",
+          "shape": "battery",
+          "at": { "area": "town", "x": 3.2, "z": -9.8 },
+          "line": "Ecco la pila! È bella grossa: giusta per una lanterna coraggiosa."
+        },
+        {
+          "id": "lantern-order",
+          "kind": "order",
+          "goal": "Resta vicino all’edicola e metti in ordine i pezzi della lanterna.",
+          "hints": ["Una lanterna si monta dal basso verso l’alto.", "Sotto va la pila, in cima va il manico."],
+          "guide": { "area": "town", "x": 3.2, "z": -9.8 },
+          "prompt": "Come si monta la lanterna? Tocca i pezzi dal basso verso l’alto.",
+          "pieces": [
+            { "id": "battery", "text": "La pila, che sta dentro la base." },
+            { "id": "glass", "text": "Il vetro, che protegge la luce." },
+            { "id": "handle", "text": "Il manico, per prenderla da sopra." }
+          ]
+        },
+        {
+          "id": "lantern-on",
+          "kind": "use",
+          "goal": "Torna nel bosco e accendi la lanterna di Teo.",
+          "hints": ["Il bosco è a destra della città, in fondo alla strada.", "La lanterna è appena sopra la strada, a sinistra del sentiero della torretta."],
+          "guide": { "area": "wood", "x": 8.4, "z": -2.3 },
+          "node": "wood-lantern",
+          "line": "Clic! La lanterna non lampeggia più: adesso fa luce sul serio. Teo te ne regala una piccola, tutta tua."
+        }
+      ],
+      "changes": [{ "node": "wood-lantern", "variant": "lit" }, { "node": "wood-parrot", "variant": "perched" }],
+      "rewards": ["small-lantern"]
+    },
+    {
+      "id": "teo-3",
+      "title": "La torretta",
+      "condition": { "stars": { "teo": 2 } },
+      "time": "night",
+      "steps": [
+        {
+          "id": "lamp-teo",
+          "kind": "talk",
+          "goal": "Vai da Teo, ai piedi della torretta: ha una sorpresa.",
+          "hints": ["Il bosco è a destra della città, in fondo alla strada.", "Teo è ai piedi della torretta, a destra del sentiero."],
+          "guide": { "area": "wood", "x": 10.2, "z": -4.8 },
+          "resident": "teo",
+          "lines": [
+            "Con la lanterna accesa il bosco dorme meglio. Perfino i pini russano.",
+            "Adesso manca la torretta. Lassù c’è una lampada grande, spenta da tanto tempo.",
+            "La torretta è aperta. Sali con me: la accendiamo insieme!"
+          ]
+        },
+        {
+          "id": "lamp-switch",
+          "kind": "use",
+          "goal": "Sali sulla torretta e tira la leva della lampada.",
+          "hints": ["La torretta è in cima al sentiero: toccala per salire.", "La leva è a sinistra e ha il pomello giallo."],
+          "guide": { "area": "tower", "x": -5.65, "z": 3 },
+          "cast": [{ "resident": "teo", "at": { "area": "tower", "x": 0.4, "z": 2 } }],
+          "node": "tower-lamp-switch",
+          "line": "Clac! La leva funziona. Adesso la lampada aspetta solo il suo colore."
+        },
+        {
+          "id": "lamp-color",
+          "kind": "choose",
+          "goal": "Parla con Teo, sulla torretta, e scegli il colore della luce.",
+          "hints": ["La torretta è in cima al sentiero del bosco.", "Teo è al centro della torretta."],
+          "guide": { "area": "tower", "x": -1.3, "z": 3.4 },
+          "cast": [{ "resident": "teo", "at": { "area": "tower", "x": 0.4, "z": 2 } }],
+          "resident": "teo",
+          "question": "La lampada può avere tre colori, e la luce si vedrà da tutto il sentiero. Quale scegli?",
+          "options": [
+            {
+              "id": "yellow",
+              "text": "Gialla, come il sole",
+              "reply": "Gialla! Così abbiamo un pezzetto di sole anche di notte. Adesso prova il cannocchiale!",
+              "changes": [
+                { "node": "tower-lamp", "variant": "yellow" },
+                { "node": "tower-lamp-inside", "variant": "yellow" }
+              ]
+            },
+            {
+              "id": "light-blue",
+              "text": "Azzurra, come il cielo",
+              "reply": "Azzurra! Così il cielo del mattino comincia da qui. Adesso prova il cannocchiale!",
+              "changes": [
+                { "node": "tower-lamp", "variant": "light-blue" },
+                { "node": "tower-lamp-inside", "variant": "light-blue" }
+              ]
+            },
+            {
+              "id": "white",
+              "text": "Bianca, come la luna",
+              "reply": "Bianca! Così la luna ha una sorellina. Adesso prova il cannocchiale!",
+              "changes": [
+                { "node": "tower-lamp", "variant": "white" },
+                { "node": "tower-lamp-inside", "variant": "white" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lamp-telescope",
+          "kind": "use",
+          "goal": "Guarda la città dal cannocchiale, sulla torretta.",
+          "hints": ["La torretta è in cima al sentiero del bosco.", "Il cannocchiale è viola, a destra di Teo."],
+          "guide": { "area": "tower", "x": 5.9, "z": 2.8 },
+          "cast": [{ "resident": "teo", "at": { "area": "tower", "x": 0.4, "z": 2 } }],
+          "node": "tower-telescope",
+          "line": "Quante cose! I tetti, la piazza, le strade… Da quassù tutta la città sta in una mano."
+        },
+        {
+          "id": "lamp-teo-goodbye",
+          "kind": "talk",
+          "goal": "Parla ancora con Teo, sulla torretta.",
+          "hints": ["La torretta è in cima al sentiero del bosco.", "Teo è al centro della torretta."],
+          "guide": { "area": "tower", "x": -1.3, "z": 3.4 },
+          "cast": [{ "resident": "teo", "at": { "area": "tower", "x": 0.4, "z": 2 } }],
+          "resident": "teo",
+          "lines": [
+            "Bella, vero? Da oggi la torretta resta aperta per tutti.",
+            "E io ho finalmente una casa! È quella rossa in fondo alla città, verso il bosco.",
+            "Facendo ordine quassù ho trovato una custodia vuota. Non è mia: la lascio qui, vicino alla leva.",
+            "Grazie di tutto! Questa torretta piccola è per te. Quella grande non passava dalla porta."
+          ]
+        }
+      ],
+      "changes": [{ "node": "tower-case", "variant": "standing" }, { "node": "house-3", "variant": "lived-in" }, { "node": "wood-parrot", "variant": "hidden" }],
+      "rewards": ["tower-model"]
+    }
+  ]
+}

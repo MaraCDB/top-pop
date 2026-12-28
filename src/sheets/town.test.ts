@@ -6,6 +6,7 @@ import { findZone, listZones } from '../core/areas';
 import { describeVisit } from '../core/lines';
 import { buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from '../core/movement';
 import { EXIT_REACH, exitOf, listVisitables } from '../core/spots';
+import { isAreaOpen } from '../core/rules';
 import { newGame } from '../core/state';
 import { sampleStreet } from '../core/streets';
 import { ROLL_LENGTH } from '../scene/shapes/props';
@@ -190,10 +191,8 @@ describe('the wood', () => {
   });
 
   it('starts its street where the one of the city ends and leaves room for the tower at the end of the path', () => {
-    const path = wood.nodes.find(({ shape }) => shape === 'footpath')!;
-
     expect(wood.streets[0].points[0]).toEqual([0, 0]);
-    expect(path.x).toBe(tower.x);
+    expect(places.tower.door.x).toBe(tower.x);
     expect(woodSolids.filter((solid) => gapBetween(tower, solid) < NARROWEST_GAP).map(({ id }) => id)).toEqual([]);
   });
 
@@ -269,13 +268,14 @@ describe('the rooms', () => {
     expect(nodes.find(({ id }) => id === 'cinema-corner')).toMatchObject({ shape: 'cinema-corner', variant: 'covered' });
   });
 
-  it('has the tower with its switch, its lamp and its telescope, out of sight with the lantern until the story that opens it', () => {
-    const inSight = listVisitables(catalog, { ...newGame(), unrolled: Object.keys(pieces) }).map(({ id }) => id);
-    const waiting = pieces.wood.nodes.filter(({ variant }) => variant === 'hidden').map(({ id }) => id);
+  it('has the tower in sight in the wood, closed until its story opens it, with the case still to appear inside', () => {
+    const state = { ...newGame(), unrolled: Object.keys(pieces) };
+    const interior = places.tower.interior!.nodes;
 
-    expect(places.tower.interior!.nodes.map(({ id }) => id)).toEqual(['tower-lamp-switch', 'tower-lamp-inside', 'tower-telescope']);
-    expect(waiting).toEqual(['wood-lantern', 'tower-lamp']);
-    expect(['tower', ...waiting].filter((id) => inSight.includes(id))).toEqual([]);
+    expect(listVisitables(catalog, state).map(({ id }) => id)).toContain('tower');
+    expect(isAreaOpen(state, catalog, 'tower')).toBe(false);
+    expect(interior.map(({ id }) => id)).toEqual(['tower-lamp-switch', 'tower-lamp-inside', 'tower-case', 'tower-telescope']);
+    expect(interior.filter(({ variant }) => variant === 'hidden').map(({ id }) => id)).toEqual(['tower-case']);
   });
 
   it.each(rooms.map((place) => ({ id: place.id, nodes: place.interior!.nodes, walls: buildRoomArea(place).bounds })))(

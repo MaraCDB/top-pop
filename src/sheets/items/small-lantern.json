@@ -1,0 +1,8 @@
+{
+  "id": "small-lantern",
+  "name": "Lanterna piccola",
+  "shape": "small-lantern",
+  "footprint": { "width": 1.2, "depth": 1.2 },
+  "surface": "floor",
+  "earnedBy": { "chapter": "teo-2" }
+}

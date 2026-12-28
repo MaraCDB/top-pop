@@ -1,0 +1,39 @@
+{
+  "id": "teo",
+  "name": "Teo",
+  "look": { "skin": "#9a6240", "hairStyle": "spiky", "hairColor": "#3a2420", "top": "#16918d", "bottom": "#ffc629", "accessory": "none" },
+  "presence": "night",
+  "home": null,
+  "at": { "area": "wood", "x": 11.9, "z": -6.2 },
+  "lines": [
+    {
+      "text": "Ssst! Di notte gli alberi dormono e io faccio la guardia. Tu però puoi parlare, se parli piano."
+    },
+    { "text": "Ogni notte conto le stelle. Arrivo a cento, poi mi viene fame." },
+    {
+      "text": "Adesso ho una casetta rossa in città. Di giorno dormo lì, di notte torno dai miei alberi.",
+      "when": { "storyDone": "teo" }
+    },
+    {
+      "text": "La torretta resta aperta. Sali quando vuoi: i gradini scricchiolano, ma sono gentili.",
+      "when": { "storyDone": "teo" }
+    },
+    {
+      "text": "In primavera gli alberi si svegliano presto. Certe notti li sento già sbadigliare.",
+      "when": { "season": "spring" }
+    },
+    {
+      "text": "D’estate la notte è corta. Faccio appena in tempo a contare dieci stelle.",
+      "when": { "season": "summer" }
+    },
+    {
+      "text": "In autunno ho provato a contare le foglie che cadono. Una mi è caduta sul naso e ho perso il conto.",
+      "when": { "season": "autumn" }
+    },
+    {
+      "text": "D’inverno il bosco è zitto zitto. Se senti un rumore, sono i miei denti che battono.",
+      "when": { "season": "winter" }
+    }
+  ],
+  "boardNotes": []
+}

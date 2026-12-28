@@ -1,0 +1,8 @@
+{
+  "id": "tower-model",
+  "name": "Torretta in miniatura",
+  "shape": "tower-model",
+  "footprint": { "width": 1.5, "depth": 1.5 },
+  "surface": "floor",
+  "earnedBy": { "chapter": "teo-3" }
+}

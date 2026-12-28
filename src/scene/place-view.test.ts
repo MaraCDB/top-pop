@@ -229,7 +229,7 @@ describe('createPlaceView', () => {
     it('has a solid to tap for each of its things, all on the floor, and a warmer light at night', () => {
       const { view } = build(tower);
 
-      expect(view.bodies.map(({ id }) => id)).toEqual(tower.interior!.nodes.map(({ id }) => id));
+      expect(view.bodies.map(({ id }) => id)).toEqual(tower.interior!.nodes.filter(({ variant }) => variant !== 'hidden').map(({ id }) => id));
       for (const { id, mesh } of view.bodies) expect(new Box3().setFromObject(mesh).min.y, id).toBeLessThan(0.4);
       expect(warmth(view.lightFor(night).sunColor)).toBeGreaterThan(warmth(night.light.sunColor));
     });

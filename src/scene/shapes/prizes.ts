@@ -1,6 +1,8 @@
 import { ball, box, mat, part, placeParts, placement, SIDES, slab, star, tube, type ShapeBuilder } from '../kit';
+import { tower } from './buildings';
 import { iceCream, kiosk } from './park';
 import { cityFromAbove } from './video-shop';
+import { litLantern } from './wood';
 
 export const iceCreamLamp: ShapeBuilder = () => [
   part(tube(0.5, 0.58, 0.16, 24), 'purple', [0, 0.08, 0]),
@@ -43,4 +45,23 @@ export const tapeStack: ShapeBuilder = () =>
 export const cityPoster: ShapeBuilder = () => [
   part(slab(2, 1.42, 0.1, 0.08), 'wood', [0, 0.71, 0]),
   ...placeParts(cityFromAbove(), placement([0, 0.71, 0.06], [0, 0, 0], [0.46, 0.46, 0.46])),
+];
+
+export const leafRug: ShapeBuilder = () => [
+  part(ball(1), 'green', [0, 0.03, 0], { scale: [1.2, 0.05, 0.72] }),
+  part(ball(1), 'teal-light', [0, 0.05, 0], { scale: [1.02, 0.05, 0.56], flat: true }),
+  part(box(2.1, 0.05, 0.08, 0.02, 1), 'butter', [0, 0.1, 0], { flat: true }),
+  ...[-0.5, 0, 0.5].flatMap((x) =>
+    SIDES.map((side) => part(box(0.42, 0.05, 0.06, 0.02, 1), 'butter', [x + 0.14, 0.1, side * 0.16], { rotation: [0, side * -0.85, 0], flat: true })),
+  ),
+];
+
+export const smallLantern: ShapeBuilder = () => [
+  part(tube(0.5, 0.54, 0.14, 20), 'wood', [0, 0.07, 0]),
+  ...placeParts(litLantern(), placement([0, 0.14, 0], [0, 0, 0], [0.8, 0.8, 0.8])),
+];
+
+export const towerModel: ShapeBuilder = ({ crown }) => [
+  part(tube(0.66, 0.72, 0.14, 24), 'wood', [0, 0.07, 0]),
+  ...placeParts(tower({ crown }), placement([0, 0.14, 0], [0, 0, 0], [0.2, 0.2, 0.2])),
 ];

@@ -13,7 +13,7 @@ import { createCity, listHiddenPlants, listPlants, type City } from './city';
 import { startingQuality } from './quality';
 import { createPalette, outlineMaterial } from './palette';
 import type { Body } from './pick';
-import { LANTERN_FLAME } from './shapes/wood';
+import { LANTERN_FLAME, PARROT_NECK } from './shapes/wood';
 import { createSignTexture } from './sign-texture';
 
 vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
@@ -224,8 +224,9 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
   describe('the lantern of the wood', () => {
     const night = { ...BASE_LOOK, glow: { ...BASE_LOOK.glow, lamp: 1 } };
 
-    async function buildWood(variant: string) {
+    async function buildWood(variant: string, towerVariant?: string) {
       const source = loadCatalog();
+      source.places.tower.variant = towerVariant;
       source.pieces.wood.nodes.find(({ id }) => id === 'wood-lantern')!.variant = variant;
       source.seasons.winter.layer.variants = { 'wood-lantern': 'lit' };
       const wood = createCity(source, [source.pieces.wood], createPalette(), BASE_LOOK, new AbortController().signal);
@@ -262,6 +263,14 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
       expect(flame.visible).toBe(false);
     });
 
+    it('has no outline to draw around the flame, which is only light', async () => {
+      const { wood, flames } = await buildWood('broken');
+      const drawings = meshesOf(wood.root).filter(({ geometry }) => !geometry.hasAttribute('position'));
+
+      expect(drawings).toEqual([]);
+      expect(meshesOf(flames()[0])).toHaveLength(1);
+    });
+
     it('has light around it when it is repaired, and no flame that blinks', async () => {
       const { wood, lampPools, flames } = await buildWood('broken');
       const before = lampPools();
@@ -272,17 +281,37 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     });
 
     it('is not there while it is hidden, like the path to a hidden place', async () => {
-      const { wood, flames } = await buildWood('hidden');
-      const withTower = loadCatalog();
-      delete withTower.places.tower.variant;
-      const open = createCity(withTower, [withTower.pieces.wood], createPalette(), BASE_LOOK, new AbortController().signal);
-      for (const step of open.groups.flat()) await step();
+      const { wood, flames } = await buildWood('hidden', 'hidden');
+      const { wood: open } = await buildWood('hidden');
+      const idsOf = ({ bodies }: City) => bodies.map(({ id }) => id);
 
       expect(flames()).toEqual([]);
-      expect(wood.bodies).toEqual([]);
-      expect(open.bodies.map(({ id }) => id)).toEqual(['tower']);
+      expect(idsOf(wood)).not.toContain('wood-lantern');
+      expect(idsOf(open).filter((id) => !idsOf(wood).includes(id))).toEqual(['tower']);
       expect(verticesDrawn(open.root)).toBeGreaterThan(verticesDrawn(wood.root));
     });
+  });
+
+  it('turns only the head of the parrot, and only while it is on its branch', async () => {
+    const headsOf = async (variant: string) => {
+      const source = loadCatalog();
+      source.pieces.wood.nodes.find(({ id }) => id === 'wood-parrot')!.variant = variant;
+      const { root, groups, animate } = createCity(source, [source.pieces.wood], createPalette(), BASE_LOOK, new AbortController().signal);
+      for (const step of groups.flat()) await step();
+      const angles = () => {
+        const found: number[] = [];
+        root.traverse(({ position, rotation }) => position.y === PARROT_NECK[1] && found.push(rotation.y));
+        return found;
+      };
+      const still = angles();
+      animate(1);
+      return { still, turned: angles() };
+    };
+
+    const { still, turned } = await headsOf('perched');
+    expect(still).toEqual([0]);
+    expect(turned[0]).toBeGreaterThan(0.1);
+    expect((await headsOf('hidden')).turned).toEqual([]);
   });
 
   it('dresses the plants with the crown of the look it is built with', async () => {

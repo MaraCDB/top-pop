@@ -6,18 +6,25 @@ import { distanceBetween } from '../core/geometry';
 import { BASE_LOOK } from '../core/look';
 import { buildCityArea, isWayClear, openPieces } from '../core/movement';
 import type { Spot, Step } from '../core/sheets';
+import { playUntil } from '../core/playthrough';
 import { unrollPiece } from '../core/rules';
 import { exitOf, passageTo, visitPlace } from '../core/spots';
 import { FakeStorage } from '../test/fake-storage';
 import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { listHiddenPlants } from './city';
+import { createPlaceView } from './place-view';
 import { startingQuality } from './quality';
+import { LANTERN_FLAME } from './shapes/wood';
 import { createSignTexture } from './sign-texture';
 import { createStage, type Stage } from './stage';
 import { createWorld, type World, type WorldEvent } from './world';
 
 vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
+vi.mock('./place-view', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./place-view')>();
+  return { ...original, createPlaceView: vi.fn(original.createPlaceView) };
+});
 vi.mock('./stage', async (importOriginal) => ({ ...(await importOriginal<typeof import('./stage')>()), createStage: vi.fn() }));
 
 const HOME: Spot = { area: 'town', x: -22, z: 0.6 };
@@ -340,6 +347,27 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     play(world, 0.2);
     expect(camera.position.x).toBeLessThan(game.state.where.x - 0.5);
     expect(tilts()).not.toEqual(still);
+  });
+
+  it('keeps the flame of the broken lantern full and steady in a calm game, also when that is asked while it blinks', async () => {
+    game.change((state) => ({ ...state, unrolled: ['wood'], time: 'night' }));
+    const world = await open();
+    const flameSize = () => {
+      let size = 0;
+      scene.traverse(({ position, scale }) => {
+        if (position.y === LANTERN_FLAME[1]) size = scale.x;
+      });
+      return size;
+    };
+    play(world, 1.5);
+    expect(flameSize()).toBeGreaterThan(0);
+    expect(flameSize()).toBeLessThan(0.8);
+
+    game.change((state) => ({ ...state, settings: { ...state.settings, calm: true } }));
+    world.frame(FRAME);
+    expect(flameSize()).toBeCloseTo(1);
+    play(world, 1.5);
+    expect(flameSize()).toBeCloseTo(1);
   });
 
   it('drives the cars of a calm game at the same speed whatever the frame rate', async () => {
@@ -748,6 +776,17 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
       stage.refreshShadows.mockClear();
       world.leave();
       expect(stage.refreshShadows).toHaveBeenCalled();
+    });
+
+    it('shows from the tower which pieces of the city are open', async () => {
+      const atTheTower = playUntil(catalog, game.state, { story: 'teo', chapter: 'teo-2' });
+      game.change(() => ({ ...atTheTower, where: { area: 'tower', ...catalog.places.tower.interior!.entry } }));
+      const world = await open();
+
+      const [place, , pieces] = vi.mocked(createPlaceView).mock.lastCall!;
+      expect(world.status.view).toBe('room');
+      expect(place.id).toBe('tower');
+      expect(pieces!.map(({ piece, status }) => [piece, status])).toEqual(Object.keys(catalog.pieces).map((piece) => [piece, piece === 'beach' ? 'locked' : 'open']));
     });
 
     it('sends the player to the resident that was tapped', async () => {

@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { listZones } from '../core/areas';
 import { playUntil } from '../core/playthrough';
 import type { Step } from '../core/sheets';
-import { newGame } from '../core/state';
+import { unrollPiece } from '../core/rules';
+import { newGame, type GameState } from '../core/state';
 import { sceneOf } from '../core/story';
 import type { World } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
@@ -185,5 +186,40 @@ it.each(['ines', 'nilo'])('plays the two chapters of Ines while the story of Nil
   expect([...game.state.items].sort()).toEqual(['city-poster', 'ice-cream-lamp', 'tape-stack']);
   expect(stepNow('nilo')?.id).toBe('taste-order');
   expect(world().status.where.area).toBe('video-shop');
+  expect(console.error).not.toHaveBeenCalled();
+});
+
+it.each([
+  { others: 'the others not begun', prepare: (state: GameState) => state },
+  {
+    others: 'the story of Ines in progress',
+    prepare: (state: GameState) => playUntil(catalog, state, { story: 'ines', chapter: 'ines-1', step: 'tape-order' }),
+  },
+])('plays the story of Teo from the open wood to his house, with the real city and $others', { timeout: STORY_TIMEOUT_MS }, async ({ prepare }) => {
+  const storage = new FakeStorage();
+  const niloDone = playUntil(catalog, newGame(), { story: 'nilo', chapter: 'nilo-3' });
+  const start = prepare(unrollPiece(niloDone, catalog, 'wood'));
+  createGame(catalog, storage, () => new Date()).change(() => ({ ...start, time: 'day', followed: 'teo' }));
+  await openGame(storage);
+  await playStory('teo');
+
+  expect(game.state.stories.teo.done).toEqual(['teo-1', 'teo-2', 'teo-3']);
+  expect(game.state.items).toEqual(expect.arrayContaining(['leaf-rug', 'small-lantern', 'tower-model']));
+  expect(game.state.stories.ines).toEqual(start.stories.ines);
+  expect(game.state.time).toBe('night');
+  expect(world().status.where.area).toBe('tower');
+  expect(console.error).not.toHaveBeenCalled();
+});
+
+it('goes on with the story of Teo while the ones of Nilo and Ines are open too', { timeout: STORY_TIMEOUT_MS }, async () => {
+  const storage = new FakeStorage();
+  const inesOpen = playUntil(catalog, newGame(), { story: 'ines', chapter: 'ines-1', step: 'tape-newsstand-piece' });
+  const niloOpen = playUntil(catalog, inesOpen, { story: 'nilo', chapter: 'nilo-2', step: 'taste-order' });
+  createGame(catalog, storage, () => new Date()).change(() => ({ ...niloOpen, unrolled: ['wood'], time: 'day', followed: 'teo' }));
+  await openGame(storage);
+  await playStory('teo');
+
+  expect(game.state.stories.teo.done).toEqual(['teo-1', 'teo-2', 'teo-3']);
+  expect([stepNow('nilo')?.id, stepNow('ines')?.id]).toEqual(['taste-order', 'tape-newsstand-piece']);
   expect(console.error).not.toHaveBeenCalled();
 });

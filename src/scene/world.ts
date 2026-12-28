@@ -501,7 +501,7 @@ export async function createWorld(
     const pose = passage?.climb ? poseOnStairs(passage.climb, passage.seconds) : null;
     const { isCalm } = game;
     const { cities, rolls, avatar, traffic, room, cast } = actors;
-    if (!isCalm) decorationTime += seconds;
+    decorationTime = isCalm ? 0 : decorationTime + seconds;
     if (room?.view.animate(seconds)) stage.refreshShadows();
     avatar.root.visible = cast.root.visible = !room || room.view.isOpen;
     if (!room) {

@@ -1,0 +1,8 @@
+{
+  "id": "leaf-rug",
+  "name": "Tappeto a foglia",
+  "shape": "leaf-rug",
+  "footprint": { "width": 2.4, "depth": 1.5 },
+  "surface": "floor",
+  "earnedBy": { "chapter": "teo-1" }
+}

@@ -5,12 +5,12 @@ import { friendHouse, house, tower } from './buildings';
 import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
-import { cityPoster, flavourPoster, iceCreamLamp, miniKiosk, tapeStack } from './prizes';
+import { cityPoster, flavourPoster, iceCreamLamp, leafRug, miniKiosk, smallLantern, tapeStack, towerModel } from './prizes';
 import { basketballCourt, buntingBox, carPark, footpath, noticeBoard, purpleJar, purpleSpoon, roll, square, windmill } from './props';
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
 import { cinemaCorner, photoWall, shopCounter, tapePiece, tapePieceHanging, tapeShelf, videoRecorder } from './video-shop';
-import { lampSwitch, lantern, telescope, towerLamp } from './wood';
+import { battery, emptyCase, lampSwitch, lantern, lanternGlass, lanternHandle, parrot, signpost, telescope, towerLamp, trace } from './wood';
 
 export type { Part, ShapeBuilder } from '../kit';
 
@@ -67,6 +67,16 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'tower-lamp': towerLamp,
   'lamp-switch': lampSwitch,
   telescope,
+  trace,
+  signpost,
+  'lantern-glass': lanternGlass,
+  'lantern-handle': lanternHandle,
+  battery,
+  parrot,
+  'empty-case': emptyCase,
+  'leaf-rug': leafRug,
+  'small-lantern': smallLantern,
+  'tower-model': towerModel,
 };
 
 const hideable =
