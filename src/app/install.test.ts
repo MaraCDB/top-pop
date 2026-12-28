@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInstaller, type InstallNews, type Installer } from './install';
 
 describe('createInstaller', () => {
@@ -52,6 +52,73 @@ describe('createInstaller', () => {
     choose();
     await answer;
     expect(installer.isReady).toBe(true);
+  });
+
+  describe('when the browser does not count the tap yet, as at the press of the drawn A button', () => {
+    const endTouch = (type = 'pointerup') => window.dispatchEvent(new Event(type));
+
+    beforeEach(() => {
+      Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'userActivation');
+    });
+
+    it('opens the request of the browser inside the end of the touch, once', async () => {
+      const event = sendOffer();
+      const answer = installer.install();
+      const again = installer.install();
+      expect(event.prompt).not.toHaveBeenCalled();
+      expect(installer.isReady).toBe(true);
+
+      endTouch();
+      expect(event.prompt).toHaveBeenCalledOnce();
+
+      endTouch();
+      await Promise.all([answer, again]);
+      expect(event.prompt).toHaveBeenCalledOnce();
+      expect(installer.isReady).toBe(false);
+    });
+
+    it('keeps the offer when the touch is cancelled', async () => {
+      const event = sendOffer();
+      const answer = installer.install();
+      endTouch('pointercancel');
+      await answer;
+      endTouch();
+      expect(event.prompt).not.toHaveBeenCalled();
+      expect(installer.isReady).toBe(true);
+
+      const next = installer.install();
+      endTouch();
+      await next;
+      expect(event.prompt).toHaveBeenCalledOnce();
+    });
+
+    it('asks with the offer that was waiting, and keeps a newer one', async () => {
+      const first = sendOffer();
+      const answer = installer.install();
+      const second = sendOffer();
+      endTouch();
+      await answer;
+      expect(first.prompt).toHaveBeenCalledOnce();
+      expect(second.prompt).not.toHaveBeenCalled();
+      expect(installer.isReady).toBe(true);
+    });
+
+    it('does not wait when the browser has offered nothing', async () => {
+      await expect(installer.install()).resolves.toBeUndefined();
+    });
+  });
+
+  it('opens the request at once when the tap already counts', async () => {
+    Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: true } });
+    const event = sendOffer();
+    const answer = installer.install();
+    expect(event.prompt).toHaveBeenCalledOnce();
+    await answer;
+    Reflect.deleteProperty(navigator, 'userActivation');
   });
 
   it.each([

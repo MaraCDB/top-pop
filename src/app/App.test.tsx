@@ -1205,6 +1205,23 @@ describe('App', () => {
       expect(panel()).toBeNull();
     });
 
+    it('opens the request of the browser at the end of the touch, when "Installa" is pressed with the drawn A button', async () => {
+      Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive: false } });
+      sendOffer();
+      await load();
+      wait();
+      const drawnA = document.querySelector('[data-key=Enter]')!;
+      fireEvent.pointerDown(drawnA, { button: 0 });
+      expect(panel()).toBeNull();
+      expect(prompt).not.toHaveBeenCalled();
+
+      fireEvent.pointerUp(drawnA, { button: 0 });
+      expect(prompt).toHaveBeenCalledOnce();
+      expect(game.state.installInvited).toBe(true);
+      await act(async () => {});
+      Reflect.deleteProperty(navigator, 'userActivation');
+    });
+
     it.each([
       ['Non ora', () => tap('Non ora')],
       ['X', () => tap('Chiudi')],
