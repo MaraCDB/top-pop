@@ -45,7 +45,7 @@
         "z": -0.9,
         "lines": [
           { "text": "È un pezzo di pellicola gigante. Dentro ci stanno tre foto grandi." },
-          { "text": "La stella, il campo e il mulino. Le tue tre foto stanno proprio bene!", "when": { "stars": { "resident": "ines", "atLeast": 2 } } }
+          { "text": "La stella, il campo e la pala eolica. Le tue tre foto stanno proprio bene!", "when": { "stars": { "resident": "ines", "atLeast": 2 } } }
         ]
       },
       {

@@ -247,7 +247,7 @@ Costo: forme per tutti; meccanica per bus e mezzi nuovi.
 Un capitolo ciascuna, circa 5 minuti. Usano luoghi e personaggi della prima versione. Costo: schede.
 
 - **Fornaio, "Il pane che canta":** ogni mattina dal forno esce una canzoncina. È un grillo che ha scelto il posto più caldo. Gli si fa una casetta accanto al camino.
-- **Pizzaiolo, "Una pizza per nessuno":** arriva un ordine da un indirizzo che non esiste. Seguendo gli indizi si arriva al mulino: è Teo, che si vergognava a chiedere una cena.
+- **Pizzaiolo, "Una pizza per nessuno":** arriva un ordine da un indirizzo che non esiste. Seguendo gli indizi si arriva alla pala eolica: è Teo, che si vergognava a chiedere una cena.
 - **Edicolante, "L'ultima pagina":** a un fumetto manca il finale. Il giocatore mette in ordine le vignette e ne sceglie uno. Il fumetto resta in vetrina con quel finale.
 - **Fioraio, "Il girasole testardo":** un girasole guarda sempre dalla parte sbagliata. Guarda la lanterna di Teo, che per lui è un sole più vicino.
 - **Nilo e Teo, "Gelato di mezzanotte":** Teo non ha mai assaggiato il gelato, perché di giorno dorme. Nilo prova a restare sveglio e si addormenta tre volte.

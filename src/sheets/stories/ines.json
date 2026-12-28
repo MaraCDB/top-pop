@@ -98,7 +98,7 @@
           "lines": [
             "Ho guardato la cassetta sette volte. È proprio la nostra città!",
             "Non so chi l’ha filmata, e nemmeno da dove. Però riconosco qualche posto.",
-            "Ci sono una stella gialla, un campo arancione e un mulino. Saranno ancora lì?",
+            "Ci sono una stella gialla, un campo arancione e una pala eolica. Saranno ancora lì?",
             "Vai a vedere e fai una foto a tutti e tre. Poi torna qui da me."
           ]
         },
@@ -123,11 +123,11 @@
         {
           "id": "places-windmill",
           "kind": "use",
-          "goal": "Vai al mulino e fai l’ultima foto.",
-          "hints": ["Il mulino è dalla parte destra della città, in alto.", "Dal campo da basket vai a destra e poi su, finché vedi le pale che girano."],
+          "goal": "Vai alla pala eolica e fai l’ultima foto.",
+          "hints": ["La pala eolica è dalla parte destra della città, in alto.", "Dal campo da basket vai a destra e poi su, finché vedi le pale che girano."],
           "guide": { "area": "town", "x": 44, "z": -9.6 },
           "node": "windmill",
-          "line": "Clic! Il mulino gira ancora. Tre posti su tre!"
+          "line": "Clic! La pala eolica gira ancora. Tre posti su tre!"
         },
         {
           "id": "places-missing",

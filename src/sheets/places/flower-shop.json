@@ -9,7 +9,7 @@
   "block": { "halfWidth": 2.7, "halfDepth": 2.4 },
   "opens": {},
   "lines": [
-    { "text": "Le margherite si girano sempre verso il mulino. Chissà che cosa vedono." },
+    { "text": "Le margherite si girano sempre verso la pala eolica. Chissà che cosa vedono." },
     { "text": "Un cactus ha vinto la gara di abbracci. Nessuno ha voluto arrivare secondo." },
     { "text": "Di notte i girasoli chiudono gli occhi. Domani ricominciano a cercare il sole.", "when": { "time": "night" } },
     { "text": "È primavera: i tulipani sono arrivati tutti insieme e adesso litigano per la vetrina.", "when": { "season": "spring" } },

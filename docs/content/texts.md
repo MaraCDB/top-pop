@@ -63,7 +63,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - Aiuto: Ines è dentro il negozio, accanto al banco.
 - Ines: Ho guardato la cassetta sette volte. È proprio la nostra città!
 - Ines: Non so chi l’ha filmata, e nemmeno da dove. Però riconosco qualche posto.
-- Ines: Ci sono una stella gialla, un campo arancione e un mulino. Saranno ancora lì?
+- Ines: Ci sono una stella gialla, un campo arancione e una pala eolica. Saranno ancora lì?
 - Ines: Vai a vedere e fai una foto a tutti e tre. Poi torna qui da me.
 
 #### `places-star`
@@ -82,10 +82,10 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 #### `places-windmill`
 
-- Obiettivo: Vai al mulino e fai l’ultima foto.
-- Aiuto: Il mulino è dalla parte destra della città, in alto.
+- Obiettivo: Vai alla pala eolica e fai l’ultima foto.
+- Aiuto: La pala eolica è dalla parte destra della città, in alto.
 - Aiuto: Dal campo da basket vai a destra e poi su, finché vedi le pale che girano.
-- Frase: Clic! Il mulino gira ancora. Tre posti su tre!
+- Frase: Clic! La pala eolica gira ancora. Tre posti su tre!
 
 #### `places-missing`
 
@@ -478,7 +478,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 ## Fioraio (`places/flower-shop`)
 
-- Frase: Le margherite si girano sempre verso il mulino. Chissà che cosa vedono.
+- Frase: Le margherite si girano sempre verso la pala eolica. Chissà che cosa vedono.
 - Frase: Un cactus ha vinto la gara di abbracci. Nessuno ha voluto arrivare secondo.
 - Frase (di notte): Di notte i girasoli chiudono gli occhi. Domani ricominciano a cercare il sole.
 - Frase (primavera): È primavera: i tulipani sono arrivati tutti insieme e adesso litigano per la vetrina.
@@ -546,7 +546,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `tower-case`, nome: Custodia vuota
 - `tower-case`, frase: È vuota, con una «A» cucita sopra, su un’etichetta di stoffa. Chissà di chi è.
 - `tower-telescope`, nome: Cannocchiale
-- `tower-telescope`, frase: Da qui il mulino a vento sembra un ventilatore da tavolo.
+- `tower-telescope`, frase: Da qui la pala eolica sembra un ventilatore da tavolo.
 - `tower-telescope`, frase: Se guardi dalla parte sbagliata, diventa tutto piccolissimo. Anche il tuo naso.
 
 ## Videoteca (`places/video-shop`)
@@ -561,7 +561,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `video-shop-television`, frase (da 1 stelle con ines): Ecco la città vista dall’alto! La stella gialla sembra una caramella.
 - `photo-wall`, nome: Pellicola delle foto
 - `photo-wall`, frase: È un pezzo di pellicola gigante. Dentro ci stanno tre foto grandi.
-- `photo-wall`, frase (da 2 stelle con ines): La stella, il campo e il mulino. Le tue tre foto stanno proprio bene!
+- `photo-wall`, frase (da 2 stelle con ines): La stella, il campo e la pala eolica. Le tue tre foto stanno proprio bene!
 - `cinema-corner`, nome: Angolo coperto
 - `cinema-corner`, frase: Sotto il telo c’è qualcosa di morbido. Ines dice: «Non è ancora pronto!»
 - `cinema-corner`, frase: Il telo ha i pallini bianchi. Da sotto non spunta niente, nemmeno un indizio.

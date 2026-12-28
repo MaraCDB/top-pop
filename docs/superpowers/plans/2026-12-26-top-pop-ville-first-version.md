@@ -310,7 +310,7 @@ expect(checkCatalog(withDetachedStreet)[0]).toContain('strada');
 
 - [ ] **Step 1: tavolozza.** Ogni vertice punta a una casella di una piccola texture (una per `SlotName`); una seconda texture dà la luce propria di finestre, lampioni e insegne. Stagione, giornata e notte cambiano solo le due texture. Colori di giorno: `mockup/city.js`, righe 4-6. Gradiente a tre toni 135/205/255.
 - [ ] **Step 2: contorni.** Copia della geometria con vertici fusi, disegnata dal retro in `#23264d`, spessore 0,06-0,16 secondo la distanza della camera (`distanza × 0,0016`).
-- [ ] **Step 3: forme di base:** alberi, pini, cespugli, fiori, colline, recinto, casetta con tetto e tenda, casa degli amici (`friend-house`: `closed` con persiane chiuse e cassetta della posta senza nome, `lived-in` con persiane aperte e `label` sulla cassetta), automobile, mulino, stella della rotonda, laghetto, campo da basket, lampione, panchina, bacheca, rotolo, e i quattro oggetti-luogo: televisore (casa), cestino della merenda (parco), videocassetta gigante (videoteca), torretta. Proporzioni in `mockup/city.js` e `mockup/kit.js`; disegni originali. Insegne: testo su canvas in Bagel Fat One.
+- [ ] **Step 3: forme di base:** alberi, pini, cespugli, fiori, colline, recinto, casetta con tetto e tenda, casa degli amici (`friend-house`: `closed` con persiane chiuse e cassetta della posta senza nome, `lived-in` con persiane aperte e `label` sulla cassetta), automobile, pala eolica, stella della rotonda, laghetto, campo da basket, lampione, panchina, bacheca, rotolo, e i quattro oggetti-luogo: televisore (casa), cestino della merenda (parco), videocassetta gigante (videoteca), torretta. Proporzioni in `mockup/city.js` e `mockup/kit.js`; disegni originali. Insegne: testo su canvas in Bagel Fat One.
 - [ ] **Step 4: test.** Ogni `ShapeName` costruisce almeno una parte, senza `NaN`, sotto i 6000 triangoli; `bakeParts` conserva il numero di triangoli; `apply` cambia i pixel della casella giusta e non le altre; una casetta con `variant: 'hidden'` non produce parti; `friend-house` ha parti con il colore delle finestre solo in `lived-in`, quindi di notte si illuminano solo le case abitate.
 - [ ] **Step 5: chiusura.** `feat: add the cartoon shapes and the colour palette`
 
@@ -594,7 +594,7 @@ Chiesto da Mara il 28 dicembre 2026, dopo la prova sul telefono: nelle stanze c'
 | Capitolo (a qualunque ora) | Passi | Cambia per sempre | Premio |
 |---|---|---|---|
 | 1. Il nastro a pezzi, `{ cityLevel: 1 }` | talk Ines; find tre pezzi di nastro (scaffale, dietro l'edicola, vicino alla rotonda), un passo per pezzo; order i pezzi; use videoregistratore | il televisore del negozio mostra la città dall'alto | `tape-stack` |
-| 2. I posti della cassetta, `{ stars: { ines: 1 } }` | talk Ines; use stella della rotonda; use campo da basket; use mulino; choose che cosa manca (ogni risposta porta al mare); talk Ines | parete con le tre foto | `city-poster` |
+| 2. I posti della cassetta, `{ stars: { ines: 1 } }` | talk Ines; use stella della rotonda; use campo da basket; use pala eolica; choose che cosa manca (ogni risposta porta al mare); talk Ines | parete con le tre foto | `city-poster` |
 
 - [ ] **Step 0: prima della scheda.** Due controlli nuovi in `checkCatalog`: ogni cosa che si può guardare ha almeno una frase senza `when`; la guida di un passo sta vicino all'abitante anche quando il `cast` del passo lo sposta. Decidere che cosa fa `talk` o `give` quando due storie aperte aspettano lo stesso abitante. Dividere `src/app/interactions.ts` se la seconda storia lo fa crescere.
 - [ ] **Step 1: videoteca,** che diventa `room`: videocassetta gigante che si apre, scaffali, bancone, videoregistratore, angolo ancora coperto da un telo. Apre con `{ cityLevel: 1 }`; prima, un tocco mostra `lockedLine`.
@@ -819,17 +819,18 @@ Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito
 ### Task 28: Copia dei progressi, installazione, gioco senza rete
 
 **Files:**
-- Create: `src/save/progress-code.ts`, `src/ui/ProgressCopy.tsx`, `src/service-worker.ts`
+- Create: `src/save/progress-code.ts`, `src/app/progress-file.ts`, `src/ui/ProgressCopy.tsx`, `src/service-worker.ts`
 - Modify: `vite.config.ts`, `src/ui/SettingsPanel.tsx`, `src/app/device.ts`
-- Test: `progress-code`, `ProgressCopy`, `service-worker`
+- Test: `progress-code`, `progress-file`, `ProgressCopy`, `service-worker`
 
 **Interfaces:**
-- Produces: `encodeProgress(state): Promise<string>`; `decodeProgress(text: string): Promise<{ status: 'ok'; state: GameState } | { status: 'broken' | 'newer' }>`; `isUsable(request: Request, response: Response): boolean`.
+- Produces: `encodeProgress(state): Promise<string>`; `decodeProgress(text: string): Promise<{ status: 'ok'; state: GameState } | { status: 'broken' | 'newer' }>`; `isUsable(request: Request, response: Response): boolean`; `saveProgressFile(code: string, date: Date): Promise<'shared' | 'downloaded' | 'cancelled'>`; `readProgressFile(file: File): Promise<string | null>`.
 
 - [ ] **Step 1: codice:** `TPV1-` + base64url di CRC32 (4 byte) e JSON compresso con `deflate-raw`. Spazi, a capo e apici attorno si ignorano. Limite 200 KB prima e dopo la decompressione. Il risultato passa da `readState`; `installInvited` resta quello del telefono che riceve. Prima di sostituire i progressi si chiede conferma; senza appunti (http) si mostra il testo da selezionare.
-- [ ] **Step 2: installazione.** Manifest, icone, invito e richiesta `navigator.storage.persist()` sono anticipati al Task 15b. Qui si controlla che funzionino ancora con il service worker e si aggiunge "Installa" alle impostazioni. Su iPhone arriva qui l'invito: spiega Condividi e poi "Aggiungi alla schermata Home", e offre prima la copia dei progressi, perché il gioco installato non vede quelli salvati in Safari.
-- [ ] **Step 3: senza rete.** `vite-plugin-pwa` in modalità `injectManifest`. Il Lab risponde con `index.html` ai file mancanti: `isUsable` rifiuta una risposta HTML per js, css, caratteri e immagini. Nessun `skipWaiting`: l'aggiornamento vale dall'apertura dopo.
-- [ ] **Step 4: test.**
+- [ ] **Step 2: file.** Accanto al codice, "Salva una copia" e "Apri una copia". Il file si chiama `top-pop-ville-AAAA-MM-GG.txt` e contiene lo stesso codice `TPV1-`, quindi tutto il salvataggio, giochi ospiti compresi. Il codice si prepara quando si apre il pannello, perché `navigator.share` va chiamato subito dopo il tocco. Se `navigator.canShare({ files })` dice di sì si apre la condivisione del telefono, dove si sceglie Drive o la memoria; altrimenti, o se la condivisione fallisce, il file si scarica. Chi chiude la condivisione non vede errori. "Apri una copia" usa un `<input type="file">`, rifiuta un file sopra i 200 KB prima di leggerlo e poi segue la strada del codice incollato: stessi controlli, stessa conferma, stessi messaggi. Nessun accesso con Google e nessuna richiesta ad altri siti.
+- [ ] **Step 3: installazione.** Manifest, icone, invito e richiesta `navigator.storage.persist()` sono anticipati al Task 15b. Qui si controlla che funzionino ancora con il service worker e si aggiunge "Installa" alle impostazioni. Su iPhone arriva qui l'invito: spiega Condividi e poi "Aggiungi alla schermata Home", e offre prima la copia dei progressi, perché il gioco installato non vede quelli salvati in Safari.
+- [ ] **Step 4: senza rete.** `vite-plugin-pwa` in modalità `injectManifest`. Il Lab risponde con `index.html` ai file mancanti: `isUsable` rifiuta una risposta HTML per js, css, caratteri e immagini. Nessun `skipWaiting`: l'aggiornamento vale dall'apertura dopo.
+- [ ] **Step 5: test.**
 
 ```ts
 expect(await decodeProgress(await encodeProgress(state))).toEqual({ status: 'ok', state });
@@ -839,9 +840,9 @@ expect((await decodeProgress('ciao')).status).toBe('broken');
 expect(isUsable(scriptRequest, htmlResponse)).toBe(false);
 ```
 
-  Un codice rotto lascia `top-pop:save` identico e mostra "Questo codice è rovinato. I tuoi progressi non sono cambiati".
-- [ ] **Step 5: prova sul Pocophone** via USB su `localhost`: installare, spegnere la rete, giocare; poi pubblicare in locale una build nuova e vederla alla seconda apertura.
-- [ ] **Step 6: chiusura,** con revisione di sicurezza. `feat: add the progress code, install and offline play`
+  Un codice rotto lascia `top-pop:save` identico e mostra "Questo codice è rovinato. I tuoi progressi non sono cambiati". Per il file: condivisione riuscita, chiusa e fallita; telefono o PC senza condivisione; file salvato e riaperto con lo stesso stato; file troppo grande, vuoto o di un altro tipo rifiutato senza toccare `top-pop:save`; conferma negata, niente cambia.
+- [ ] **Step 6: prova sul Pocophone** via USB su `localhost`: salvare una copia su Drive e una nella memoria e riaprirle; installare, spegnere la rete, giocare; poi pubblicare in locale una build nuova e vederla alla seconda apertura.
+- [ ] **Step 7: chiusura,** con revisione di sicurezza. `feat: add the progress copy, install and offline play`
 
 ### Task 29: Controlli finali
 

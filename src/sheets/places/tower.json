@@ -56,7 +56,7 @@
         "angle": 0.9,
         "block": { "radius": 1 },
         "lines": [
-          { "text": "Da qui il mulino a vento sembra un ventilatore da tavolo." },
+          { "text": "Da qui la pala eolica sembra un ventilatore da tavolo." },
           { "text": "Se guardi dalla parte sbagliata, diventa tutto piccolissimo. Anche il tuo naso." }
         ]
       }
