@@ -43,12 +43,13 @@ export function createHintClock(): HintClock {
 }
 
 /**
- * Returns the entries of the mission note: one for each story that can go on, with the goal and the hint of its step, one for each story already begun that waits for something else, with whom to help in `waitsFor`, and one for each piece ready to unroll.
+ * Returns the entries of the mission note: one for each story that can go on, with the goal and the hint of its step, one for each story already begun that waits for something else, with whom to help in `waitsFor`, and one for each piece ready to unroll. The followed story comes first.
  * `hasPuzzle` tells that the step in progress is a puzzle, which can be opened from the note.
  */
 export function missionNotes(state: GameState, catalog: Catalog): Note[] {
   const followed = followedStory(state, catalog);
-  const stories = Object.values(catalog.stories).flatMap(({ id: story, leader: resident }): Note[] => {
+  const sheets = Object.values(catalog.stories).sort((first, second) => Number(second.id === followed) - Number(first.id === followed));
+  const stories = sheets.flatMap(({ id: story, leader: resident }): Note[] => {
     const scene = sceneOf(state, catalog, story);
     const { done, hint } = progressOf(state, story);
     if (scene) {

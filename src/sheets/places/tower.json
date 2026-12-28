@@ -1,0 +1,54 @@
+{
+  "id": "tower",
+  "name": "Torretta",
+  "kind": "room",
+  "at": { "area": "wood", "x": 10, "z": -10.2 },
+  "door": { "x": 10, "z": -7 },
+  "shape": "tower",
+  "variant": "hidden",
+  "block": { "radius": 2.4 },
+  "opens": {},
+  "lockedLine": "La torretta è chiusa. Si apre quando aiuti Teo con la vecchia lanterna.",
+  "lines": [],
+  "interior": {
+    "entry": { "x": 0, "z": 5.4 },
+    "nodes": [
+      {
+        "id": "tower-lamp-switch",
+        "name": "Interruttore",
+        "shape": "lamp-switch",
+        "x": -5.65,
+        "z": 1,
+        "block": { "radius": 1.2 },
+        "lines": [
+          { "text": "È una leva grande, con il pomello giallo. In su fa «clic», in giù fa «clac»." }
+        ]
+      },
+      {
+        "id": "tower-lamp-inside",
+        "name": "Lampada della torretta",
+        "shape": "tower-lamp",
+        "x": -6.7,
+        "z": 0.9,
+        "scale": 0.4,
+        "block": { "radius": 0.8 },
+        "lines": [
+          { "text": "È uguale a quella sul tetto, ma piccola. Così sai sempre che cosa fa la sorella grande." }
+        ]
+      },
+      {
+        "id": "tower-telescope",
+        "name": "Cannocchiale",
+        "shape": "telescope",
+        "x": 5.9,
+        "z": 1,
+        "angle": 0.9,
+        "block": { "radius": 1 },
+        "lines": [
+          { "text": "Da qui il mulino a vento sembra un ventilatore da tavolo." },
+          { "text": "Se guardi dalla parte sbagliata, diventa tutto piccolissimo. Anche il tuo naso." }
+        ]
+      }
+    ]
+  }
+}

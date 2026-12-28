@@ -10,6 +10,7 @@ import { basketballCourt, buntingBox, carPark, footpath, noticeBoard, purpleJar,
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
 import { cinemaCorner, photoWall, shopCounter, tapePiece, tapePieceHanging, tapeShelf, videoRecorder } from './video-shop';
+import { lampSwitch, lantern, telescope, towerLamp } from './wood';
 
 export type { Part, ShapeBuilder } from '../kit';
 
@@ -62,6 +63,10 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'tape-piece-hanging': tapePieceHanging,
   'tape-stack': tapeStack,
   'city-poster': cityPoster,
+  lantern,
+  'tower-lamp': towerLamp,
+  'lamp-switch': lampSwitch,
+  telescope,
 };
 
 const hideable =

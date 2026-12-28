@@ -157,7 +157,7 @@ export const stepSchema = z.discriminatedUnion('kind', [
     kind: z.literal('choose'),
     resident: z.string(),
     question: z.string(),
-    options: z.array(z.strictObject({ id: z.string(), text: z.string(), reply: z.string(), change: change.optional() })),
+    options: z.array(z.strictObject({ id: z.string(), text: z.string(), reply: z.string(), changes: z.array(change).optional() })),
   }),
   z.strictObject({ ...stepBaseSchema.shape, kind: z.literal('use'), node: z.string(), line: z.string() }),
   z.strictObject({

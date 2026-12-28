@@ -175,19 +175,19 @@
               "id": "pyjamas",
               "text": "Gusto Pigiama",
               "reply": "Gusto Pigiama! Si mangia in pantofole. Lo scrivo subito sulla lavagna.",
-              "change": { "node": "blackboard-pyjamas", "variant": "pyjamas" }
+              "changes": [{ "node": "blackboard-pyjamas", "variant": "pyjamas" }]
             },
             {
               "id": "sofa",
               "text": "Gusto Divano",
               "reply": "Gusto Divano! È comodo già al primo morso. Lo scrivo subito sulla lavagna.",
-              "change": { "node": "blackboard-sofa", "variant": "sofa" }
+              "changes": [{ "node": "blackboard-sofa", "variant": "sofa" }]
             },
             {
               "id": "saturday",
               "text": "Gusto Sabato",
               "reply": "Gusto Sabato! Così è festa anche di martedì. Lo scrivo subito sulla lavagna.",
-              "change": { "node": "blackboard-saturday", "variant": "saturday" }
+              "changes": [{ "node": "blackboard-saturday", "variant": "saturday" }]
             }
           ]
         }

@@ -381,6 +381,18 @@ describe('activeChanges', () => {
     expect(answered.stories.nilo.done).not.toContain('nilo-3');
     expect(activeChanges(answered, sheets)).toContainEqual({ node: 'bench-1', variant: 'saturday' });
   });
+
+  it('puts in force everything that an answer changes', () => {
+    const sheets = threeStoriesCatalog();
+    const [choice] = sheets.stories.nilo.chapters[2].steps;
+    const changes = [
+      { node: 'lamp-outside', variant: 'yellow' },
+      { node: 'lamp-inside', variant: 'yellow' },
+    ];
+    if (choice.kind === 'choose') choice.options[0].changes = changes;
+
+    expect(activeChanges(playUntil(sheets, start, { story: 'nilo', chapter: 'nilo-3' }), sheets).slice(-2)).toEqual(changes);
+  });
 });
 
 describe('residentSpot and isPresent', () => {

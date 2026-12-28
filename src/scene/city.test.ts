@@ -13,6 +13,7 @@ import { createCity, listHiddenPlants, listPlants, type City } from './city';
 import { startingQuality } from './quality';
 import { createPalette, outlineMaterial } from './palette';
 import type { Body } from './pick';
+import { LANTERN_FLAME } from './shapes/wood';
 import { createSignTexture } from './sign-texture';
 
 vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
@@ -218,6 +219,70 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     expect(freed).toHaveBeenCalledOnce();
     applyLook(lit);
     expect(litLamps()).toEqual([24]);
+  });
+
+  describe('the lantern of the wood', () => {
+    const night = { ...BASE_LOOK, glow: { ...BASE_LOOK.glow, lamp: 1 } };
+
+    async function buildWood(variant: string) {
+      const source = loadCatalog();
+      source.pieces.wood.nodes.find(({ id }) => id === 'wood-lantern')!.variant = variant;
+      source.seasons.winter.layer.variants = { 'wood-lantern': 'lit' };
+      const wood = createCity(source, [source.pieces.wood], createPalette(), BASE_LOOK, new AbortController().signal);
+      for (const step of wood.groups.flat()) await step();
+      wood.applyLook(BASE_LOOK);
+      const lampPools = () =>
+        meshesOf(wood.root)
+          .filter(({ material }) => (material as Material).blending === AdditiveBlending)
+          .reduce((sum, { geometry }) => sum + geometry.getAttribute('position').count / 4, 0);
+      const flames = () => {
+        const groups: Object3D[] = [];
+        wood.root.traverse((node) => {
+          if (node.position.y === LANTERN_FLAME[1]) groups.push(node);
+        });
+        return groups;
+      };
+      return { wood, lampPools, flames };
+    }
+
+    it('blinks slowly while it is broken, only at night and without ever going out', async () => {
+      const { wood, flames } = await buildWood('broken');
+      const [flame] = flames();
+      expect(flame.visible).toBe(false);
+
+      wood.applyLook(night);
+      expect(flame.visible).toBe(true);
+      const sizes = Array.from({ length: 50 }, (_, index) => {
+        wood.animate(index / 10);
+        return flame.scale.x;
+      });
+      expect(sizes[0]).toBeCloseTo(1);
+      expect(Math.min(...sizes)).toBeCloseTo(0.4, 1);
+      wood.applyLook(BASE_LOOK);
+      expect(flame.visible).toBe(false);
+    });
+
+    it('has light around it when it is repaired, and no flame that blinks', async () => {
+      const { wood, lampPools, flames } = await buildWood('broken');
+      const before = lampPools();
+      expect(wood.applyLook({ ...night, variants: { 'wood-lantern': 'lit' } })).toBe(true);
+
+      expect(lampPools()).toBe(before + 1);
+      expect(flames()).toEqual([]);
+    });
+
+    it('is not there while it is hidden, like the path to a hidden place', async () => {
+      const { wood, flames } = await buildWood('hidden');
+      const withTower = loadCatalog();
+      delete withTower.places.tower.variant;
+      const open = createCity(withTower, [withTower.pieces.wood], createPalette(), BASE_LOOK, new AbortController().signal);
+      for (const step of open.groups.flat()) await step();
+
+      expect(flames()).toEqual([]);
+      expect(wood.bodies).toEqual([]);
+      expect(open.bodies.map(({ id }) => id)).toEqual(['tower']);
+      expect(verticesDrawn(open.root)).toBeGreaterThan(verticesDrawn(wood.root));
+    });
   });
 
   it('dresses the plants with the crown of the look it is built with', async () => {

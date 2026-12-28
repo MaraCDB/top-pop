@@ -28,10 +28,12 @@ describe('MissionNote', () => {
   const onFollow = vi.fn();
   const onOpenPuzzle = vi.fn();
   const onClose = vi.fn();
+  const controls = createControls();
+  const note = (notes: Note[]) => (
+    <MissionNote catalog={catalog} controls={controls} notes={notes} onTakeThere={onTakeThere} onFollow={onFollow} onOpenPuzzle={onOpenPuzzle} onClose={onClose} />
+  );
   const open = (notes: Note[]) => {
-    const page = render(
-      <MissionNote catalog={catalog} controls={createControls()} notes={notes} onTakeThere={onTakeThere} onFollow={onFollow} onOpenPuzzle={onOpenPuzzle} onClose={onClose} />,
-    );
+    const page = render(note(notes));
     act(() => void vi.advanceTimersByTime(SETTLED));
     return page;
   };
@@ -80,6 +82,17 @@ describe('MissionNote', () => {
     expect(onFollow).toHaveBeenCalledExactlyOnceWith('baker');
     fireEvent.click(entry('Duilio: Il pane').getByRole('button', { name: texts['open-puzzle'] }));
     expect(onOpenPuzzle).toHaveBeenCalledExactlyOnceWith('baker');
+  });
+
+  it('keeps the focus on the pressed button when its story moves to the top', () => {
+    const { rerender } = open([nilo, baker]);
+    const button = entry('Duilio: Il pane').getByRole('button', { name: texts.follow });
+    button.focus();
+    rerender(note([{ ...baker, isFollowed: true }, { ...nilo, isFollowed: false }]));
+
+    expect(screen.getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)).toEqual(['Duilio: Il pane', 'Nilo: Il gelato']);
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent).toBe(texts.followed);
   });
 
   it('names whom to help for a story that waits, and leaves nothing to press on it', () => {

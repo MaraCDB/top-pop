@@ -30,7 +30,8 @@ const streetPoints = pointsOf(pieces.town);
 const edge = smoothOutline(outline).map(([x, z]) => ({ x: x * WALKABLE_SCALE, z: z * WALKABLE_SCALE }));
 
 const solidNodes = solidsOf(pieces.town);
-const solidPlaces = Object.values(places).flatMap(({ id, at, block }): Solid[] => (block ? [{ id, x: at.x, z: at.z, block }] : []));
+const placesIn = (area: string) => Object.values(places).flatMap(({ id, at, block }): Solid[] => (block && at.area === area ? [{ id, x: at.x, z: at.z, block }] : []));
+const solidPlaces = placesIn('town');
 const solids = [...solidPlaces, ...solidNodes];
 const byShape = (...shapes: string[]) => nodes.filter(({ shape }) => shapes.includes(shape));
 const withId = (ids: string[]) => solids.filter(({ id }) => ids.includes(id));
@@ -67,6 +68,7 @@ describe('the town', () => {
       newsstand: ['shop', 'town', 6.4, -13.75],
       bakery: ['shop', 'town', -29.25, 8.5],
       'flower-shop': ['shop', 'town', -44, 8.5],
+      tower: ['room', 'wood', 10, -10.2],
     });
   });
 
@@ -138,7 +140,9 @@ describe('the town', () => {
     const visits = things.map((visitable) => ({ ...visitable, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
     const isPassage = ({ id, leadsTo }: (typeof visits)[number]) => leadsTo !== undefined || findZone(id, catalog) !== undefined;
 
-    expect(visits.filter(({ front }) => front.area in pieces)).toHaveLength(Object.keys(places).length + byShape('friend-house').length);
+    const placesInSight = Object.values(places).filter(({ variant }) => variant !== 'hidden');
+
+    expect(visits.filter(({ front }) => front.area in pieces)).toHaveLength(placesInSight.length + byShape('friend-house').length);
     expect(visits.filter(isPassage).map(({ id }) => id)).toEqual(expect.arrayContaining(['home', 'park', 'home-door', 'home-stairs', 'home-stairs-down']));
     expect(visits.filter((visit) => ![visit.label, visit.title, ...(isPassage(visit) ? [] : [visit.line])].every((text) => text?.trim())).map(({ id }) => id)).toEqual([]);
   });
@@ -170,7 +174,7 @@ describe('the rolled pieces', () => {
 });
 
 describe('the wood', () => {
-  const TOWER: Solid = { id: 'tower', x: 10, z: -10.2, block: { radius: 2.4 } };
+  const [tower] = placesIn('wood');
   const { wood } = pieces;
   const woodSolids = solidsOf(wood);
   const woodStreet = pointsOf(wood);
@@ -189,8 +193,8 @@ describe('the wood', () => {
     const path = wood.nodes.find(({ shape }) => shape === 'footpath')!;
 
     expect(wood.streets[0].points[0]).toEqual([0, 0]);
-    expect(path.x).toBe(TOWER.x);
-    expect(woodSolids.filter((solid) => gapBetween(TOWER, solid) < NARROWEST_GAP).map(({ id }) => id)).toEqual([]);
+    expect(path.x).toBe(tower.x);
+    expect(woodSolids.filter((solid) => gapBetween(tower, solid) < NARROWEST_GAP).map(({ id }) => id)).toEqual([]);
   });
 
   it('shows in the show every tree once, from the joint to the far end', () => {
@@ -206,7 +210,7 @@ describe('the plants without a block', () => {
   it.each(Object.values(pieces).map((piece) => ({ piece, id: piece.id })))('do not stand inside an obstacle or one inside the other in $id', ({ piece }) => {
     const SHARED = 0.4;
     const plants = piece.nodes.filter(({ shape, block }) => !block && ['bush', 'flower'].includes(shape)).map((plant): Solid => ({ ...plant, block: { radius: 0 } }));
-    const obstacles = [...solidsOf(piece), ...(piece.id === 'town' ? solidPlaces : [])];
+    const obstacles = [...solidsOf(piece), ...placesIn(piece.id)];
 
     expect(pairsOf(plants, obstacles).filter(({ gap }) => gap <= 0)).toEqual([]);
     expect(pairsOf(plants, plants).filter(({ gap }) => gap < SHARED)).toEqual([]);
@@ -263,6 +267,15 @@ describe('the rooms', () => {
 
     expect(nodes.map(({ id }) => id)).toEqual(expect.arrayContaining(['video-shop-television', 'video-recorder', 'photo-wall', 'cinema-corner']));
     expect(nodes.find(({ id }) => id === 'cinema-corner')).toMatchObject({ shape: 'cinema-corner', variant: 'covered' });
+  });
+
+  it('has the tower with its switch, its lamp and its telescope, out of sight with the lantern until the story that opens it', () => {
+    const inSight = listVisitables(catalog, { ...newGame(), unrolled: Object.keys(pieces) }).map(({ id }) => id);
+    const waiting = pieces.wood.nodes.filter(({ variant }) => variant === 'hidden').map(({ id }) => id);
+
+    expect(places.tower.interior!.nodes.map(({ id }) => id)).toEqual(['tower-lamp-switch', 'tower-lamp-inside', 'tower-telescope']);
+    expect(waiting).toEqual(['wood-lantern', 'tower-lamp']);
+    expect(['tower', ...waiting].filter((id) => inSight.includes(id))).toEqual([]);
   });
 
   it.each(rooms.map((place) => ({ id: place.id, nodes: place.interior!.nodes, walls: buildRoomArea(place).bounds })))(

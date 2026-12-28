@@ -127,7 +127,7 @@ export function listUsedNodes({ stories }: Catalog): string[] {
 export function listChangeableNodes(catalog: Catalog): Set<string> {
   const chapters = Object.values(catalog.stories).flatMap((story) => story.chapters);
   const options = chapters.flatMap(({ steps }) => steps.flatMap((step) => (step.kind === 'choose' ? step.options : [])));
-  const changes = [...chapters.flatMap((chapter) => chapter.changes), ...options.flatMap(({ change }) => change ?? [])];
+  const changes = [...chapters.flatMap((chapter) => chapter.changes), ...options.flatMap(({ changes: chosen }) => chosen ?? [])];
   const layers = [...Object.values(catalog.seasons), ...Object.values(catalog.days)].map(({ layer }) => layer);
   return new Set([...changes.map(({ node }) => node), ...layers.flatMap(({ variants }) => Object.keys(variants ?? {}))]);
 }

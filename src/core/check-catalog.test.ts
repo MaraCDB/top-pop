@@ -169,7 +169,7 @@ describe('checkCatalog', () => {
             resident: 'nilo',
             question: 'Quale?',
             options: [
-              { id: 'red', text: 'Rosso', reply: 'Bene.', change: { node: 'wall', variant: 'hidden' } },
+              { id: 'red', text: 'Rosso', reply: 'Bene.', changes: [{ node: 'wall', variant: 'hidden' }] },
               { id: 'red', text: 'Blu', reply: long },
             ],
             goal: 'Scegli',
@@ -230,7 +230,7 @@ describe('checkCatalog', () => {
         'stories/nilo.json, campo chapters.0.cast.0',
         'stories/nilo.json, campo chapters.0.steps.2.node',
         'stories/nilo.json, campo chapters.0.steps.3.options.1.id',
-        'stories/nilo.json, campo chapters.0.steps.3.options.0.change.node',
+        'stories/nilo.json, campo chapters.0.steps.3.options.0.changes.0.node',
         'stories/nilo.json, campo chapters.0.steps.3.options.1.reply',
         'stories/nilo.json, campo chapters.0.steps.4.pieces.1.id',
         'stories/nilo.json, campo chapters.0.steps.4.pieces.1.text',
@@ -307,7 +307,7 @@ describe('checkCatalog', () => {
           const change = { node: 'hut', variant };
           catalog.pieces.town.nodes.push({ id: 'hut', shape: 'friend-house', x: 5, z: -6 });
           catalog.stories.nilo.chapters[0].changes = [change];
-          stepsOf(catalog).push({ id: 'pick', goal, hints, guide, kind: 'choose', resident: 'nilo', question: 'Quale?', options: [{ id: 'red', text: 'Rosso', reply: 'Bene.', change }] });
+          stepsOf(catalog).push({ id: 'pick', goal, hints, guide, kind: 'choose', resident: 'nilo', question: 'Quale?', options: [{ id: 'red', text: 'Rosso', reply: 'Bene.', changes: [change] }] });
         }),
       );
 
@@ -315,8 +315,20 @@ describe('checkCatalog', () => {
     expect(errorsWith('hidden')).toEqual([]);
     expect(errorsWith('castle').toSorted()).toEqual([
       'stories/nilo.json, campo chapters.0.changes.0.variant: l\'aspetto di friend-house "castle" non esiste',
-      'stories/nilo.json, campo chapters.0.steps.2.options.0.change.variant: l\'aspetto di friend-house "castle" non esiste',
+      'stories/nilo.json, campo chapters.0.steps.2.options.0.changes.0.variant: l\'aspetto di friend-house "castle" non esiste',
     ]);
+  });
+
+  it('reports an object to find that two stories share, but not one that the same story asks for twice', () => {
+    const findTape = (id: string): Step => ({ ...threeStoriesCatalog().stories.ines.chapters[0].steps[0], id });
+    const errorsWith = (story: string) => {
+      const catalog = threeStoriesCatalog();
+      catalog.stories[story].chapters[1].steps.push(findTape('find-tape-again'));
+      return checkCatalog(catalog);
+    };
+
+    expect(errorsWith('ines')).toEqual([]);
+    expect(errorsWith('nilo')).toEqual([expect.stringMatching(/stories\/nilo\.json, campo chapters\.1\.steps\.1\.object: .*tape.*stories\/ines\.json/)]);
   });
 
   it('reads the sentence of a ready roll as every other text', () => {

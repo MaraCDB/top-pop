@@ -383,6 +383,17 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 - Quando è chiuso: Oggi la campanella ha suonato la sigla di un cartone. Nessuno sa chi è stato.
 
+## Torretta (`places/tower`)
+
+- Quando è chiuso: La torretta è chiusa. Si apre quando aiuti Teo con la vecchia lanterna.
+- `tower-lamp-switch`, nome: Interruttore
+- `tower-lamp-switch`, frase: È una leva grande, con il pomello giallo. In su fa «clic», in giù fa «clac».
+- `tower-lamp-inside`, nome: Lampada della torretta
+- `tower-lamp-inside`, frase: È uguale a quella sul tetto, ma piccola. Così sai sempre che cosa fa la sorella grande.
+- `tower-telescope`, nome: Cannocchiale
+- `tower-telescope`, frase: Da qui il mulino a vento sembra un ventilatore da tavolo.
+- `tower-telescope`, frase: Se guardi dalla parte sbagliata, diventa tutto piccolissimo. Anche il tuo naso.
+
 ## Videoteca (`places/video-shop`)
 
 - Quando è chiuso: Una cassetta è tornata senza etichetta. La signora Ines giura che dentro c’è la città vista dall’alto.

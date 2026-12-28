@@ -239,7 +239,7 @@ export function activeChanges(state: GameState, catalog: Catalog): Change[] {
     const { done, choices } = progressOf(state, id);
     return chapters.flatMap((chapter) => {
       const chosen = chapter.steps.flatMap((step) =>
-        step.kind === 'choose' ? (step.options.find((option) => option.id === choices[step.id])?.change ?? []) : [],
+        step.kind === 'choose' ? (step.options.find((option) => option.id === choices[step.id])?.changes ?? []) : [],
       );
       return done.includes(chapter.id) ? [...chosen, ...chapter.changes] : chosen;
     });

@@ -51,6 +51,14 @@ describe('missionNotes', () => {
     ]);
   });
 
+  it('puts the followed story first and leaves the others in the order of the catalog', () => {
+    const state = reach('nilo', 'nilo-2');
+    const storiesWith = (followed: string) => missionNotes({ ...state, followed }, catalog).flatMap((note) => (note.kind === 'story' ? [note.story] : []));
+
+    expect(storiesWith('ines')).toEqual(['ines', 'nilo']);
+    expect(storiesWith('nilo')).toEqual(['nilo', 'ines']);
+  });
+
   it('passes to the second hint after more help', () => {
     const begun = advanceStory(newGame(), catalog, { type: 'start', story: 'nilo' }).state;
     expect(noteOf('nilo', advanceStory(begun, catalog, { type: 'moreHelp', story: 'nilo' }).state)).toMatchObject({ hint: 'Guarda meglio.' });

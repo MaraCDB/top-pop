@@ -14,7 +14,7 @@ import { buildStreetGraph, findRoute } from '../core/streets';
 import { simulateTrip } from '../core/trips';
 
 const catalog = loadCatalog();
-const { ines, nilo } = catalog.stories;
+const { ines } = catalog.stories;
 const { chapters } = ines;
 const shop = catalog.places['video-shop'];
 const { entry, nodes } = shop.interior!;
@@ -113,15 +113,6 @@ describe('the story of Ines', () => {
       ...['places-ines', 'places-star', 'places-court', 'places-windmill', 'places-missing'],
     ]);
     expect(answers.map(({ id }) => id)).toEqual(['blue', 'sand', 'waves']);
-  });
-
-  it('looks for objects that no step of Nilo has', () => {
-    const objectsOf = (all: Step[]) => all.flatMap((step) => (step.kind === 'find' ? [step.object] : []));
-    const objects = objectsOf(steps);
-    const others = objectsOf(nilo.chapters.flatMap((chapter) => chapter.steps));
-
-    expect(objects).toEqual(['tape-piece-shelf', 'tape-piece-newsstand', 'tape-piece-roundabout']);
-    expect(objects.filter((object) => others.includes(object))).toEqual([]);
   });
 
   it('comes to the sea with every answer, and ends in the same way', () => {

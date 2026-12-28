@@ -115,7 +115,7 @@ export function threeStoriesCatalog(): Catalog {
             resident: 'nilo',
             question: 'Come si chiama?',
             options: [
-              { id: 'saturday', text: 'Sabato', reply: 'Bello.', change: { node: 'bench-1', variant: 'saturday' } },
+              { id: 'saturday', text: 'Sabato', reply: 'Bello.', changes: [{ node: 'bench-1', variant: 'saturday' }] },
               { id: 'sunday', text: 'Domenica', reply: 'Bello.' },
             ],
           }),

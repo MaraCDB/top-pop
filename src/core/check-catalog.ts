@@ -57,6 +57,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
   const nodeFiles = new Map<string, string>();
   const nodeShapes = new Map<string, ShapeName>();
   const chapterFiles = new Map<string, string>();
+  const objectFiles = new Map<string, string>();
 
   const report = (file: string, field: string, message: string) => errors.push(`${file}, campo ${field}: ${message}`);
   const sheetsOf = <Folder extends SheetFolder>(folder: Folder) =>
@@ -225,10 +226,10 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
         checkText(file, `${field}.question`, step.question);
         checkCanFinish(file, `${field}.options`, step.options, 'scelta senza risposte');
         claimLocalIds(file, `${field}.options`, step.options);
-        step.options.forEach(({ text, reply, change }, index) => {
+        step.options.forEach(({ text, reply, changes }, index) => {
           checkText(file, `${field}.options.${index}.text`, text);
           checkText(file, `${field}.options.${index}.reply`, reply);
-          if (change) checkChange(file, `${field}.options.${index}.change`, change);
+          changes?.forEach((change, changeIndex) => checkChange(file, `${field}.options.${index}.changes.${changeIndex}`, change));
         });
         checkMeeting(file, field, step, step.resident);
         break;
@@ -346,6 +347,9 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
       chapter.steps.forEach((step, index) => {
         claimId(stepFiles, 'passo', step.id, file, `${field}.steps.${index}.id`);
         checkStep(file, `${field}.steps.${index}`, step);
+        if (step.kind === 'find' && objectFiles.get(step.object) !== file) {
+          claimId(objectFiles, 'oggetto da trovare', step.object, file, `${field}.steps.${index}.object`);
+        }
       });
       chapter.changes.forEach((change, index) => checkChange(file, `${field}.changes.${index}`, change));
       chapter.rewards.forEach((item, index) => checkReward(file, `${field}.rewards.${index}`, sheet, chapter.id, item));

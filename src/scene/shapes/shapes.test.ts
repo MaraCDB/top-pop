@@ -21,6 +21,8 @@ const VARIANTS: Partial<Record<ShapeName, string[]>> = {
   'tv-set': ['giant', 'city-view'],
   'photo-wall': ['with-photos'],
   'cinema-corner': ['covered'],
+  lantern: ['broken', 'lit'],
+  'tower-lamp': ['yellow', 'light-blue', 'white'],
 };
 const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower', 'blackboard'];
 const MAX_TRIANGLES = 6000;
@@ -143,6 +145,30 @@ describe('shapes', () => {
 
   it.each(['tape-piece', 'tape-piece-hanging'] as const)('keeps the whole %s within reach of a tap, or the tap opens the furniture behind', (name) => {
     expect(boundsOf(shapes[name]({ crown: 'green' })).max.y).toBeLessThan(TAP_HEIGHT);
+  });
+
+  it.each(['lantern', 'lamp-switch', 'telescope'] as const)('keeps %s about one unit wide and low enough for a tap, in every variant', (name) => {
+    for (const variant of [undefined, ...(VARIANTS[name] ?? [])]) {
+      const { min, max } = boundsOf(shapes[name]({ crown: 'green', variant }));
+      expect(max.y, variant).toBeLessThan(TAP_HEIGHT);
+      expect(max.x - min.x, variant).toBeGreaterThan(0.8);
+      expect(max.x - min.x, variant).toBeLessThan(1.3);
+    }
+  });
+
+  it('gives a flame of its own to the broken lantern only, and a bright lamp to the lit one only', () => {
+    const lightsOf = (variant: string) => LIGHT_SLOTS.filter((slot) => slotsOf(shapes.lantern({ crown: 'green', variant })).has(slot));
+
+    expect(lightsOf('without-flame')).toEqual([]);
+    expect(lightsOf('flame')).toEqual(['sign-yellow']);
+    expect(lightsOf('broken')).toEqual(['sign-yellow']);
+    expect(lightsOf('lit')).toEqual(['lamp']);
+  });
+
+  it('lights the lamp of the tower in the colour of its variant, and leaves it off without one', () => {
+    const lightsOf = (variant?: string) => LIGHT_SLOTS.filter((slot) => slotsOf(shapes['tower-lamp']({ crown: 'green', variant })).has(slot));
+
+    expect([undefined, ...VARIANTS['tower-lamp']!].map(lightsOf)).toEqual([[], ['sign-yellow'], ['screen'], ['lamp']]);
   });
 
   it('shows the city and the photos in the same colours all year round', () => {

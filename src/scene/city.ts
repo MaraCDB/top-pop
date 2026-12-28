@@ -13,6 +13,7 @@ import { shownPlants, type Quality } from './quality';
 import { createReveal, POP_LENGTH, type Reveal, type RisingVertices } from './reveal';
 import { shapes } from './shapes';
 import { WINDMILL_HUB } from './shapes/props';
+import { LANTERN_FLAME } from './shapes/wood';
 import { createSignTexture } from './sign-texture';
 import { disposeMaterial } from './stage';
 
@@ -33,6 +34,8 @@ interface Mover {
   still: string;
   moving: string;
   pivot: Triple;
+  variant?: string;
+  isNightOnly?: boolean;
   turn(pivot: Group, seconds: number): void;
 }
 
@@ -76,9 +79,16 @@ const MOVERS: Partial<Record<ShapeName, Mover>> = {
     pivot: [0, 0, 0],
     turn: ({ rotation }, seconds) => (rotation.y = Math.sin(seconds * 0.8) * 0.3),
   },
+  lantern: {
+    variant: 'broken',
+    still: 'without-flame',
+    moving: 'flame',
+    pivot: LANTERN_FLAME,
+    isNightOnly: true,
+    turn: ({ scale }, seconds) => scale.setScalar(0.7 + Math.cos(seconds * 1.5) * 0.3),
+  },
 };
 const HIDDEN = 'hidden';
-const LAMP = 'street-lamp';
 const FRIEND_HOUSE = 'friend-house';
 const PLANT_ID = /^(tree|pine|bush|flower)-\d+$/;
 const CELL_WIDTH = 25;
@@ -99,6 +109,7 @@ export function listHiddenPlants(pieces: PieceSheet[], quality: Pick<Quality, 't
   return pieces.map(listPlants).flatMap((plants) => plants.slice(shownPlants(plants.length, quality)));
 }
 
+const isLamp = ({ shape, variant }: SceneNode) => (shape === 'street-lamp' && variant !== HIDDEN) || (shape === 'lantern' && variant === 'lit');
 const itemMatrix = ({ x, z, angle = 0, scale = 1 }: Item) => placement([x, 0, z], [0, angle, 0], [scale, scale, scale]);
 const vertexCount = (geometry: BufferGeometry) => geometry.index?.count ?? geometry.getAttribute('position').count;
 const withVertices = (geometries: BufferGeometry[]) => geometries.filter((geometry) => geometry.hasAttribute('position'));
@@ -177,7 +188,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
   const grounds: BufferGeometry[] = [];
   let { variants } = look;
   let drawnCells: DrawnCell[] = [];
-  let turning: { parent: Group; pivot: Group; turn: Mover['turn'] }[] = [];
+  let turning: (Pick<Mover, 'turn' | 'isNightOnly'> & { parent: Group; pivot: Group })[] = [];
   const plantsOf = new Map(pieces.map((piece) => [piece.id, listPlants(piece)]));
   const plantOrder = new Map([...plantsOf.values()].flatMap((ids) => ids.map((id, order) => [id, order])));
   const ground: BuildStep[] = [];
@@ -234,7 +245,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
   }
 
   function addHalo({ id, nodes }: PieceSheet) {
-    const lamps = nodes.filter((node) => node.shape === LAMP && dress(node).variant !== HIDDEN);
+    const lamps = nodes.filter((node) => isLamp(dress(node)));
     if (lamps.length === 0) return;
     const halo = createLampHalos(lamps);
     halos.push(halo);
@@ -247,9 +258,14 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     else parent.add(new Mesh(geometry, new MeshBasicMaterial({ map, transparent: true })));
   }
 
+  function moverOf({ shape, variant }: Item): Mover | undefined {
+    const mover = variant === HIDDEN ? undefined : MOVERS[shape];
+    return mover?.variant === undefined || mover.variant === variant ? mover : undefined;
+  }
+
   async function addItem(cell: Cell, item: Item) {
     const { parent } = cell;
-    const mover = item.variant === HIDDEN ? undefined : MOVERS[item.shape];
+    const mover = moverOf(item);
     const parts = placeParts(buildItem(mover ? { ...item, variant: mover.still } : item), itemMatrix(item));
     if (parts.length === 0) return;
     const order = plantOrder.get(item.id);
@@ -261,7 +277,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     for (const part of parts) if (part.sign) await addSign(parent, part);
   }
 
-  function addMover(parent: Group, item: Item, { moving, pivot: [x, y, z], turn }: Mover) {
+  function addMover(parent: Group, item: Item, { moving, pivot: [x, y, z], turn, isNightOnly }: Mover) {
     const { fill, outline } = bakeParts(placeParts(buildItem({ ...item, variant: moving }), placement([-x, -y, -z])));
     const holder = new Group();
     holder.applyMatrix4(itemMatrix(item));
@@ -270,7 +286,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     addFill(pivot, fill, palette);
     addOutline(pivot, outline);
     parent.add(holder.add(pivot));
-    turning.push({ parent, pivot, turn });
+    turning.push({ parent, pivot, turn, isNightOnly });
   }
 
   for (const piece of pieces) {
@@ -281,7 +297,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     pieceRoots.set(piece.id, pieceRoot);
     root.add(pieceRoot);
 
-    const places = Object.values(catalog.places).filter(({ at }) => at.area === piece.id);
+    const places = Object.values(catalog.places).filter(({ at, variant }) => at.area === piece.id && variant !== HIDDEN);
     const groundParts: ReturnType<typeof bakeParts>[] = [];
     ground.push(
       ...groundWork(piece, places).map((work) => () => void groundParts.push(bakeParts(work()))),
@@ -328,11 +344,13 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
       palette.apply(next.palette, next.glow);
       const changed = looseNodes.filter(({ node: { id } }) => before[id] !== variants[id]);
       changed.forEach(redraw);
-      if (changed.some(({ node }) => node.shape === LAMP)) {
+      if (changed.some(({ node: { shape } }) => shape === 'street-lamp' || shape === 'lantern')) {
         halos.splice(0).forEach(discard);
         pieces.forEach(addHalo);
       }
-      for (const halo of halos) halo.visible = next.glow.lamp > 0;
+      const isNight = next.glow.lamp > 0;
+      for (const halo of halos) halo.visible = isNight;
+      for (const { pivot, isNightOnly } of turning) pivot.visible = isNight || !isNightOnly;
       return changed.length > 0;
     },
     animate(seconds) {

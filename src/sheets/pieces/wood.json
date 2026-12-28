@@ -19,6 +19,8 @@
   ],
   "nodes": [
     { "id": "footpath-1", "shape": "footpath", "x": 10, "z": -4.6 },
+    { "id": "wood-lantern", "shape": "lantern", "variant": "hidden", "x": 6.5, "z": -3.75, "block": { "radius": 0.5 } },
+    { "id": "tower-lamp", "shape": "tower-lamp", "variant": "hidden", "x": 10, "z": -10.2 },
     { "id": "lamp-101", "shape": "street-lamp", "x": 4, "z": 4.1, "block": { "radius": 0.3 } },
     { "id": "lamp-102", "shape": "street-lamp", "x": 12, "z": 4.1, "block": { "radius": 0.3 } },
     { "id": "lamp-103", "shape": "street-lamp", "x": 12.5, "z": -4.1, "block": { "radius": 0.3 } },

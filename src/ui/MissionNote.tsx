@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { Note, StoryNote } from '../core/hints';
 import type { Catalog } from '../core/sheets';
 import { keepFocus } from './keep-focus';
@@ -34,13 +35,18 @@ function helpText({ residents, texts }: Catalog, help: NonNullable<StoryNote['wa
 }
 
 /**
- * The mission note: the open stories with their goal and hint, whom to help for the ones that wait, and the pieces ready to unroll. From here the player follows another story, opens a puzzle again and is taken where the story goes on. A screen reader says at once the text of the first one that can go on now, whose button has the focus; when all of them wait, the text of the first.
+ * The mission note: the open stories with their goal and hint, whom to help for the ones that wait, and the pieces ready to unroll. From here the player follows another story, opens a puzzle again and is taken where the story goes on. A screen reader says at once the text of the first one that can go on now, whose button has the focus; when all of them wait, the text of the first. The button that follows a story keeps the focus while its entry moves to the top.
  */
 export function MissionNote({ catalog, controls, notes, onTakeThere, onFollow, onOpenPuzzle, onClose }: MissionNoteProps) {
   const { texts, residents } = catalog;
   const settle = useTapSettle('');
   const canChoose = notes.filter((note) => note.kind === 'story' && !note.waitsFor).length > 1;
   const describingIndex = Math.max(0, notes.findIndex((note) => note.kind === 'roll' || !note.waitsFor));
+  const list = useRef<HTMLUListElement>(null);
+  const [followed] = notes.flatMap((note) => (note.kind === 'story' && note.isFollowed ? [note.story] : []));
+  useLayoutEffect(() => {
+    if (!list.current!.contains(document.activeElement)) list.current!.querySelector<HTMLElement>('.followed [aria-pressed]')?.focus();
+  }, [followed]);
   const takeThere = (note: Note) => (
     <PanelButton look="btn main" onTap={settle(() => onTakeThere(note))}>
       {texts['take-me-there']}
@@ -50,7 +56,7 @@ export function MissionNote({ catalog, controls, notes, onTakeThere, onFollow, o
   return (
     <PanelFrame controls={controls} title={texts.missions} closeLabel={texts.close} describedBy={PANEL_TEXT} onClose={settle(onClose)}>
       {notes.length === 0 && <p id={PANEL_TEXT}>{texts['no-missions']}</p>}
-      <ul class="notes">
+      <ul ref={list} class="notes">
         {notes.map((note, index) => {
           const textId = index === describingIndex ? PANEL_TEXT : undefined;
           if (note.kind === 'roll') {

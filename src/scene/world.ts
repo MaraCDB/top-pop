@@ -16,6 +16,7 @@ import { createCast, type Cast } from './cast';
 import { createCity, listHiddenPlants, type City } from './city';
 import { poseOnStairs, type Climb } from './climb';
 import { addLights, type Lights } from './lights';
+import { lookoutPieces } from './lookout';
 import { createPalette, updateOutlineWidth, type Palette } from './palette';
 import { createFlock } from './particles';
 import { distanceTo, findGround, findTarget, listenForTaps, rayThrough, type ScreenPoint, type Target } from './pick';
@@ -392,7 +393,7 @@ export async function createWorld(
       actors.room = null;
     }
     if (place && !actors.room) {
-      const roomView = createPlaceView(place, actors.palette);
+      const roomView = createPlaceView(place, actors.palette, lookoutPieces(game.state, catalog));
       roomView.setLook(look);
       scene.add(roomView.root);
       actors.room = { place, view: roomView };

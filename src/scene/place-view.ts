@@ -8,12 +8,14 @@ import { overshoot } from './easing';
 import { homeStyle } from './home-case';
 import { ball, box, frame, part, placement, placeParts, ring, SIDES, slab, type Part } from './kit';
 import { createLampHalos } from './lights';
+import type { LookoutPiece } from './lookout';
 import { outlineMaterial, type Palette } from './palette';
 import { createBody, type Body } from './pick';
 import { shapes } from './shapes';
 import { createSignTexture } from './sign-texture';
 import { disposeMaterial } from './stage';
 import { BALCONY_HEIGHT, type ToyStyle } from './toy-style';
+import { towerStyle } from './tower-case';
 import { videoShopStyle } from './video-shop-case';
 
 export interface PlaceView {
@@ -100,6 +102,7 @@ const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
   },
   television: homeStyle,
   videotape: videoShopStyle,
+  tower: towerStyle,
 };
 
 const isDark = ({ glow }: Look) => glow.lamp > 0;
@@ -134,9 +137,9 @@ function frontParts({ front, floor, radius, facade }: ToyStyle, { width, depth }
 
 /**
  * Prepares the inside of a place, the room and its balcony, as a toy case of the size of the room that opens: `open` closes it and lets `animate` lower the facade, which becomes the floor, and then raise the furniture; `close` takes it off the scene and throws it away.
- * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true. `lightFor` gives the light of a look as it is inside, where the lamps of the place can make the night warmer.
+ * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true. `lightFor` gives the light of a look as it is inside, where the lamps of the place can make the night warmer. `pieces` tells how the pieces of the city are, for a place from which they can be seen.
  */
-export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView {
+export function createPlaceView(place: PlaceSheet, palette: Palette, pieces: LookoutPiece[] = []): PlaceView {
   const style = STYLES[place.shape] ?? PLAIN_STYLE;
   const nodes = listZones(place).flatMap((zone) => zone.nodes.map((node) => ({ node, isBalcony: zone.isBalcony })));
   const size = roomSize(place);
@@ -214,7 +217,7 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
     });
     bodies = furniture.map(({ id, baked }) => createBody(id, baked.fill, IN_ROOM));
     const drawingsOf = (onBalcony: boolean) => furniture.filter(({ isBalcony }) => isBalcony === onBalcony).map(({ baked }) => baked);
-    addMerged([bakeParts(style.scenery(crown, isNight)), ...drawingsOf(false)], true);
+    addMerged([bakeParts(style.scenery(crown, isNight, pieces)), ...drawingsOf(false)], true);
     addMerged(drawingsOf(true), false);
     for (const { baked } of furniture) for (const sign of baked.signs) void addSign(sign);
   }

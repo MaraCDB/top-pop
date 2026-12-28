@@ -5,6 +5,7 @@ import { BASE_LOOK, layersFor, resolveLook } from '../core/look';
 import type { PlaceSheet, RoomSize } from '../core/sheets';
 import { newGame } from '../core/state';
 import { tinyCatalog } from '../test/tiny-catalog';
+import type { LookoutPiece } from './lookout';
 import { createPalette, slotCoordinate } from './palette';
 import { createPlaceView } from './place-view';
 import { createSignTexture } from './sign-texture';
@@ -18,7 +19,7 @@ beforeEach(() => {
   vi.mocked(createSignTexture).mockReset().mockImplementation(async () => new Texture() as SignTexture);
 });
 
-const { park, home, 'video-shop': videoShop } = loadCatalog().places;
+const { park, home, tower, 'video-shop': videoShop } = loadCatalog().places;
 const night = resolveLook(layersFor({ ...newGame(), time: 'night' }, loadCatalog(), new Date(2026, 5, 1)));
 const warmth = (sunColor: string) => {
   const { r, b } = new Color(sunColor);
@@ -26,8 +27,8 @@ const warmth = (sunColor: string) => {
 };
 const lookWith = (variants: Record<string, string>) => ({ ...BASE_LOOK, variants });
 
-function build(place: PlaceSheet = park) {
-  const view = createPlaceView(place, createPalette());
+function build(place: PlaceSheet = park, pieces?: LookoutPiece[]) {
+  const view = createPlaceView(place, createPalette(), pieces);
   view.setLook(BASE_LOOK);
   const [hinge, inside] = view.root.children.filter((child): child is Group => child instanceof Group);
   return { view, hinge, inside };
@@ -221,6 +222,26 @@ describe('createPlaceView', () => {
 
       expect(view.lightFor(BASE_LOOK)).toBe(BASE_LOOK.light);
       expect(warmth(view.lightFor(night).sunColor)).toBeGreaterThan(warmth(night.light.sunColor));
+    });
+  });
+
+  describe('the tower', () => {
+    it('has a solid to tap for each of its things, all on the floor, and a warmer light at night', () => {
+      const { view } = build(tower);
+
+      expect(view.bodies.map(({ id }) => id)).toEqual(tower.interior!.nodes.map(({ id }) => id));
+      for (const { id, mesh } of view.bodies) expect(new Box3().setFromObject(mesh).min.y, id).toBeLessThan(0.4);
+      expect(warmth(view.lightFor(night).sunColor)).toBeGreaterThan(warmth(night.light.sunColor));
+    });
+
+    it('shows in small the pieces of the city that it receives', () => {
+      const pictureOf = (pieces?: LookoutPiece[]) => {
+        const { geometry } = build(tower, pieces).inside.children[0] as Mesh;
+        return geometry.getAttribute('position').count;
+      };
+      const pictures = [undefined, [{ piece: 'beach', status: 'locked' }], [{ piece: 'beach', status: 'open' }]] satisfies (LookoutPiece[] | undefined)[];
+
+      expect(new Set(pictures.map(pictureOf)).size).toBe(3);
     });
   });
 

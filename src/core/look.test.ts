@@ -90,7 +90,7 @@ describe('listChangeableNodes', () => {
     const [first, , third] = catalog.stories.nilo.chapters;
     first.changes = [{ node: 'of-chapter', variant: 'a' }];
     const [choice] = third.steps;
-    if (choice.kind === 'choose') choice.options[0].change = { node: 'of-answer', variant: 'a' };
+    if (choice.kind === 'choose') choice.options[0].changes = [{ node: 'of-answer', variant: 'a' }];
 
     expect([...listChangeableNodes(catalog)].sort()).toEqual(['of-answer', 'of-chapter', 'of-day', 'of-season']);
   });

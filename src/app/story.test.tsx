@@ -174,10 +174,10 @@ it("plays the story of Nilo from the first talk to the open wood, with the real 
   expect(console.error).not.toHaveBeenCalled();
 });
 
-it('plays the two chapters of Ines while the story of Nilo waits, with the real city', { timeout: STORY_TIMEOUT_MS }, async () => {
+it.each(['ines', 'nilo'])('plays the two chapters of Ines while the story of Nilo waits, with the real city and %s followed', { timeout: STORY_TIMEOUT_MS }, async (followed) => {
   const storage = new FakeStorage();
   const niloHalfway = playUntil(catalog, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'taste-order' });
-  createGame(catalog, storage, () => new Date()).change(() => ({ ...niloHalfway, followed: 'ines' }));
+  createGame(catalog, storage, () => new Date()).change(() => ({ ...niloHalfway, followed }));
   await openGame(storage);
   await playStory('ines');
 
