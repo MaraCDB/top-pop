@@ -1,4 +1,4 @@
-import { BufferGeometry, Group, MathUtils, Mesh, type Material } from 'three';
+import { BufferGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { listZones } from '../core/areas';
 import type { Crown, LightLook, Look, PlaceSheet, Point, SceneNode, ShapeName } from '../core/sheets';
@@ -11,6 +11,7 @@ import { createLampHalos } from './lights';
 import { outlineMaterial, type Palette } from './palette';
 import { createBody, type Body } from './pick';
 import { shapes } from './shapes';
+import { createSignTexture } from './sign-texture';
 import { disposeMaterial } from './stage';
 import { BALCONY_HEIGHT, type ToyStyle } from './toy-style';
 
@@ -27,6 +28,7 @@ export interface PlaceView {
 }
 
 type Baked = ReturnType<typeof bakeParts>;
+type BakedNode = Baked & { signs: Part[] };
 
 export const ROOM_GROUND_HEIGHT = 0.1;
 
@@ -156,6 +158,7 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
   let isNight = false;
   let bodies: Body[] = [];
   let opening = 1;
+  let furnishing = 0;
 
   function add(parent: Group, { fill, outline }: Baked, receiveShadow = true): void {
     parent.add(Object.assign(new Mesh(fill, palette.material), { castShadow: true, receiveShadow }));
@@ -164,16 +167,26 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
 
   function empty(parent: Group): void {
     for (const child of [...parent.children]) {
-      if (child instanceof Mesh) child.geometry.dispose();
+      if (child instanceof Mesh) {
+        child.geometry.dispose();
+        if (child.material !== palette.material && child.material !== outlineMaterial) disposeMaterial(child.material);
+      }
       child.removeFromParent();
     }
   }
 
-  function bakeNode({ id, shape, x, z, angle = 0, scale = 1, color, label, variant }: SceneNode, height: number): Baked | null {
+  function bakeNode({ id, shape, x, z, angle = 0, scale = 1, color, label, variant }: SceneNode, height: number): BakedNode | null {
     const parts = shapes[shape]({ color, label, variant: variants?.[id] ?? variant, crown });
-    return parts.length === 0
-      ? null
-      : bakeParts(placeParts(parts, placement([x, FLOOR_SURFACE / 2 + height, z], [0, angle, 0], [scale, scale, scale])));
+    if (parts.length === 0) return null;
+    placeParts(parts, placement([x, FLOOR_SURFACE / 2 + height, z], [0, angle, 0], [scale, scale, scale]));
+    return { ...bakeParts(parts), signs: parts.filter(({ sign }) => sign) };
+  }
+
+  async function addSign({ geometry, sign }: Part): Promise<void> {
+    const round = furnishing;
+    const map = await createSignTexture(sign!);
+    if (round === furnishing) inside.add(new Mesh(geometry, new MeshBasicMaterial({ map, transparent: true })));
+    else map.dispose();
   }
 
   function addMerged(drawings: Baked[], receiveShadow: boolean): void {
@@ -191,6 +204,7 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
   }
 
   function furnish(): void {
+    furnishing++;
     empty(inside);
     const furniture = nodes.flatMap(({ node, isBalcony }) => {
       const baked = bakeNode(node, isBalcony ? BALCONY_HEIGHT : 0);
@@ -200,6 +214,7 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
     const drawingsOf = (onBalcony: boolean) => furniture.filter(({ isBalcony }) => isBalcony === onBalcony).map(({ baked }) => baked);
     addMerged([bakeParts(style.scenery(crown, isNight)), ...drawingsOf(false)], true);
     addMerged(drawingsOf(true), false);
+    for (const { baked } of furniture) for (const sign of baked.signs) void addSign(sign);
   }
 
   function pose(): void {
@@ -230,6 +245,7 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
       pose();
     },
     close() {
+      furnishing++;
       root.removeFromParent();
       if (halos) disposeMaterial(halos.material as Material);
       [root, hinge, inside].forEach(empty);

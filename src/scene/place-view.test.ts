@@ -1,5 +1,5 @@
-import { Box3, Color, Group, Mesh, Scene, Vector3 } from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { Box3, Color, Group, Mesh, MeshBasicMaterial, Scene, Texture, Vector3 } from 'three';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { BASE_LOOK, layersFor, resolveLook } from '../core/look';
 import type { PlaceSheet } from '../core/sheets';
@@ -7,7 +7,16 @@ import { newGame } from '../core/state';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { createPalette, slotCoordinate } from './palette';
 import { createPlaceView } from './place-view';
+import { createSignTexture } from './sign-texture';
 import { BALCONY_HEIGHT } from './toy-style';
+
+type SignTexture = Awaited<ReturnType<typeof createSignTexture>>;
+
+vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(createSignTexture).mockReset().mockImplementation(async () => new Texture() as SignTexture);
+});
 
 const { park, home } = loadCatalog().places;
 const lookWith = (variants: Record<string, string>) => ({ ...BASE_LOOK, variants });
@@ -36,7 +45,7 @@ describe('createPlaceView', () => {
     expect(inside.visible).toBe(true);
     expect(inside.scale.y).toBeCloseTo(1);
     expect(meshesOf(view.root).length).toBeLessThanOrEqual(7);
-    expect(view.bodies.map(({ id }) => id)).toEqual(park.interior!.nodes.map(({ id }) => id));
+    expect(view.bodies.map(({ id }) => id)).toEqual(park.interior!.nodes.filter(({ variant }) => variant !== 'hidden').map(({ id }) => id));
     expect(new Vector3().setFromMatrixPosition(view.exit.mesh.matrixWorld)).toMatchObject({ x: park.interior!.entry.x, z: 9.4 });
   });
 
@@ -165,6 +174,42 @@ describe('createPlaceView', () => {
 
     it('keeps in the park the light of the city also at night', () => {
       expect(build().view.lightFor(night)).toEqual(night.light);
+    });
+  });
+
+  describe('the signs on the furniture', () => {
+    const signsIn = (inside: Group) => meshesOf(inside).flatMap(({ material }) => (material instanceof MeshBasicMaterial && material.map ? [material.map] : []));
+    const named = lookWith({ blackboard: 'hidden', 'blackboard-sofa': 'sofa' });
+
+    it('are drawn for the nodes in sight, and change with the look', async () => {
+      const { view, inside } = build();
+      expect(createSignTexture).not.toHaveBeenCalled();
+      expect(signsIn(inside)).toHaveLength(0);
+
+      view.setLook(named);
+      await vi.waitFor(() => expect(signsIn(inside)).toHaveLength(1));
+      expect(createSignTexture).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text: 'Divano' }));
+      const release = vi.spyOn(signsIn(inside)[0], 'dispose');
+
+      view.setLook(BASE_LOOK);
+      expect(signsIn(inside)).toHaveLength(0);
+      expect(release).toHaveBeenCalledOnce();
+    });
+
+    it.each(['furnished again', 'closed'])('are thrown away when they arrive after the room is %s', async (event) => {
+      const late = new Texture() as SignTexture;
+      const release = vi.spyOn(late, 'dispose');
+      let arrive: (texture: SignTexture) => void = () => {};
+      vi.mocked(createSignTexture).mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)));
+      const { view, inside } = build();
+      view.setLook(named);
+
+      if (event === 'closed') view.close();
+      else view.setLook(BASE_LOOK);
+      arrive(late);
+
+      await vi.waitFor(() => expect(release).toHaveBeenCalledOnce());
+      expect(signsIn(inside)).toHaveLength(0);
     });
   });
 

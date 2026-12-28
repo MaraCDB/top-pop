@@ -1,6 +1,26 @@
+import { Shape } from 'three';
 import type { SlotName } from '../../core/sheets';
 import { CARPET_THICKNESS } from '../ground';
-import { ball, box, gable, mat, part, ring, selectGroup, SIDES, slab, tube, TURNED_TO_FRONT, type Part, type ShapeBuilder, type Triple } from '../kit';
+import {
+  ball,
+  box,
+  extrude,
+  gable,
+  mat,
+  part,
+  placement,
+  placeParts,
+  ring,
+  selectGroup,
+  SIDES,
+  slab,
+  star,
+  tube,
+  TURNED_TO_FRONT,
+  type Part,
+  type ShapeBuilder,
+  type Triple,
+} from '../kit';
 
 export const WINDMILL_HUB: Triple = [0, 9, 0.6];
 
@@ -10,6 +30,8 @@ const ROLL_TOP = ROLL_CENTRE + ROLL_RADIUS;
 export const ROLL_LENGTH = 32;
 const ROAD_WIDTH = 5.4;
 const PARKING_LINES = 6;
+const FLAG_SLOTS: SlotName[] = ['coral', 'yellow', 'teal', 'purple', 'white'];
+const SPOON_TILT = 0.22;
 
 export const windmill: ShapeBuilder = ({ color = 'white', variant }) => {
   const [hubX, hubY, hubZ] = WINDMILL_HUB;
@@ -113,3 +135,54 @@ function padlock(): Part[] {
 
 export const roll: ShapeBuilder = ({ color = 'red', variant }) =>
   selectGroup({ carpet: rolledCarpet, ribbon: () => ribbon(color), lock: padlock }, variant);
+
+function flag(slot: SlotName, position: Triple, turn = 0): Part {
+  const cloth = new Shape().moveTo(-0.2, 0.04).lineTo(0.2, 0.04).lineTo(0, -0.42);
+  return part(extrude(cloth, 0.06), slot, position, { rotation: [0, 0, turn] });
+}
+
+/**
+ * Hangs a string of coloured flags between two points at the same depth; `sag` is how much its middle hangs below the straight line.
+ */
+export function bunting([startX, startY]: [number, number], [endX, endY]: [number, number], depth: number, count: number, sag: number): Part[] {
+  return Array.from({ length: count }, (_, index) => {
+    const share = (index + 0.5) / count;
+    const slope = Math.atan2(endY - startY, endX - startX) - ((1 - share * 2) * sag * 4) / Math.hypot(endX - startX, endY - startY);
+    const height = startY + (endY - startY) * share - sag * 4 * share * (1 - share);
+    return flag(FLAG_SLOTS[index % FLAG_SLOTS.length], [startX + (endX - startX) * share, height, depth], slope);
+  });
+}
+
+export const purpleJar: ShapeBuilder = () => [
+  part(tube(0.5, 0.46, 0.86, 24), 'purple', [0, 0.43, 0]),
+  part(tube(0.36, 0.5, 0.16, 24), 'purple-dark', [0, 0.92, 0]),
+  part(tube(0.44, 0.44, 0.26, 24), 'yellow', [0, 1.1, 0]),
+  part(slab(0.62, 0.5, 0.1, 0.12), 'cream', [0, 0.45, 0.47]),
+  part(star(0.2, 0.06), 'coral', [0, 0.44, 0.55], { flat: true }),
+];
+
+export const purpleSpoon: ShapeBuilder = () => [
+  ...placeParts(
+    [
+      part(tube(0.13, 0.17, 1.7, 12), 'purple', [0, 0.85, 0]),
+      part(ball(0.6), 'purple', [0, 2.2, 0], { scale: [0.9, 1.2, 0.35] }),
+      part(ball(0.42), 'pink', [0, 2.22, 0.15], { scale: [0.9, 1.2, 0.3], flat: true }),
+    ],
+    placement([0, 0, 0], [0, 0, -SPOON_TILT]),
+  ),
+  ...(
+    [
+      [0, 0.1, 0.34],
+      [-0.75, 0.35, 0.2],
+      [-1.2, -0.05, 0.14],
+    ] as const
+  ).map(([x, z, radius]) => part(tube(radius, radius, 0.05, 18), 'purple', [x, 0.12, z], { flat: true })),
+];
+
+export const buntingBox: ShapeBuilder = () => [
+  part(box(1.7, 0.95, 1.1, 0.1), 'orange', [0, 0.475, 0]),
+  part(box(1.45, 0.08, 0.85, 0.03, 1), 'ink', [0, 0.95, 0], { flat: true }),
+  part(box(1.7, 0.9, 0.1, 0.04), 'orange', [0, 1.3, -0.62], { rotation: [-0.35, 0, 0] }),
+  ...([-0.45, 0, 0.45] as const).map((x, index) => part(ball(0.3), FLAG_SLOTS[index + 1], [x, 1, 0.05])),
+  ...bunting([-1, 1.05], [1, 1.05], 0.62, 5, 0.22),
+];

@@ -1,0 +1,8 @@
+{
+  "id": "flavour-poster",
+  "name": "Poster del gusto nuovo",
+  "shape": "flavour-poster",
+  "footprint": { "width": 1.5, "depth": 0.2 },
+  "surface": "wall",
+  "earnedBy": { "chapter": "nilo-2" }
+}

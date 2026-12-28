@@ -11,7 +11,8 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "check:sheets": "tsx tools/check-sheets.ts",
-    "check:dist": "tsx tools/check-dist.ts"
+    "check:dist": "tsx tools/check-dist.ts",
+    "texts": "tsx tools/export-texts.ts"
   },
   "dependencies": {
     "@fontsource/bagel-fat-one": "6.0.0",

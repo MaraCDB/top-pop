@@ -32,7 +32,7 @@
     { "id": "north-exit", "points": [[2, -20], [2, -33]] }
   ],
   "nodes": [
-    { "id": "house-1", "shape": "friend-house", "x": 14, "z": -14.5, "color": "green", "variant": "closed", "block": { "halfWidth": 2.5, "halfDepth": 2.1 }, "lines": [{ "text": "Persiane chiuse. Chissà chi verrà ad abitare qui." }] },
+    { "id": "house-1", "shape": "friend-house", "x": 14, "z": -14.5, "color": "green", "label": "Nilo", "variant": "closed", "block": { "halfWidth": 2.5, "halfDepth": 2.1 }, "lines": [{ "text": "È la casetta verde dietro il parco. Da qui si sente il plin della fontana." }, { "text": "Adesso qui abita Nilo. Dalla finestra esce un profumo di mandarino.", "when": { "storyDone": "nilo" } }] },
     { "id": "house-2", "shape": "friend-house", "x": 16, "z": 14, "color": "blue", "variant": "closed", "block": { "halfWidth": 2.5, "halfDepth": 2.1 }, "lines": [{ "text": "Persiane chiuse. Chissà chi verrà ad abitare qui." }] },
     { "id": "house-3", "shape": "friend-house", "x": 44, "z": 10, "color": "red", "variant": "closed", "block": { "halfWidth": 2.5, "halfDepth": 2.1 }, "lines": [{ "text": "Persiane chiuse. Chissà chi verrà ad abitare qui." }] },
     { "id": "house-4", "shape": "friend-house", "x": 22, "z": 14, "color": "red", "variant": "closed", "block": { "halfWidth": 2.5, "halfDepth": 2.1 }, "lines": [{ "text": "Persiane chiuse. Chissà chi verrà ad abitare qui." }] },

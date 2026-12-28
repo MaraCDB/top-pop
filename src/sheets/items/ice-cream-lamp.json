@@ -1,0 +1,8 @@
+{
+  "id": "ice-cream-lamp",
+  "name": "Lampada gelato",
+  "shape": "ice-cream-lamp",
+  "footprint": { "width": 1.2, "depth": 1.2 },
+  "surface": "floor",
+  "earnedBy": { "chapter": "nilo-1" }
+}

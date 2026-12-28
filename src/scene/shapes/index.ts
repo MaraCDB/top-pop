@@ -5,7 +5,8 @@ import { friendHouse, house, tower } from './buildings';
 import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
-import { basketballCourt, carPark, footpath, noticeBoard, roll, square, windmill } from './props';
+import { flavourPoster, iceCreamLamp, miniKiosk } from './prizes';
+import { basketballCourt, buntingBox, carPark, footpath, noticeBoard, purpleJar, purpleSpoon, roll, square, windmill } from './props';
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
 
@@ -45,6 +46,12 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'house-door': houseDoor,
   staircase,
   'stairs-down': stairsDown,
+  'purple-jar': purpleJar,
+  'purple-spoon': purpleSpoon,
+  'bunting-box': buntingBox,
+  'ice-cream-lamp': iceCreamLamp,
+  'flavour-poster': flavourPoster,
+  'mini-kiosk': miniKiosk,
 };
 
 const hideable =

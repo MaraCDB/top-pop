@@ -70,11 +70,11 @@ describe('the town', () => {
     });
   });
 
-  it('has seven houses for the friends, all closed', () => {
+  it('has seven houses for the friends, all closed, each with something to say from the start', () => {
     const houses = byShape('friend-house');
 
     expect(houses).toHaveLength(7);
-    expect(houses.every(({ variant, lines }) => variant === 'closed' && lines?.length === 1)).toBe(true);
+    expect(houses.every(({ variant, lines }) => variant === 'closed' && lines?.some(({ when }) => !when))).toBe(true);
   });
 
   it('keeps every building off the streets and the square off the asphalt', () => {

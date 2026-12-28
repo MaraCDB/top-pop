@@ -1,0 +1,297 @@
+{
+  "id": "nilo",
+  "kind": "resident",
+  "leader": "nilo",
+  "signObject": "purple-jar",
+  "signAt": { "area": "park", "x": 0.1, "z": 3 },
+  "chapters": [
+    {
+      "id": "nilo-1",
+      "title": "Il barattolo viola",
+      "condition": {},
+      "time": "day",
+      "steps": [
+        {
+          "id": "jar-nilo",
+          "kind": "talk",
+          "goal": "Vai al parco e parla con Nilo: ha perso una cosa importante.",
+          "hints": ["Il parco è a destra della piazza, oltre la strada.", "Entra nel grande cestino rosso. Nilo è accanto al chiosco dei gelati."],
+          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "resident": "nilo",
+          "lines": [
+            "Ciao, io sono Nilo! Faccio i gelati qui al parco.",
+            "È sparito il mio barattolo viola. Dentro c’è il gusto segreto!",
+            "Ieri sera l’ho messo nel congelatore. Stamattina non lo trovo più.",
+            "Mi aiuti? Tu guarda nel congelatore. Io controllo di nuovo nelle tasche."
+          ]
+        },
+        {
+          "id": "jar-freezer",
+          "kind": "use",
+          "goal": "Guarda nel congelatore: forse il barattolo di Nilo ha lasciato una traccia.",
+          "hints": ["Il congelatore è qui nel parco, sul lato destro.", "Passa dietro la fontana e guarda vicino alla lavagna."],
+          "guide": { "area": "park", "x": 5.7, "z": 3.2 },
+          "node": "freezer",
+          "line": "Il barattolo non c’è. Però ci sono tante gocce viola. Vanno verso la piazza!"
+        },
+        {
+          "id": "jar-spoon",
+          "kind": "find",
+          "goal": "Segui le gocce viola fino in piazza: ti portano dal barattolo di Nilo.",
+          "hints": ["La piazza è al centro della città, sotto la strada grande.", "Guarda bene intorno alla bacheca con i foglietti."],
+          "guide": { "area": "town", "x": -0.6, "z": 5.6 },
+          "object": "purple-spoon",
+          "shape": "purple-spoon",
+          "at": { "area": "town", "x": 1.4, "z": 9 },
+          "line": "Un cucchiaio viola! È quello di Nilo. Il barattolo è passato proprio di qui."
+        },
+        {
+          "id": "jar-newsagent",
+          "kind": "talk",
+          "goal": "Chiedi a Pia, in edicola, se ha visto passare il barattolo di Nilo.",
+          "hints": ["L’edicola è vicino al parco, sulla sinistra.", "Cerca il negozio con la scritta «Edicola». Pia è accanto alla porta."],
+          "guide": { "area": "town", "x": 6.4, "z": -9.75 },
+          "resident": "newsagent",
+          "lines": [
+            "Un barattolo viola? Sì! Rotolava più veloce di un pallone.",
+            "Ha fatto un giro intorno all’edicola. Poi è tornato nel parco.",
+            "Lì ho sentito: plin, plin, plin… TOC! Poi più niente."
+          ]
+        },
+        {
+          "id": "jar-found",
+          "kind": "find",
+          "goal": "Torna al parco: il barattolo ha fatto TOC vicino a qualcosa che fa plin.",
+          "hints": ["Il barattolo è dentro il parco, non lontano da Nilo.", "Che cosa fa plin? L’acqua! Guarda tutto intorno."],
+          "guide": { "area": "park", "x": 0.6, "z": 7.6 },
+          "object": "purple-jar",
+          "shape": "purple-jar",
+          "at": { "area": "park", "x": 4.3, "z": 2.9 },
+          "line": "Eccolo! Il barattolo viola si è fermato contro la fontana. Il coperchio è ancora chiuso."
+        },
+        {
+          "id": "jar-back",
+          "kind": "deliver",
+          "goal": "Porta il barattolo a Nilo: senza, non può fare il suo gusto segreto.",
+          "hints": ["Nilo ti aspetta qui nel parco.", "È sempre accanto al chiosco dei gelati."],
+          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "object": "purple-jar",
+          "resident": "nilo",
+          "lines": [
+            "Il mio barattolo! E anche il cucchiaio! Grazie!",
+            "Ho capito: ieri ho lasciato aperto il congelatore. Lui è uscito a fare un giro.",
+            "Da oggi sta in cima al chiosco. Da lassù lo vedo bene.",
+            "Ho un regalo per te: una lampada a forma di gelato. Non si scioglie mai!"
+          ]
+        }
+      ],
+      "changes": [{ "node": "kiosk", "variant": "with-jar" }],
+      "rewards": ["ice-cream-lamp"]
+    },
+    {
+      "id": "nilo-2",
+      "title": "Il sapore del sabato mattina",
+      "condition": { "cityLevel": 1 },
+      "time": "day",
+      "steps": [
+        {
+          "id": "taste-nilo",
+          "kind": "talk",
+          "goal": "Vai al parco e parla con Nilo: al gusto segreto manca qualcosa.",
+          "hints": ["Nilo è al parco, a destra della piazza.", "È accanto al chiosco con il barattolo viola in cima."],
+          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "resident": "nilo",
+          "lines": [
+            "Ho assaggiato il gusto segreto. È buono, ma gli manca qualcosa.",
+            "Deve sapere di sabato mattina: pigiama, cartoni e niente fretta!",
+            "Ognuno ha il suo sabato. Chiedi ai negozianti che sapore ha il loro.",
+            "Puoi cominciare da Duilio, il fornaio."
+          ]
+        },
+        {
+          "id": "taste-baker",
+          "kind": "talk",
+          "goal": "Chiedi a Duilio, al forno, che sapore ha il suo sabato mattina.",
+          "hints": ["Il forno è a sinistra, oltre il laghetto.", "Cerca il negozio con la scritta «Forno». Duilio è accanto alla porta."],
+          "guide": { "area": "town", "x": -29.25, "z": 12.5 },
+          "resident": "baker",
+          "lines": [
+            "Il mio sabato mattina? Latte caldo e biscotti, senza guardare l’orologio.",
+            "Il biscotto resta nel latte tre secondi. Al quarto secondo va a fondo!",
+            "Ecco latte e biscotti per Nilo. Al gelato piaceranno."
+          ]
+        },
+        {
+          "id": "taste-pizza-maker",
+          "kind": "talk",
+          "goal": "Chiedi a Rocco, in pizzeria, che sapore ha il suo sabato mattina.",
+          "hints": ["La pizzeria è a destra, oltre il parco.", "Cerca il negozio con la scritta «Pizzeria». Rocco è accanto alla porta."],
+          "guide": { "area": "town", "x": 25, "z": -8 },
+          "resident": "pizza-maker",
+          "lines": [
+            "Il sabato mattina sbuccio un mandarino, e tutta la cucina profuma!",
+            "Una volta l’ho messo sulla pizza. Era una pizza molto allegra.",
+            "Porta a Nilo questi spicchi. Ne mancava uno già prima, giuro!",
+            "Nonna Regina vuole aprire un ristorante. Cerca qualcuno che abbia voglia di imparare."
+          ]
+        },
+        {
+          "id": "taste-newsagent",
+          "kind": "talk",
+          "goal": "Chiedi a Pia, in edicola, che profumo ha il suo sabato mattina.",
+          "hints": ["L’edicola è vicino al parco, sulla sinistra.", "Cerca il negozio con la scritta «Edicola». Pia è accanto alla porta."],
+          "guide": { "area": "town", "x": 6.4, "z": -9.75 },
+          "resident": "newsagent",
+          "lines": [
+            "Il sabato arrivano i fumetti nuovi. Senti che profumo di carta!",
+            "La carta non si mangia, ma il profumo sì. Prendi questa pagina per Nilo.",
+            "Ora hai tutto! Prova a raccontare un sabato mattina, dall’inizio alla fine."
+          ]
+        },
+        {
+          "id": "taste-order",
+          "kind": "order",
+          "goal": "Metti in ordine il sabato mattina: Nilo userà i sapori nello stesso ordine.",
+          "hints": ["Pensa a un sabato senza scuola: che cosa succede appena ti svegli?", "Leggi bene come comincia ogni frase: «Finita…», «Finiti…»."],
+          "guide": { "area": "park", "x": -0.4, "z": 5.4 },
+          "prompt": "Che cosa succede prima? E dopo? Tocca le frasi in ordine.",
+          "pieces": [
+            { "id": "wake-up", "text": "Apro gli occhi: è sabato!" },
+            { "id": "breakfast", "text": "Faccio colazione con latte e biscotti." },
+            { "id": "mandarin", "text": "Finita la colazione, guardo i cartoni e mangio un mandarino." },
+            { "id": "comics", "text": "Finiti i cartoni, leggo un fumetto." }
+          ]
+        },
+        {
+          "id": "taste-name",
+          "kind": "choose",
+          "goal": "Torna da Nilo: il gusto nuovo è pronto e gli serve un nome.",
+          "hints": ["Nilo ti aspetta al parco.", "È accanto al chiosco con il barattolo viola in cima."],
+          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "resident": "nilo",
+          "question": "Latte e biscotti, mandarino, fumetti… È proprio sabato mattina! Che nome gli diamo?",
+          "options": [
+            {
+              "id": "pyjamas",
+              "text": "Gusto Pigiama",
+              "reply": "Gusto Pigiama! Si mangia in pantofole. Lo scrivo subito sulla lavagna.",
+              "change": { "node": "blackboard-pyjamas", "variant": "pyjamas" }
+            },
+            {
+              "id": "sofa",
+              "text": "Gusto Divano",
+              "reply": "Gusto Divano! È comodo già al primo morso. Lo scrivo subito sulla lavagna.",
+              "change": { "node": "blackboard-sofa", "variant": "sofa" }
+            },
+            {
+              "id": "saturday",
+              "text": "Gusto Sabato",
+              "reply": "Gusto Sabato! Così è festa anche di martedì. Lo scrivo subito sulla lavagna.",
+              "change": { "node": "blackboard-saturday", "variant": "saturday" }
+            }
+          ]
+        }
+      ],
+      "changes": [{ "node": "blackboard", "variant": "hidden" }],
+      "rewards": ["flavour-poster"]
+    },
+    {
+      "id": "nilo-3",
+      "title": "La festa del gusto nuovo",
+      "condition": { "stars": { "nilo": 2 } },
+      "time": "day",
+      "steps": [
+        {
+          "id": "party-nilo",
+          "kind": "talk",
+          "goal": "Vai al parco e parla con Nilo: vuole fare una festa.",
+          "hints": ["Nilo è al parco, a destra della piazza.", "È accanto al chiosco, vicino alla lavagna con il nome nuovo."],
+          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "resident": "nilo",
+          "lines": [
+            "Il gusto nuovo è pronto. Facciamo una festa per tutti!",
+            "Il gelato c’è. I tovaglioli ci sono. Mancano le bandierine!",
+            "Le ho messe in una scatola arancione e le ho portate al laghetto.",
+            "Volevo farle vedere ai pesci. Poi mi sono distratto. Vai a prenderle tu?"
+          ]
+        },
+        {
+          "id": "party-box",
+          "kind": "find",
+          "goal": "Cerca la scatola delle bandierine: senza, la festa di Nilo non ha colori.",
+          "hints": ["Il laghetto è a sinistra della piazza, sotto la rotonda.", "Cerca una scatola arancione vicino all’acqua."],
+          "guide": { "area": "town", "x": -8, "z": 8.6 },
+          "object": "bunting-box",
+          "shape": "bunting-box",
+          "at": { "area": "town", "x": -8.8, "z": 12.4 },
+          "line": "Ecco la scatola! Dentro ci sono bandierine di tutti i colori."
+        },
+        {
+          "id": "party-bunting",
+          "kind": "use",
+          "goal": "Porta le bandierine al chiosco di Nilo e appendile per la festa.",
+          "hints": ["Il chiosco è dentro il parco.", "È il banco dei gelati con il barattolo viola in cima."],
+          "guide": { "area": "park", "x": -2.9, "z": 5 },
+          "node": "kiosk",
+          "line": "Fatto! Le bandierine sono legate con un filo. Nilo lo tirerà alla festa."
+        },
+        {
+          "id": "party-cone",
+          "kind": "order",
+          "goal": "Prepara il primo cono della festa: Nilo lo vuole uguale al sabato mattina.",
+          "hints": ["Un cono si costruisce dal basso: che cosa tiene su tutto il resto?", "Pensa al sabato mattina: prima la colazione, poi i cartoni."],
+          "guide": { "area": "park", "x": -0.4, "z": 5.4 },
+          "prompt": "Costruisci il cono dal basso verso l’alto. Tocca i pezzi in ordine.",
+          "pieces": [
+            { "id": "cone", "text": "Il cono croccante, che regge tutto." },
+            { "id": "milk-scoop", "text": "La pallina latte e biscotti, per la colazione." },
+            { "id": "mandarin-scoop", "text": "La pallina al mandarino, per i cartoni." },
+            { "id": "purple-curl", "text": "Il ricciolo viola, in cima a tutto." }
+          ]
+        },
+        {
+          "id": "party-florist",
+          "kind": "deliver",
+          "goal": "Porta il cono a Fiorenza, la fioraia: Nilo vuole sapere se è buono.",
+          "hints": ["Il negozio dei fiori è a sinistra, oltre il forno, in fondo alla città.", "Cerca la scritta «Fioraio». Fiorenza è accanto alla porta."],
+          "guide": { "area": "town", "x": -44, "z": 12.5 },
+          "object": "first-cone",
+          "resident": "florist",
+          "lines": [
+            "Il primo cono è per me? Che onore! Fammi assaggiare.",
+            "Sento il latte, il mandarino e un pizzico di fumetto. È buonissimo!",
+            "Anche le violette si sono svegliate per il profumo.",
+            "Corri da Nilo! Io chiamo gli altri e vengo alla festa."
+          ]
+        },
+        {
+          "id": "party-together",
+          "kind": "talk",
+          "goal": "Torna al parco da Nilo: la festa comincia quando arrivi tu!",
+          "hints": ["La festa è dentro il parco.", "Nilo è accanto al chiosco, con tutti i negozianti."],
+          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "cast": [
+            { "resident": "nilo", "at": { "area": "park", "x": 0.1, "z": 3 } },
+            { "resident": "baker", "at": { "area": "park", "x": -4.7, "z": 4.7 } },
+            { "resident": "pizza-maker", "at": { "area": "park", "x": -3.2, "z": 5 } },
+            { "resident": "newsagent", "at": { "area": "park", "x": -1.7, "z": 4.7 } },
+            { "resident": "florist", "at": { "area": "park", "x": 1.7, "z": 2.8 } }
+          ],
+          "resident": "nilo",
+          "lines": [
+            "Ci siamo tutti: Duilio, Rocco, Pia, Fiorenza… e tu!",
+            "Senza di te, il gusto nuovo era ancora un barattolo che rotola.",
+            "Ho una notizia: vengo ad abitare qui! La casetta verde dietro il parco è la mia.",
+            "Adesso tiro il filo delle bandierine. Uno, due, tre… festa!",
+            "Hai sentito? In fondo alla strada, a est, si è mosso qualcosa di grande."
+          ]
+        }
+      ],
+      "changes": [
+        { "node": "kiosk", "variant": "festive" },
+        { "node": "house-1", "variant": "lived-in" }
+      ],
+      "rewards": ["mini-kiosk"]
+    }
+  ]
+}

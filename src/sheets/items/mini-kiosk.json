@@ -1,0 +1,8 @@
+{
+  "id": "mini-kiosk",
+  "name": "Chiosco in miniatura",
+  "shape": "mini-kiosk",
+  "footprint": { "width": 2, "depth": 1.3 },
+  "surface": "floor",
+  "earnedBy": { "chapter": "nilo-3" }
+}

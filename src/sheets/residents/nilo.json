@@ -7,7 +7,12 @@
   "at": { "area": "park", "x": 0.1, "z": 3 },
   "lines": [
     { "text": "Ciao! Il gelato si mangia piano. Se corri ti si congela il pensiero." },
-    { "text": "Oggi la fontana ha imparato una canzone nuova. Fa sempre plin, ma con sentimento." }
+    { "text": "Oggi la fontana ha imparato una canzone nuova. Fa sempre plin, ma con sentimento." },
+    { "text": "Adesso abito nella casetta verde. Arrivo al lavoro in trentadue passi.", "when": { "storyDone": "nilo" } },
+    { "text": "In primavera i gelati si svegliano dal letargo. Io parlo a bassa voce.", "when": { "season": "spring" } },
+    { "text": "D’estate il gelato ha più caldo di te. Mangialo all’ombra!", "when": { "season": "summer" } },
+    { "text": "In autunno le foglie cadono piano. Il mio cono di ieri, invece, è caduto in fretta.", "when": { "season": "autumn" } },
+    { "text": "D’inverno il gelato non si scioglie mai. È la sua stagione preferita!", "when": { "season": "winter" } }
   ],
   "boardNotes": []
 }

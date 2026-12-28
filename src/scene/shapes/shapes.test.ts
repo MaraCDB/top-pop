@@ -13,11 +13,13 @@ const CROWNS: Crown[] = ['green', 'blossom', 'autumn', 'snow'];
 const VARIANTS: Partial<Record<ShapeName, string[]>> = {
   house: Object.keys(HOUSE_STYLES),
   'friend-house': ['closed', 'lived-in'],
+  kiosk: ['with-jar', 'festive'],
+  blackboard: ['pyjamas', 'sofa', 'saturday'],
   windmill: ['mast', 'blades'],
   'roundabout-star': ['base', 'star'],
   roll: ['carpet', 'ribbon', 'lock'],
 };
-const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower'];
+const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower', 'blackboard'];
 const MAX_TRIANGLES = 6000;
 const MAX_DEPTH_UNDER_GROUND = 0.35;
 const WALKER_HEIGHT = 1.7;
