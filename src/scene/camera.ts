@@ -1,5 +1,6 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
-import type { Point } from '../core/sheets';
+import { USUAL_ROOM } from '../core/areas';
+import type { Point, RoomSize } from '../core/sheets';
 
 export type View = 'city' | 'room' | 'balcony' | 'show';
 
@@ -11,7 +12,7 @@ export interface Framing {
 export interface FollowCamera {
   camera: PerspectiveCamera;
   readonly distance: number;
-  setView(view: View): void;
+  setView(view: View, room?: RoomSize): void;
   resize(aspect: number): void;
   follow(at: Point, seconds: number, calm: boolean): void;
   jump(): void;
@@ -19,12 +20,22 @@ export interface FollowCamera {
 
 const FIELD_OF_VIEW = 32;
 const EASE_PER_SECOND = 4;
-const ROOM_PAN = 3;
 const HALF_HEIGHT_TANGENT = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
 
-const INSIDE = { direction: new Vector3(0, 0.62, 1).normalize(), halfWidth: { narrow: 5.6, wide: 9.6 }, halfHeight: 8.2 };
+const ROOM_NARROW_HALF_WIDTH = 11;
+const ROOM_MARGIN = { narrow: 1.4, wide: 1.6 };
+const ROOM_HALF_HEIGHT = { base: 6.2, perDepth: 0.3 };
+const ROOM_AIM_PER_DEPTH = 0.327;
+const BALCONY_AIM_Z = 2;
 
-const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; wide: number }; halfHeight: number; aimOf(at: Point, isNarrow: boolean): Vector3 }> = {
+interface ViewShape {
+  direction: Vector3;
+  halfWidth: { narrow: number; wide: number };
+  halfHeight: number;
+  aimOf(at: Point, isNarrow: boolean): Vector3;
+}
+
+const OUTSIDE: Record<'city' | 'show', ViewShape> = {
   city: {
     direction: new Vector3(0, 0.95, 1).normalize(),
     halfWidth: { narrow: 9, wide: 19 },
@@ -37,21 +48,24 @@ const FRAMINGS: Record<View, { direction: Vector3; halfWidth: { narrow: number; 
     halfHeight: 17,
     aimOf: ({ x, z }) => new Vector3(x, 1.5, z),
   },
-  room: {
-    ...INSIDE,
-    aimOf: ({ x }, isNarrow) => (isNarrow ? new Vector3(MathUtils.clamp(x, -ROOM_PAN, ROOM_PAN), 1.7, 3.6) : new Vector3(0, 2.2, 3.6)),
-  },
-  balcony: {
-    ...INSIDE,
-    aimOf: ({ x }, isNarrow) => (isNarrow ? new Vector3(MathUtils.clamp(x, -ROOM_PAN, ROOM_PAN), 4.2, 2) : new Vector3(0, 4.4, 2)),
-  },
 };
 
+function insideShape(view: 'room' | 'balcony', { width, depth }: RoomSize): ViewShape {
+  const pan = Math.max(0, width / 2 + ROOM_MARGIN.narrow - ROOM_NARROW_HALF_WIDTH);
+  const aim = view === 'room' ? { narrow: 1.7, wide: 3.2, z: depth * ROOM_AIM_PER_DEPTH } : { narrow: 4.2, wide: 4.4, z: BALCONY_AIM_Z };
+  return {
+    direction: new Vector3(0, 0.62, 1).normalize(),
+    halfWidth: { narrow: ROOM_NARROW_HALF_WIDTH, wide: width / 2 + ROOM_MARGIN.wide },
+    halfHeight: ROOM_HALF_HEIGHT.base + depth * ROOM_HALF_HEIGHT.perDepth,
+    aimOf: ({ x }, isNarrow) => (isNarrow ? new Vector3(MathUtils.clamp(x, -pan, pan), aim.narrow, aim.z) : new Vector3(0, aim.wide, aim.z)),
+  };
+}
+
 /**
- * Returns where the camera stands and looks in a view, so that its half width and half height fit the shape of the screen.
+ * Returns where the camera stands and looks in a view, so that its half width and half height fit the shape of the screen. Inside a place they come from the size of the room.
  */
-export function frameView(view: View, aspect: number, at: Point): Framing {
-  const { direction, halfWidth, halfHeight, aimOf } = FRAMINGS[view];
+export function frameView(view: View, aspect: number, at: Point, room: RoomSize = USUAL_ROOM): Framing {
+  const { direction, halfWidth, halfHeight, aimOf } = view === 'city' || view === 'show' ? OUTSIDE[view] : insideShape(view, room);
   const isNarrow = aspect < 1;
   const width = isNarrow ? halfWidth.narrow : halfWidth.wide;
   const distance = Math.max(width / (HALF_HEIGHT_TANGENT * aspect), halfHeight / HALF_HEIGHT_TANGENT);
@@ -66,6 +80,7 @@ export function createFollowCamera(): FollowCamera {
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 2, 900);
   const aim = new Vector3();
   let view: View = 'city';
+  let roomInView: RoomSize | undefined;
   let isSettled = false;
 
   return {
@@ -73,15 +88,16 @@ export function createFollowCamera(): FollowCamera {
     get distance() {
       return camera.position.distanceTo(aim);
     },
-    setView(next) {
+    setView(next, room) {
       view = next;
+      roomInView = room;
     },
     resize(aspect) {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
     },
     follow(at, seconds, calm) {
-      const wanted = frameView(view, camera.aspect, at);
+      const wanted = frameView(view, camera.aspect, at, roomInView);
       const ease = calm || !isSettled ? 1 : 1 - Math.exp(-seconds * EASE_PER_SECOND);
       isSettled = true;
       camera.position.lerp(wanted.eye, ease);

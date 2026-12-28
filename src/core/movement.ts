@@ -1,3 +1,4 @@
+import { roomSize } from './areas';
 import { distanceBetween, isInside, smoothOutline, toLocal, toWorld, type Outline } from './geometry';
 import type { Anchor, Block, Catalog, PieceSheet, PlaceSheet, Point } from './sheets';
 
@@ -51,7 +52,8 @@ const SEARCH_SPACING = 0.25;
 const SEARCH_RINGS = 60;
 const SEARCH_DIRECTIONS = 32;
 const SLIDE = 0.7;
-const ROOM: Bounds = { minX: -6.8, maxX: 6.8, minZ: 0.6, maxZ: 9.8 };
+const WALL_REACH = 1.2;
+const BACK_WALL_Z = 0.6;
 const BALCONY: Bounds = { minX: -6.6, maxX: 6.6, minZ: -2.6, maxZ: -0.8 };
 
 const WAYPOINT_REACH = 1.5;
@@ -101,6 +103,12 @@ export function buildCityArea(catalog: Catalog, unrolled: string[], variants: Re
   return { kind: 'city', pieces: pieces.map(({ anchor, outline }) => ({ anchor, outline: smoothOutline(outline) })), obstacles };
 }
 
+function roomBounds(place: PlaceSheet): Bounds {
+  const { width, depth } = roomSize(place);
+  const maxX = width / 2 - WALL_REACH;
+  return { minX: -maxX, maxX, minZ: BACK_WALL_Z, maxZ: depth - WALL_REACH };
+}
+
 /**
  * Builds the walkable area of a room, or of the balcony over it; the radius of its round blocks already includes the player.
  */
@@ -108,7 +116,7 @@ export function buildRoomArea(place: PlaceSheet, variants: Record<string, string
   const nodes = (isBalcony ? place.interior?.balcony : place.interior)?.nodes ?? [];
   return {
     kind: 'room',
-    bounds: isBalcony ? BALCONY : ROOM,
+    bounds: isBalcony ? BALCONY : roomBounds(place),
     obstacles: nodes.flatMap(({ id, x, z, block, variant }) =>
       block && isRound(block) && (variants[id] ?? variant) !== HIDDEN ? [{ x, z, radius: block.radius }] : [],
     ),
@@ -203,11 +211,17 @@ export function isUncovered({ obstacles }: CityArea | RoomArea, point: Point): b
   return !obstacles.some((obstacle) => covers(obstacle, point));
 }
 
+function isFreeInRoom({ bounds: { minX, maxX, minZ, maxZ }, obstacles }: RoomArea, point: Point): boolean {
+  const isBetweenWalls = point.x >= minX && point.x <= maxX && point.z >= minZ && point.z <= maxZ;
+  return isBetweenWalls && obstacles.every((obstacle) => distanceBetween(point, obstacle) >= obstacle.radius - CONTACT_TOLERANCE);
+}
+
 /**
- * Returns the point itself when no obstacle covers the player there, otherwise the nearest free point of the carpet, searched in rings. An obstacle can appear on the player when the look of the city changes.
+ * Returns the point itself when the player can be there, otherwise the nearest free point of the carpet or of the room, searched in rings. An obstacle can appear on the player when the look of the city changes, or when a room is furnished in another way after a save.
  */
-export function findFreePoint(area: CityArea, point: Point): Point {
-  const isFree = (candidate: Point) => isUncovered(area, candidate) && isOnCarpet(area, candidate);
+export function findFreePoint(area: CityArea | RoomArea, point: Point): Point {
+  const isFree = (candidate: Point) =>
+    area.kind === 'room' ? isFreeInRoom(area, candidate) : isUncovered(area, candidate) && isOnCarpet(area, candidate);
   if (isFree(point)) return point;
   for (let index = 0; index < SEARCH_RINGS * SEARCH_DIRECTIONS; index++) {
     const distance = (Math.floor(index / SEARCH_DIRECTIONS) + 1) * SEARCH_SPACING;

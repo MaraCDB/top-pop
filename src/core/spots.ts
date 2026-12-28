@@ -1,6 +1,6 @@
-import { findZone, listZones, type Zone } from './areas';
+import { findZone, listZones, roomSize, type Zone } from './areas';
 import { distanceBetween, toLocal, toWorld } from './geometry';
-import { findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
+import { buildRoomArea, findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
 import { isAreaOpen } from './rules';
 import type { Block, Catalog, PieceSheet, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
 import { newGame, type GameState } from './state';
@@ -35,19 +35,29 @@ const STEP_BESIDE_PERSON = 1.7;
 const STEP_BEFORE_FURNITURE = 0.3;
 const VISIT_DISTANCE = 3.4;
 const CLOSE_VISIT_DISTANCE = 2;
-const EXIT_Z = 9.4;
+const DOORMAT_BEFORE_EDGE = 1.6;
 const IN_FRONT_OF_ROLL = { x: -3, z: 0 };
 
 /**
- * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior or still closed, a piece still rolled up or a point off the carpet. When an obstacle covers the spot, returns the nearest free one.
+ * How near the doormat of a room the player goes back to the city.
  */
-export function findSafeSpot(spot: Spot, state: GameState, catalog: Catalog, area: CityArea): Spot {
+export const EXIT_REACH = 0.9;
+
+/**
+ * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior or still closed, a piece still rolled up or a point off the carpet. When an obstacle covers the spot, in the city or inside a place, returns the nearest free one. `variants` are the ones of the look in force: what they hide inside a place covers nothing.
+ */
+export function findSafeSpot(spot: Spot, state: GameState, catalog: Catalog, area: CityArea, variants: Record<string, string> = {}): Spot {
   const piece = openPieces(catalog, state.unrolled).find(({ id }) => id === spot.area);
-  if (!piece) return canEnter(state, catalog, spot.area) ? spot : newGame().where;
+  if (!piece) return canEnter(state, catalog, spot.area) ? findSafeSpotInside(spot, findZone(spot.area, catalog)!, variants) : newGame().where;
   const point = toWorld(piece.anchor, spot);
   if (!staysOnCarpet(area, point, point)) return newGame().where;
   const free = findFreePoint(area, point);
   return free === point ? spot : { area: piece.id, ...toLocal(piece.anchor, free) };
+}
+
+function findSafeSpotInside(spot: Spot, { place, isBalcony }: Zone, variants: Record<string, string>): Spot {
+  const free = findFreePoint(buildRoomArea(place, variants, isBalcony), spot);
+  return free === spot ? spot : { area: spot.area, ...free };
 }
 
 /**
@@ -67,8 +77,8 @@ export function canEnter(state: GameState, catalog: Catalog, area: string): bool
 /**
  * Returns the spot of a room where the player goes back to the city: the doormat, on the side of the room open to the player.
  */
-export function exitOf({ id, interior }: PlaceSheet): Spot {
-  return { area: id, x: interior?.entry.x ?? 0, z: EXIT_Z };
+export function exitOf(place: PlaceSheet): Spot {
+  return { area: place.id, x: place.interior?.entry.x ?? 0, z: roomSize(place).depth - DOORMAT_BEFORE_EDGE };
 }
 
 /**

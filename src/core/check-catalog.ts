@@ -1,16 +1,17 @@
 import { findZone, listZones, type Zone } from './areas';
-import { toWorld } from './geometry';
+import { distanceBetween, toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, isUncovered, SPEEDS } from './movement';
 import { SHAPE_NAMES, SLOT_NAMES, VARIANT_NAMES } from './names';
 import { findBlockedSteps } from './playthrough';
 import type { Catalog, Condition, Line, LookLayer, PlaceSheet, Point, SceneNode, ShapeName, SheetFolder, Spot, Step, StorySheet } from './sheets';
-import { nearestVisitable, visitUsableNode } from './spots';
+import { EXIT_REACH, exitOf, nearestVisitable, visitUsableNode } from './spots';
 import { buildStreetGraph, findDetachedStreets, findRoute } from './streets';
 import { simulateTrip, type Trip } from './trips';
 
 const HIDDEN = 'hidden';
 const MAX_TEXT_LENGTH = 140;
 const MIN_GUIDE_DISTANCE = 3;
+const MIN_EXIT_DISTANCE = 3;
 const TRIP_FRAME_SECONDS = 1 / 30;
 
 function walkInside({ place, entry, isBalcony }: Zone, target: Point): Trip {
@@ -153,6 +154,9 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
       });
     }
     const [room, balcony] = zones;
+    if (room && distanceBetween(room.entry, exitOf(place)) - EXIT_REACH < MIN_EXIT_DISTANCE) {
+      report(file, 'interior.entry', `chi entra parte a meno di ${MIN_EXIT_DISTANCE} unità dal punto in cui si esce`);
+    }
     if (!balcony) return;
     const isLinked = (from: Zone, to: Zone) => from.nodes.some(({ leadsTo }) => leadsTo === to.id);
     if (!isLinked(room, balcony)) report(file, 'interior.nodes', 'manca la scala per salire sulla balconata');

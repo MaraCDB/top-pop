@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
-import { isInside, smoothOutline } from '../core/geometry';
+import { distanceBetween, isInside, smoothOutline } from '../core/geometry';
 import type { Block, Line, PieceSheet, Point } from '../core/sheets';
 import { findZone, listZones } from '../core/areas';
 import { describeVisit } from '../core/lines';
-import { openPieces } from '../core/movement';
-import { listVisitables } from '../core/spots';
+import { buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from '../core/movement';
+import { EXIT_REACH, exitOf, listVisitables } from '../core/spots';
 import { newGame } from '../core/state';
 import { sampleStreet } from '../core/streets';
 import { ROLL_LENGTH } from '../scene/shapes/props';
@@ -243,7 +243,6 @@ describe('the shopkeepers', () => {
 
 describe('the rooms', () => {
   const NARROWEST_PASSAGE = 1.4;
-  const WALLS = { minX: -6.8, maxX: 6.8, minZ: 0.6, maxZ: 9.8 };
   const rooms = Object.values(places).filter(({ interior }) => interior);
 
   it('has the park, with what its stories need', () => {
@@ -259,9 +258,9 @@ describe('the rooms', () => {
     expect(balcony).toMatchObject({ id: 'home-balcony', nodes: [{ id: 'home-stairs-down', leadsTo: 'home' }] });
   });
 
-  it.each(rooms.map(({ id, interior }) => ({ id, nodes: interior!.nodes })))(
+  it.each(rooms.map((place) => ({ id: place.id, nodes: place.interior!.nodes, walls: buildRoomArea(place).bounds })))(
     'leave in $id at least 1.4 between two obstacles and between an obstacle and a wall, or no passage at all',
-    ({ nodes }) => {
+    ({ nodes, walls }) => {
       const obstacles = nodes.flatMap(({ id, x, z, block }) => (block && 'radius' in block ? [{ id, x, z, radius: block.radius }] : []));
       const isNarrow = (gap: number) => gap > 0 && gap < NARROWEST_PASSAGE;
       const pairs = obstacles.flatMap((first, index) =>
@@ -271,10 +270,28 @@ describe('the rooms', () => {
         })),
       );
       const sides = obstacles.flatMap(({ id, x, z, radius }) =>
-        [x - WALLS.minX, WALLS.maxX - x, z - WALLS.minZ, WALLS.maxZ - z].map((distance, side) => ({ pair: `${id} wall ${side}`, gap: distance - radius })),
+        [x - walls.minX, walls.maxX - x, z - walls.minZ, walls.maxZ - z].map((distance, side) => ({ pair: `${id} wall ${side}`, gap: distance - radius })),
       );
 
       expect([...pairs, ...sides].filter(({ gap }) => isNarrow(gap))).toEqual([]);
     },
   );
+
+  it.each(rooms.map((place) => ({ id: place.id, place })))('keep whoever has just entered $id inside for a second of scooter to the sides and to the back', ({ place }) => {
+    const area = buildRoomArea(place);
+    const exit = exitOf(place);
+
+    for (const direction of [
+      { x: 1, z: 0 },
+      { x: -1, z: 0 },
+      { x: 0, z: -1 },
+    ]) {
+      let walker = createWalker(place.interior!.entry);
+      for (let frame = 0; frame < 60; frame++) {
+        walker = stepWalker(walker, { direction, speed: SPEEDS.room.riding }, area, 1 / 60).walker;
+        expect(distanceBetween(walker.at, exit)).toBeGreaterThan(EXIT_REACH);
+      }
+      expect(distanceBetween(walker.at, place.interior!.entry)).toBeGreaterThan(2);
+    }
+  });
 });

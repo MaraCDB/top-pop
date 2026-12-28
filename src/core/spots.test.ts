@@ -58,6 +58,27 @@ describe('frontOf', () => {
   });
 });
 
+describe('findSafeSpot in a room', () => {
+  const real = loadCatalog();
+  const { nodes } = real.places.park.interior!;
+  const fountain = nodes.find(({ id }) => id === 'fountain')!;
+  const restore = (x: number, z: number, variants?: Record<string, string>) =>
+    findSafeSpot({ area: 'park', x, z }, newGame(), real, buildCityArea(real, [], {}), variants);
+
+  it('keeps the player where nothing covers them, and moves them out of what now stands there', () => {
+    expect(restore(-2.2, 7.4)).toEqual({ area: 'park', x: -2.2, z: 7.4 });
+
+    const freed = restore(fountain.x, fountain.z);
+    expect(freed.area).toBe('park');
+    expect(Math.hypot(freed.x - fountain.x, freed.z - fountain.z)).toBeGreaterThan(2.2);
+    expect(findSafeSpot(freed, newGame(), real, buildCityArea(real, [], {}))).toBe(freed);
+  });
+
+  it('is not stopped by what the look hides', () => {
+    expect(restore(fountain.x, fountain.z, { fountain: 'hidden' })).toEqual({ area: 'park', x: fountain.x, z: fountain.z });
+  });
+});
+
 describe('visitNode', () => {
   const block = { halfWidth: 2.6, halfDepth: 13 };
   const lines = [{ text: 'Chiuso.' }];
@@ -221,7 +242,11 @@ describe('the ground', () => {
   });
 
   it('has its way out on the side of the player, in line with the entry', () => {
-    expect(exitOf(tiny.places.home)).toEqual({ area: 'home', x: 0, z: 9.4 });
+    const { home } = tiny.places;
+    const larger = { ...home, interior: { ...home.interior!, size: { width: 24, depth: 16 } } };
+
+    expect(exitOf(home)).toEqual({ area: 'home', x: 0, z: 9.4 });
+    expect(exitOf(larger)).toEqual({ area: 'home', x: 0, z: 14.4 });
   });
 });
 

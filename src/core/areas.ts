@@ -1,4 +1,4 @@
-import type { Catalog, PlaceSheet, Point, SceneNode } from './sheets';
+import type { Catalog, PlaceSheet, Point, RoomSize, SceneNode } from './sheets';
 
 export interface Zone {
   id: string;
@@ -6,6 +6,15 @@ export interface Zone {
   nodes: SceneNode[];
   entry: Point;
   isBalcony: boolean;
+}
+
+export const USUAL_ROOM: RoomSize = { width: 16, depth: 11 };
+
+/**
+ * Returns the size of the floor of a room: the one in its sheet, otherwise the usual one.
+ */
+export function roomSize({ interior }: PlaceSheet): RoomSize {
+  return interior?.size ?? USUAL_ROOM;
 }
 
 /**

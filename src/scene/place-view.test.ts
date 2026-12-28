@@ -46,7 +46,24 @@ describe('createPlaceView', () => {
     expect(inside.scale.y).toBeCloseTo(1);
     expect(meshesOf(view.root).length).toBeLessThanOrEqual(7);
     expect(view.bodies.map(({ id }) => id)).toEqual(park.interior!.nodes.filter(({ variant }) => variant !== 'hidden').map(({ id }) => id));
-    expect(new Vector3().setFromMatrixPosition(view.exit.mesh.matrixWorld)).toMatchObject({ x: park.interior!.entry.x, z: 9.4 });
+    expect(new Vector3().setFromMatrixPosition(view.exit.mesh.matrixWorld)).toMatchObject({ x: park.interior!.entry.x, z: 14.4 });
+  });
+
+  it('has the case and the floor of the size of the room, with the handle on top', () => {
+    const sizeOf = (place: PlaceSheet) => {
+      const { view, hinge } = build(place);
+      view.root.updateMatrixWorld(true);
+      const [shell, floor] = [view.root.children.find((child) => child instanceof Mesh)!, hinge].map((node) => new Box3().setFromObject(node));
+      return { width: floor.max.x - floor.min.x, front: floor.max.z, top: shell.max.y };
+    };
+    const usual = { ...park, interior: { ...park.interior!, size: undefined } };
+    const [larger, smaller] = [park, usual].map(sizeOf);
+
+    expect(larger.width).toBeCloseTo(23.7, 0);
+    expect(larger.front).toBeCloseTo(15.9, 0);
+    expect(smaller.width).toBeCloseTo(15.7, 0);
+    expect(smaller.front).toBeCloseTo(10.9, 0);
+    expect(larger.top - smaller.top).toBeCloseTo(5);
   });
 
   it('opens by lowering the facade first and raising the furniture after', () => {

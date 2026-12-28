@@ -1,7 +1,7 @@
 import { BufferGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { listZones } from '../core/areas';
-import type { Crown, LightLook, Look, PlaceSheet, Point, SceneNode, ShapeName } from '../core/sheets';
+import { listZones, roomSize, USUAL_ROOM } from '../core/areas';
+import type { Crown, LightLook, Look, PlaceSheet, Point, RoomSize, SceneNode, ShapeName } from '../core/sheets';
 import { exitOf } from '../core/spots';
 import { bakeParts } from './bake';
 import { overshoot } from './easing';
@@ -32,8 +32,6 @@ type BakedNode = Baked & { signs: Part[] };
 
 export const ROOM_GROUND_HEIGHT = 0.1;
 
-const WIDTH = 16;
-const HEIGHT = 11;
 const DEPTH = 4;
 const FLOOR = 0.9;
 const FLOOR_SURFACE = 0.06;
@@ -58,17 +56,17 @@ const lunchBasketFacade = (): Part[] => [
 ];
 
 const parkClouds = (): Part[] =>
-  [-2.4, 2.6].flatMap((x, index) =>
-    [-0.9, 0, 0.9].map((shift) => part(ball(shift === 0 ? 0.75 : 0.5), 'white', [x + shift, 7.6 + index * 0.7, -3], { scale: [1, 1, 0.4], flat: true })),
+  [-7.6, -1.4, 5.2, 8.8].flatMap((x, index) =>
+    [-0.9, 0, 0.9].map((shift) => part(ball(shift === 0 ? 0.75 : 0.5), 'white', [x + shift, 7.6 + (index % 2) * 1.6, -3], { scale: [1, 1, 0.4], flat: true })),
   );
 
 const parkScenery = (crown: Crown): Part[] => [
-  part(slab(3, 8.4, 0.05, 0.9).rotateX(-Math.PI / 2), 'sand', [-2.2, 0.03, 5.6], { flat: true }),
-  ...[-6.2, -3.4, 0.2, 3.2, 6].flatMap((x, index) => {
+  part(slab(3, 13.4, 0.05, 0.9).rotateX(-Math.PI / 2), 'sand', [-2.2, 0.03, 8.1], { flat: true }),
+  ...[-10, -6.9, -3.6, 0.2, 3.4, 6.8, 9.9].flatMap((x, index) => {
     const size = 1.5 + (index % 2) * 0.4;
     return placeParts(shapes.bush({ color: index % 2 ? 'leaves' : 'leaves-light', crown }), placement([x, 0, -2.6], [0, 0, 0], [size, size, size]));
   }),
-  ...[-5.4, 5.2].flatMap((x) => placeParts(shapes.tree({ crown }), placement([x, 0, -1.6], [0, 0, 0], [1.3, 1.3, 1.3]))),
+  ...[-8.6, 8.4].flatMap((x) => placeParts(shapes.tree({ crown }), placement([x, 0, -1.6], [0, 0, 0], [1.3, 1.3, 1.3]))),
 ];
 
 const PLAIN_STYLE: ToyStyle = {
@@ -93,7 +91,7 @@ const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
     backdrop: 'glass',
     radius: 1.2,
     facade: lunchBasketFacade,
-    handle: () => [part(ring(2.4, 0.34, Math.PI), 'ink', [0, HEIGHT + FLOOR - 0.1, 0], { scale: [1.2, 0.9, 1] })],
+    handle: () => [part(ring(2.4, 0.34, Math.PI), 'ink', [0, -0.1, 0], { scale: [1.2, 0.9, 1] })],
     backstage: parkClouds,
     scenery: parkScenery,
     lamps: [],
@@ -104,40 +102,42 @@ const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
 
 const isDark = ({ glow }: Look) => glow.lamp > 0;
 
-function shellParts({ shell, radius, handle }: ToyStyle): Part[] {
-  const outer = { width: WIDTH, height: HEIGHT + FLOOR, radius };
-  const hole = { width: WIDTH - WALL * 2, height: HEIGHT + FLOOR - WALL * 2 - 0.3, radius: Math.max(0.4, radius - WALL) };
+function shellParts({ shell, radius, handle }: ToyStyle, { width, depth }: RoomSize): Part[] {
+  const top = depth + FLOOR;
+  const outer = { width, height: top, radius };
+  const hole = { width: width - WALL * 2, height: top - WALL * 2 - 0.3, radius: Math.max(0.4, radius - WALL) };
   return [
-    part(frame(outer, hole, DEPTH), shell, [0, (HEIGHT + FLOOR) / 2, 0]),
-    part(box(WIDTH - WALL * 2 + 0.1, 0.14, DEPTH - 0.4, 0.04, 1), shell, [0, FLOOR - 0.05, 0], { flat: true }),
-    ...handle(),
+    part(frame(outer, hole, DEPTH), shell, [0, top / 2, 0]),
+    part(box(width - WALL * 2 + 0.1, 0.14, DEPTH - 0.4, 0.04, 1), shell, [0, FLOOR - 0.05, 0], { flat: true }),
+    ...placeParts(handle(), placement([0, top, 0])),
   ];
 }
 
-function backParts({ backdrop, radius, backstage }: ToyStyle): Part[] {
+function backParts({ backdrop, radius, backstage }: ToyStyle, { width, depth }: RoomSize): Part[] {
   return [
-    part(slab(WIDTH - 0.6, HEIGHT + 0.3, 0.5, radius), backdrop, [0, (HEIGHT + FLOOR) / 2, -DEPTH / 2 + 0.3], { flat: true }),
+    part(slab(width - 0.6, depth + 0.3, 0.5, radius), backdrop, [0, (depth + FLOOR) / 2, -DEPTH / 2 + 0.3], { flat: true }),
     ...placeParts(backstage(), placement([0, FLOOR, DEPTH / 2])),
   ];
 }
 
-function frontParts({ front, floor, radius, facade }: ToyStyle, { x, z }: Point): Part[] {
+function frontParts({ front, floor, radius, facade }: ToyStyle, { width, depth }: RoomSize, { x, z }: Point): Part[] {
   return [
-    part(slab(WIDTH - 0.3, HEIGHT - 0.2, 0.8, radius), front, [0, HEIGHT / 2, 0.42]),
-    part(slab(WIDTH - 1.2, HEIGHT - 1, 0.1, 0.8), floor, [0, HEIGHT / 2, 0.01], { flat: true }),
+    part(slab(width - 0.3, depth - 0.2, 0.8, radius), front, [0, depth / 2, 0.42]),
+    part(slab(width - 1.2, depth - 1, 0.1, 0.8), floor, [0, depth / 2, 0.01], { flat: true }),
     part(slab(2, 1, 0.08, 0.25), 'coral', [x, z, -0.05]),
     part(slab(1.5, 0.5, 0.08, 0.2), 'yellow', [x, z, -0.08], { flat: true }),
-    ...placeParts(facade(), placement([0, HEIGHT / 2, 0.85])),
+    ...placeParts(facade(), placement([0, depth / 2, 0.85], [0, 0, 0], [width / USUAL_ROOM.width, depth / USUAL_ROOM.depth, 1])),
   ];
 }
 
 /**
- * Prepares the inside of a place, the room and its balcony, as a toy case that opens: `open` closes it and lets `animate` lower the facade, which becomes the floor, and then raise the furniture; `close` takes it off the scene and throws it away.
+ * Prepares the inside of a place, the room and its balcony, as a toy case of the size of the room that opens: `open` closes it and lets `animate` lower the facade, which becomes the floor, and then raise the furniture; `close` takes it off the scene and throws it away.
  * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true. `lightFor` gives the light of a look as it is inside, where the lamps of the place can make the night warmer.
  */
 export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView {
   const style = STYLES[place.shape] ?? PLAIN_STYLE;
   const nodes = listZones(place).flatMap((zone) => zone.nodes.map((node) => ({ node, isBalcony: zone.isBalcony })));
+  const size = roomSize(place);
   const door = exitOf(place);
   const root = new Group();
   root.position.set(0, ROOM_GROUND_HEIGHT - FLOOR - FLOOR_SURFACE, -DEPTH / 2);
@@ -226,9 +226,9 @@ export function createPlaceView(place: PlaceSheet, palette: Palette): PlaceView 
     if (halos) halos.visible = isNight && opening > FREE_TO_MOVE;
   }
 
-  add(root, bakeParts(shellParts(style)));
-  add(root, bakeParts(backParts(style)), false);
-  add(hinge, bakeParts(frontParts(style, door)));
+  add(root, bakeParts(shellParts(style, size)));
+  add(root, bakeParts(backParts(style, size)), false);
+  add(hinge, bakeParts(frontParts(style, size, door)));
   pose();
 
   return {

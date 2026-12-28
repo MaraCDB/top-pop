@@ -1,8 +1,11 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { USUAL_ROOM } from '../core/areas';
+import type { RoomSize } from '../core/sheets';
 import { createFollowCamera } from './camera';
 
 const PLAYER = { x: -22, z: 0.6 };
+const LARGE_ROOM: RoomSize = { width: 24, depth: 16 };
 
 function settledCamera(aspect: number) {
   const follower = createFollowCamera();
@@ -107,6 +110,44 @@ describe('the view of a room', () => {
       expect(Math.abs(x)).toBeLessThan(0.95);
       expect(Math.abs(y)).toBeLessThan(0.95);
     }
+  });
+
+  it.each([
+    [390, 844, USUAL_ROOM],
+    [390, 844, LARGE_ROOM],
+    [844, 390, USUAL_ROOM],
+    [844, 390, LARGE_ROOM],
+    [1440, 900, USUAL_ROOM],
+    [1440, 900, LARGE_ROOM],
+  ])('shows the whole floor at %ix%i, or on a phone at least 9 units of it on each side, in a room of %o', (width, height, room) => {
+    const follower = createFollowCamera();
+    follower.setView('room', room);
+    follower.resize(width / height);
+    follower.follow({ x: 0, z: 5 }, 0, false);
+    const side = width < height ? Math.min(room.width / 2, 9) : room.width / 2;
+
+    for (const x of [-side, side]) {
+      for (const z of [0, room.depth]) {
+        const seen = new Vector3(x, 0, z).project(follower.camera);
+        expect(Math.abs(seen.x)).toBeLessThan(1);
+        expect(Math.abs(seen.y)).toBeLessThan(1);
+      }
+    }
+  });
+
+  it('moves to the sides on a phone only in a room wider than the screen, up to its walls', () => {
+    const follower = createFollowCamera();
+    follower.resize(390 / 844);
+    const eyeAt = (x: number, room: RoomSize) => {
+      follower.setView('room', room);
+      follower.jump();
+      follower.follow({ x, z: 5 }, 0, false);
+      return follower.camera.position.x;
+    };
+
+    expect(eyeAt(6.8, USUAL_ROOM)).toBeCloseTo(0);
+    expect(eyeAt(10.8, LARGE_ROOM)).toBeGreaterThan(1);
+    expect(new Vector3(LARGE_ROOM.width / 2, 0, 5).project(follower.camera).x).toBeLessThan(1);
   });
 
   it('is closer than the one of the city, and goes back to it', () => {

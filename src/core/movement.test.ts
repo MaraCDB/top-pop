@@ -16,7 +16,7 @@ import {
   type RoomArea,
   type Walker,
 } from './movement';
-import type { Block, Point, SceneNode } from './sheets';
+import type { Block, Point, RoomSize, SceneNode } from './sheets';
 import { buildStreetGraph, findRoute } from './streets';
 import { simulateTrip } from './trips';
 
@@ -34,10 +34,10 @@ function twoPieceCatalog(wood = woodPiece()) {
   return { ...tinyCatalog(), pieces: { town: { ...loadCatalog().pieces.town, nodes: [] }, wood }, places: {} };
 }
 
-function roomWith(blocks: (Point & Block)[], variant?: string): RoomArea {
+function roomWith(blocks: (Point & Block)[], variant?: string, size?: RoomSize): RoomArea {
   const { home } = tinyCatalog().places;
   const nodes = blocks.map(({ x, z, ...block }, index): SceneNode => ({ id: `block-${index}`, shape: 'bush', x, z, block, variant }));
-  return buildRoomArea({ ...home, interior: { entry: { x: 0, z: 8 }, nodes } });
+  return buildRoomArea({ ...home, interior: { entry: { x: 0, z: 8 }, nodes, size } });
 }
 
 function steer(from: Point, direction: Point, area: CityArea | RoomArea, seconds: number, speed = 7, frame = FRAME): Point[] {
@@ -181,6 +181,18 @@ describe('findFreePoint', () => {
       return distanceBetween(walker.at, free);
     });
     expect(reached.filter((distance) => distance > 2).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps a point of a room against an obstacle, and frees the one that an obstacle covers or that is behind a wall', () => {
+    const block = { x: 0, z: 5, radius: 2 };
+    const room = roomWith([block]);
+    const against = { x: 0, z: 7 };
+    expect(findFreePoint(room, against)).toBe(against);
+
+    const freed = findFreePoint(room, { x: 0, z: 5.5 });
+    expect(distanceBetween(freed, block)).toBeGreaterThanOrEqual(1.95);
+    expect(distanceBetween(freed, block)).toBeLessThan(3);
+    expect(findFreePoint(room, { x: 9, z: 5 }).x).toBeLessThanOrEqual(6.8);
   });
 });
 
@@ -380,6 +392,16 @@ describe('stepWalker in a room', () => {
     expect(farthest(WEST).x).toBe(-6.8);
     expect(farthest(NORTH).z).toBe(0.6);
     expect(farthest({ x: 0, z: 1 }).z).toBe(9.8);
+  });
+
+  it('stays between the walls of the size in the sheet', () => {
+    const area = roomWith([], undefined, { width: 24, depth: 16 });
+    const farthest = (direction: Point) => steer({ x: 0, z: 8 }, direction, area, 3).at(-1)!;
+
+    expect(farthest(EAST).x).toBeCloseTo(10.8);
+    expect(farthest(WEST).x).toBeCloseTo(-10.8);
+    expect(farthest(NORTH).z).toBe(0.6);
+    expect(farthest({ x: 0, z: 1 }).z).toBeCloseTo(14.8);
   });
 
   it('uses the radius of the block as it is', () => {

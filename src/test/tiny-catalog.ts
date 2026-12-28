@@ -40,7 +40,7 @@ export function tinyCatalog(): Catalog {
         shape: 'television',
         opens: {},
         lines: [{ text: 'Casa dolce casa.' }],
-        interior: { nodes: [{ id: 'home-plant', shape: 'bush', x: 3, z: 3 }], entry: { x: 0, z: 8 } },
+        interior: { nodes: [{ id: 'home-plant', shape: 'bush', x: 3, z: 3 }], entry: { x: 0, z: 5 } },
       },
     },
     residents: {

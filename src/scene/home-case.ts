@@ -28,10 +28,10 @@ const facade = (): Part[] => [
 ];
 
 const antennas = (): Part[] => [
-  part(ball(0.7), 'teal-dark', [0, 11.9, 0]),
+  part(ball(0.7), 'teal-dark', [0, 0, 0]),
   ...SIDES.flatMap((side) => [
-    part(tube(0.1, 0.1, 3.6, 10), 'white', [side * 1.3, 13.1, 0], { rotation: [0, 0, side * -0.85] }),
-    part(ball(0.32), 'coral', [side * 2.7, 14.3, 0]),
+    part(tube(0.1, 0.1, 3.6, 10), 'white', [side * 1.3, 1.2, 0], { rotation: [0, 0, side * -0.85] }),
+    part(ball(0.32), 'coral', [side * 2.7, 2.4, 0]),
   ]),
 ];
 

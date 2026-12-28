@@ -667,6 +667,33 @@ describe('createWorld', () => {
       expect(curtains()).toEqual([true, false]);
     });
 
+    it.each([
+      ['the left', { x: -1, z: 0 }],
+      ['the right', { x: 1, z: 0 }],
+      ['the back', { x: 0, z: -1 }],
+    ])('is not left by riding for a second towards %s from the entry', async (_, direction) => {
+      const world = await openInPark();
+      world.steer(direction);
+      play(world, 1);
+
+      expect(world.status).toMatchObject({ where: { area: 'park' }, view: 'room' });
+      expect(distanceBetween(game.state.where, parkEntry)).toBeGreaterThan(4);
+      expect(curtains()).toEqual([]);
+    });
+
+    it('frees the player of a save made where the fountain now stands', async () => {
+      const inOldPark: Spot = { area: 'park', x: 6.8, z: 7 };
+      const { x, z, block } = park.interior!.nodes.find(({ id }) => id === 'fountain')!;
+      startAt(inOldPark);
+      const world = await open();
+
+      expect(world.status.where.area).toBe('park');
+      expect(distanceBetween(inOldPark, { x, z })).toBeLessThan((block as { radius: number }).radius);
+      expect(distanceBetween(world.status.where, { x, z })).toBeGreaterThan(2.2);
+      expect(distanceBetween(world.status.where, inOldPark)).toBeLessThan(2);
+      expect(game.state.where).toEqual(world.status.where);
+    });
+
     it('starts again from there after a reload, already open', async () => {
       const world = await openInPark();
       expect(world.status).toMatchObject({ where: parkEntry, view: 'room', isReady: true });

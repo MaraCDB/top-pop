@@ -1,12 +1,12 @@
 import { Scene, Vector3, type Ray } from 'three';
 import type { Game } from '../app/game';
-import { findZone, listZones, type Zone } from '../core/areas';
+import { findZone, listZones, roomSize, type Zone } from '../core/areas';
 import { dayKey } from '../core/calendar';
 import { distanceBetween, isInside, toLocal, toWorld } from '../core/geometry';
 import { layersFor, resolveLook } from '../core/look';
 import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker, type CityArea } from '../core/movement';
 import { rollStatus } from '../core/rules';
-import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, passageTo, toGround, visitPlace, wayTo, type Actor, type Visitable } from '../core/spots';
+import { canEnter, EXIT_REACH, exitOf, findSafeSpot, listActors, listVisitables, passageTo, toGround, visitPlace, wayTo, type Actor, type Visitable } from '../core/spots';
 import type { Look, PieceSheet, PlaceSheet, Point, Spot } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
 import { CITY_AVATAR_SCALE, createAvatar, DEFAULT_LOOK, ROOM_AVATAR_SCALE, type Avatar } from './avatar';
@@ -99,7 +99,6 @@ const HIDDEN = 'hidden';
 const RING = 'ring';
 const SAME_SPOT = 0.01;
 const COVER_SECONDS = 0.35;
-const EXIT_REACH = 0.9;
 const FLOCK_START = 0.45;
 const SLAB = { halfWidth: 7.2, back: -3.5, front: 0 };
 const SHOW_AIM = { start: 5.5, share: 0.38 };
@@ -142,7 +141,7 @@ export async function createWorld(
   let pieces = openPieces(catalog, game.state.unrolled);
   let graph = buildStreetGraph(pieces);
   let cityArea = buildWalkableCity();
-  let where = findSafeSpot(game.state.where, game.state, catalog, cityArea);
+  let where = findSafeSpot(game.state.where, game.state, catalog, cityArea, look.variants);
   let zone = findZone(where.area, catalog);
   let area = areaAround();
   let passage: PassageInProgress | null = null;
@@ -242,7 +241,7 @@ export async function createWorld(
     look = next;
     cityArea = buildWalkableCity();
     area = areaAround();
-    saveWhere(findSafeSpot(where, game.state, catalog, cityArea));
+    saveWhere(findSafeSpot(where, game.state, catalog, cityArea, look.variants));
     if (hasNewCrown && !work.signal.aborted) {
       rebuild();
       return;
@@ -408,7 +407,7 @@ export async function createWorld(
 
   function setView(next: View): void {
     view = next;
-    follower.setView(next);
+    follower.setView(next, zone && roomSize(zone.place));
   }
 
   function placePlayer(spot: Spot): void {
@@ -691,7 +690,7 @@ export async function createWorld(
   const stopWatchingGame = game.subscribe(() => {
     followPieces();
     if (game.state.where === savedWhere) return;
-    savedWhere = findSafeSpot(game.state.where, game.state, catalog, cityArea);
+    savedWhere = findSafeSpot(game.state.where, game.state, catalog, cityArea, look.variants);
     if (passage && !passage.climb) emit({ type: 'curtain', isClosed: false });
     journey = passage = null;
     placePlayer(savedWhere);

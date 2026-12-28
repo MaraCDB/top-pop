@@ -92,7 +92,9 @@ export const placeSchema = z.strictObject({
   opens: condition,
   lockedLine: z.string().optional(),
   lines: z.array(line),
-  interior: z.strictObject({ ...zone, balcony: z.strictObject(zone).optional() }).optional(),
+  interior: z
+    .strictObject({ ...zone, size: z.strictObject({ width: z.number(), depth: z.number() }).optional(), balcony: z.strictObject(zone).optional() })
+    .optional(),
   tune: z.string().optional(),
   boardNote: z.string().optional(),
 });

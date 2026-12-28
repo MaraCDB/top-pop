@@ -3,7 +3,7 @@ import { threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
 import { checkCatalog } from './check-catalog';
-import type { Block, Catalog, ItemSheet, PlaceSheet, SceneNode, ShapeName, SlotName, Step } from './sheets';
+import type { Block, Catalog, ItemSheet, PlaceSheet, RoomSize, SceneNode, ShapeName, SlotName, Step } from './sheets';
 
 function changed(change: (catalog: Catalog) => void): Catalog {
   const catalog = tinyCatalog();
@@ -359,12 +359,27 @@ describe('checkCatalog', () => {
     ]);
   });
 
+  it('wants whoever enters a room at least 3 units from the point where the exit fires, whatever its size', () => {
+    const withEntryAt = (z: number, size?: RoomSize) =>
+      checkCatalog(
+        changed(({ places }) => {
+          places.home.interior = { ...places.home.interior!, entry: { x: 0, z }, size };
+        }),
+      );
+    const tooNear = ['places/home.json, campo interior.entry: chi entra parte a meno di 3 unità dal punto in cui si esce'];
+
+    expect(withEntryAt(5.4)).toEqual([]);
+    expect(withEntryAt(5.6)).toEqual(tooNear);
+    expect(withEntryAt(10.4, { width: 24, depth: 16 })).toEqual([]);
+    expect(withEntryAt(10.6, { width: 24, depth: 16 })).toEqual(tooNear);
+  });
+
   describe('a home with a balcony', () => {
     const withBalcony = (change: (interior: NonNullable<PlaceSheet['interior']>) => void = () => {}) =>
       checkCatalog(
         changed(({ places }) => {
           const interior: NonNullable<PlaceSheet['interior']> = {
-            entry: { x: 0, z: 8 },
+            entry: { x: 0, z: 5 },
             nodes: [{ id: 'stairs', name: 'Sali', shape: 'staircase', x: 6.2, z: 2.4, block: { radius: 1.9 }, leadsTo: 'home-balcony' }],
             balcony: {
               entry: { x: 6.2, z: -1 },

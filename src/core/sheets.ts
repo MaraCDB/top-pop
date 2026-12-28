@@ -49,6 +49,7 @@ export type Block = NonNullable<SceneNode['block']>;
 export type Anchor = PieceSheet['anchor'];
 export type Spot = PlaceSheet['at'];
 export type Point = PlaceSheet['door'];
+export type RoomSize = NonNullable<NonNullable<PlaceSheet['interior']>['size']>;
 export type Change = Chapter['changes'][number];
 export type UnrollShow = NonNullable<PieceSheet['show']>;
 export type Time = NonNullable<Chapter['time']>;
