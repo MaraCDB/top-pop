@@ -5,12 +5,15 @@ import { listVisitables, visitPlace } from '../core/spots';
 import { newGame } from '../core/state';
 import { previewStorage } from '../preview/session';
 import { createWorld, type World, type WorldEvent } from '../scene/world';
+import v1 from '../save/fixtures/v1.json';
+import { SAVE_KEY } from '../save/storage';
 import { FakeStorage } from '../test/fake-storage';
 import { findStep, talkStep } from '../test/with-steps';
 import { App } from './App';
 import { loadCatalog } from './catalog';
 import { hasRoomForFrames, hasTouch, onRoomForFramesChange, reloadPage } from './device';
 import { createGame, type Game } from './game';
+import { createInstaller, type Installer } from './install';
 
 vi.mock('../scene/world', () => ({ createWorld: vi.fn() }));
 vi.mock('./device', async (importOriginal) => ({
@@ -45,7 +48,7 @@ describe('App', () => {
   let fail: () => Promise<void>;
   const stopWatchingSize = vi.fn();
   const world = {
-    status: { where: WHERE, view: 'city', quality: { pixelRatio: 2, shadows: 'static', trees: 95, outlines: 'all' }, isReady: true, calls: 1, triangles: 1 },
+    status: { where: WHERE, view: 'city', quality: { pixelRatio: 2, shadows: 'static', trees: 95, outlines: 'all' }, isReady: true, isTravelling: false as boolean, calls: 1, triangles: 1 },
     visitables,
     goTo: vi.fn(),
     travelTo: vi.fn(),
@@ -72,6 +75,7 @@ describe('App', () => {
     vi.clearAllMocks();
     worldListeners.clear();
     world.status.where = WHERE;
+    world.status.isTravelling = false;
     world.visitables = visitables;
     vi.mocked(hasTouch).mockReturnValue(false);
     vi.mocked(hasRoomForFrames).mockReturnValue(false);
@@ -994,6 +998,24 @@ describe('App', () => {
       expect(game.state.stories.nilo).toMatchObject({ done: ['nilo-1'], choices: { name: 'saturday' } });
     });
 
+    it('invites to install the game only after the closing panel of the first chapter', async () => {
+      vi.mocked(hasTouch).mockReturnValue(true);
+      game = createGame({ ...withStories, stories: { nilo: storyOf('nilo', [talkStep('nilo')]) } }, storage, () => new Date());
+      const installer = createInstaller();
+      window.dispatchEvent(new Event('beforeinstallprompt'));
+      render(<App game={game} installer={installer} />);
+      await finish();
+      moveTo(frontOfId('nilo'));
+      click('Parla con Nilo');
+      await act(async () => {});
+      click('Va bene');
+      await act(async () => {});
+      expect(game.state.stories.nilo.done).toEqual(['nilo-1']);
+      expect(screen.getByRole('dialog', { name: 'Evviva!' })).toBeTruthy();
+      click('Va bene');
+      expect(screen.getByRole('dialog', { name: texts['install-title'] })).toBeTruthy();
+    });
+
     it('takes the player to Nilo from the note and brings back the day, and he talks on arrival', async () => {
       await startNilo();
       wait();
@@ -1112,6 +1134,194 @@ describe('App', () => {
       saveInAnotherTab();
       expect(panel()).toBeNull();
       expect(screen.getByRole('alertdialog')).toBeTruthy();
+    });
+  });
+
+  describe('the install invite', () => {
+    const FINISHED = { nilo: { done: ['nilo-1'], step: null, hint: 1 as const, choices: {} } };
+    let installer: Installer;
+    const prompt = vi.fn(async () => {});
+    const invite = () => screen.queryByRole('dialog', { name: 'Il gioco sul telefono', description: 'Vuoi mettere Top Pop Ville tra le app? Così lo ritrovi subito.' });
+    const tap = (name: string) => {
+      wait();
+      fireEvent.click(screen.getByRole('button', { name }));
+    };
+    const moveCurtain = (isClosed: boolean) => sendWorldEvent({ type: 'curtain', isClosed });
+    const readNote = () => {
+      tap(texts.missions);
+      tap('Chiudi');
+    };
+
+    function sendOffer() {
+      const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt, userChoice: Promise.resolve({ outcome: 'accepted' }) });
+      act(() => void window.dispatchEvent(event));
+    }
+
+    async function load() {
+      const page = render(<App game={game} storage={null} installer={installer} />);
+      await finish();
+      return page;
+    }
+
+    async function loadAgain(leave: () => void) {
+      leave();
+      game = createGame(catalog, storage, () => new Date());
+      installer = createInstaller();
+      sendOffer();
+      return load();
+    }
+
+    beforeEach(() => {
+      vi.mocked(hasTouch).mockReturnValue(true);
+      installer = createInstaller();
+      game.change((state) => ({ ...state, stories: FINISHED }));
+    });
+
+    it('opens at the end of the loading, stops the player and waits for an answer', async () => {
+      sendOffer();
+      const { unmount } = await load();
+      expect(invite()).toBeTruthy();
+      expect(world.goTo).toHaveBeenCalledWith(WHERE);
+      expect(game.state.installInvited).toBe(false);
+
+      await loadAgain(unmount);
+      expect(invite()).toBeTruthy();
+    });
+
+    it('opens the request of the browser in the same tap, and never comes back', async () => {
+      sendOffer();
+      const { unmount } = await load();
+      tap('Installa');
+      expect(prompt).toHaveBeenCalledOnce();
+      expect(panel()).toBeNull();
+      expect(game.state.installInvited).toBe(true);
+      await act(async () => {});
+      expect(installer.isReady).toBe(false);
+
+      sendOffer();
+      readNote();
+      expect(panel()).toBeNull();
+      await loadAgain(unmount);
+      expect(panel()).toBeNull();
+    });
+
+    it.each([
+      ['Non ora', () => tap('Non ora')],
+      ['X', () => tap('Chiudi')],
+      ['Escape', () => pressKey('Escape')],
+      ['B', () => fireEvent.pointerDown(document.querySelector('[data-key=Escape]')!, { button: 0 })],
+    ])('takes %s as a no, once and for all, and keeps the offer for later', async (_, refuse) => {
+      sendOffer();
+      const { unmount } = await load();
+      wait();
+      refuse();
+      expect(panel()).toBeNull();
+      expect(game.state.installInvited).toBe(true);
+      expect(prompt).not.toHaveBeenCalled();
+      expect(installer.isReady).toBe(true);
+
+      readNote();
+      expect(panel()).toBeNull();
+      await loadAgain(unmount);
+      expect(panel()).toBeNull();
+    });
+
+    it('comes also to who finished a chapter before the invite existed', async () => {
+      storage.setItem(SAVE_KEY, JSON.stringify({ ...v1, installInvited: false }));
+      game = createGame(catalog, storage, () => new Date());
+      expect(game.state.stories.nilo.done).toContain('nilo-1');
+      sendOffer();
+      await load();
+      expect(invite()).toBeTruthy();
+    });
+
+    it.each([
+      ['no chapter is finished', () => game.change((state) => ({ ...state, stories: { nilo: { ...FINISHED.nilo, done: [] } } }))],
+      ['the player has a mouse', () => vi.mocked(hasTouch).mockReturnValue(false)],
+      ['the browser offers nothing, as an iPhone', () => (installer = createInstaller())],
+    ])('stays away when %s, and is not used up', async (_, prepare) => {
+      sendOffer();
+      prepare();
+      await load();
+      readNote();
+      expect(panel()).toBeNull();
+      expect(game.state.installInvited).toBe(false);
+    });
+
+    it('waits for the end of the next panel when the offer comes during the play', async () => {
+      await load();
+      sendOffer();
+      expect(panel()).toBeNull();
+      tap(texts.missions);
+      expect(invite()).toBeNull();
+      tap('Chiudi');
+      expect(invite()).toBeTruthy();
+    });
+
+    it('comes also in full screen', async () => {
+      vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
+      Object.defineProperties(document, { fullscreenEnabled: { configurable: true, value: true }, fullscreenElement: { configurable: true, value: document.documentElement } });
+      sendOffer();
+      await load();
+      for (const name of ['fullscreenEnabled', 'fullscreenElement']) Reflect.deleteProperty(document, name);
+      expect(invite()).toBeTruthy();
+    });
+
+    it('waits for the curtain to open', async () => {
+      await load();
+      sendOffer();
+      moveCurtain(true);
+      expect(panel()).toBeNull();
+      moveCurtain(false);
+      expect(invite()).toBeTruthy();
+    });
+
+    it('does not stop a trip, neither when the note closes for it nor when the curtain opens on the way', async () => {
+      await load();
+      sendOffer();
+      world.travelTo.mockImplementationOnce(() => void (world.status.isTravelling = true));
+      tap(texts.missions);
+      wait();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Portami lì' })[0]);
+      expect(world.travelTo).toHaveBeenCalledOnce();
+      expect(panel()).toBeNull();
+      moveCurtain(true);
+      moveCurtain(false);
+      expect(panel()).toBeNull();
+
+      world.status.isTravelling = false;
+      moveCurtain(true);
+      moveCurtain(false);
+      expect(invite()).toBeTruthy();
+    });
+
+    it('leaves the player the time to read the news of an unrolled piece', async () => {
+      await load();
+      sendOffer();
+      sendWorldEvent({ type: 'unrolling', piece: 'wood' });
+      sendWorldEvent({ type: 'unrolled', piece: 'wood' });
+      expect(screen.getByText(texts['new-piece'])).toBeTruthy();
+      expect(panel()).toBeNull();
+      act(() => void vi.advanceTimersByTime(6000));
+      expect(panel()).toBeNull();
+      readNote();
+      expect(invite()).toBeTruthy();
+    });
+
+    it('goes away when the game has been installed from the menu of the browser', async () => {
+      sendOffer();
+      await load();
+      act(() => void window.dispatchEvent(new Event('appinstalled')));
+      expect(panel()).toBeNull();
+      expect(game.state.installInvited).toBe(true);
+    });
+
+    it('closes nothing else when the game is installed while another panel is open', async () => {
+      await load();
+      tap(texts.missions);
+      act(() => void window.dispatchEvent(new Event('appinstalled')));
+      expect(panel()).toBeTruthy();
+      expect(game.state.installInvited).toBe(true);
     });
   });
 });

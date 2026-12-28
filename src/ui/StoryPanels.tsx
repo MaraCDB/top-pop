@@ -13,6 +13,7 @@ interface StoryPanelsProps {
   catalog: Catalog;
   controls: PanelControls;
   story: StoryPlay;
+  onInstallAnswer: (wantsGame: boolean) => void;
 }
 
 const TIME_QUESTIONS: Record<Time, { title: string; question: string }> = {
@@ -20,7 +21,7 @@ const TIME_QUESTIONS: Record<Time, { title: string; question: string }> = {
   night: { title: 'is-day', question: 'change-to-night' },
 };
 
-function OpenPanel({ catalog, controls, story, onLeave }: StoryPanelsProps & { onLeave: () => void }) {
+function OpenPanel({ catalog, controls, story, onInstallAnswer, onLeave }: StoryPanelsProps & { onLeave: () => void }) {
   const { panel, notes, close, finishTalk, choose, changeTime, order, follow, openPuzzle, unroll, takeThere } = story;
   const { texts } = catalog;
   const shared = { texts, controls, onClose: close };
@@ -58,6 +59,22 @@ function OpenPanel({ catalog, controls, story, onLeave }: StoryPanelsProps & { o
         takeThere(note);
       };
       return <MissionNote catalog={catalog} controls={controls} notes={notes} onTakeThere={leaveFor} onFollow={follow} onOpenPuzzle={openPuzzle} onClose={close} />;
+    }
+    case 'install': {
+      const options = [
+        { id: 'install', text: texts.install },
+        { id: 'not-now', text: texts['not-now'] },
+      ];
+      return (
+        <ChoicePanel
+          {...shared}
+          title={texts['install-title']}
+          question={texts['install-question']}
+          options={options}
+          onChoose={(answer) => onInstallAnswer(answer === 'install')}
+          onClose={() => onInstallAnswer(false)}
+        />
+      );
     }
     default:
       return null;

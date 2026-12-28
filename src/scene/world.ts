@@ -41,6 +41,7 @@ export interface WorldStatus {
   view: View;
   quality: Quality;
   isReady: boolean;
+  isTravelling: boolean;
   calls: number;
   triangles: number;
 }
@@ -746,7 +747,7 @@ export async function createWorld(
 
   return {
     get status() {
-      return { where, view, quality, isReady, ...stage.cost };
+      return { where, view, quality, isReady, isTravelling: journey !== null, ...stage.cost };
     },
     get visitables() {
       return visitables;

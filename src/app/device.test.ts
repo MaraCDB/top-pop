@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hasRoomForFrames, hasTouch, onPageLeft, onRoomForFramesChange, prefersLessMotion } from './device';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { canGoFullScreen, goFullScreen, hasRoomForFrames, hasTouch, keepSaves, onFullScreenChange, onPageLeft, onRoomForFramesChange, prefersLessMotion } from './device';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -15,7 +15,95 @@ function showPage(visibility: DocumentVisibilityState) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
+const WITHOUT_BROWSER_BARS = '(display-mode: fullscreen), (display-mode: standalone)';
+const MOUSE = '(hover: hover) and (pointer: fine)';
+
+describe('full screen', () => {
+  let matching: string[];
+  const queries = new Map<string, EventTarget>();
+  const matchMedia = vi.fn((asked: string) => {
+    const query = queries.get(asked) ?? new EventTarget();
+    queries.set(asked, query);
+    return Object.assign(query, { matches: matching.includes(asked) });
+  });
+
+  function setPage(isEnabled: boolean | undefined, element: Element | null = null) {
+    Object.defineProperties(document, { fullscreenEnabled: { configurable: true, value: isEnabled }, fullscreenElement: { configurable: true, value: element } });
+  }
+
+  beforeEach(() => {
+    matching = [];
+    queries.clear();
+    matchMedia.mockClear();
+    vi.stubGlobal('matchMedia', matchMedia);
+    setPage(true);
+  });
+
+  afterEach(() => {
+    for (const name of ['fullscreenEnabled', 'fullscreenElement']) Reflect.deleteProperty(document, name);
+    Reflect.deleteProperty(document.documentElement, 'requestFullscreen');
+  });
+
+  it('is offered on a touch device, not in full screen, in the installed game or with a mouse', () => {
+    expect(canGoFullScreen()).toBe(true);
+    for (const query of [WITHOUT_BROWSER_BARS, MOUSE]) {
+      matching = [query];
+      expect(canGoFullScreen()).toBe(false);
+    }
+    matching = [];
+    setPage(true, document.documentElement);
+    expect(canGoFullScreen()).toBe(false);
+  });
+
+  it.each([false, undefined])('is never offered where a page cannot have it, as on an iPhone (%s), and nothing else is asked', (isEnabled) => {
+    setPage(isEnabled);
+    expect(canGoFullScreen()).toBe(false);
+    onFullScreenChange(vi.fn())();
+    expect(matchMedia).not.toHaveBeenCalled();
+  });
+
+  it('tells when it comes, goes or the pointer changes, until it is stopped', () => {
+    const listener = vi.fn();
+    const stop = onFullScreenChange(listener);
+    setPage(true, document.documentElement);
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(listener).toHaveBeenLastCalledWith(false);
+    setPage(true);
+    document.dispatchEvent(new Event('fullscreenchange'));
+    expect(listener).toHaveBeenLastCalledWith(true);
+    for (const query of [WITHOUT_BROWSER_BARS, MOUSE]) {
+      matching = [query];
+      queries.get(query)!.dispatchEvent(new Event('change'));
+      expect(listener).toHaveBeenLastCalledWith(false);
+    }
+    expect(listener).toHaveBeenCalledTimes(4);
+
+    stop();
+    document.dispatchEvent(new Event('fullscreenchange'));
+    for (const query of queries.values()) query.dispatchEvent(new Event('change'));
+    expect(listener).toHaveBeenCalledTimes(4);
+  });
+
+  it('is asked for the whole page without the bars, and a refusal changes nothing', async () => {
+    const requestFullscreen = vi.fn(() => Promise.reject(new TypeError('no')));
+    Object.assign(document.documentElement, { requestFullscreen });
+    goFullScreen();
+    await Promise.resolve();
+    expect(requestFullscreen).toHaveBeenCalledExactlyOnceWith({ navigationUI: 'hide' });
+  });
+});
+
 describe('device', () => {
+  it('asks the browser to keep the saves, and accepts a no or no answer', async () => {
+    expect(keepSaves).not.toThrow();
+    const persist = vi.fn(() => Promise.reject(new Error('no')));
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist } });
+    keepSaves();
+    await Promise.resolve();
+    expect(persist).toHaveBeenCalledOnce();
+    Reflect.deleteProperty(navigator, 'storage');
+  });
+
   it('knows a touch screen from its coarse pointer', () => {
     answerOnlyTo('(pointer: coarse)');
     expect(hasTouch()).toBe(true);

@@ -10,6 +10,7 @@ import { ConsoleFrame } from '../ui/ConsoleFrame';
 import { Curtain } from '../ui/Curtain';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
 import { FrameSwitch } from '../ui/FrameSwitch';
+import { FullScreenButton } from '../ui/FullScreenButton';
 import { HintLine } from '../ui/HintLine';
 import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
@@ -23,9 +24,11 @@ import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
 import { hasTouch, reloadPage } from './device';
 import type { Game } from './game';
+import type { Installer } from './install';
 import { startLoop } from './loop';
 import { useFrame } from './use-frame';
 import { useGameValue } from './use-game-value';
+import { useInstallInvite } from './use-install-invite';
 import { useStory } from './use-story';
 import { useUnrolling } from './use-unrolling';
 import { useVisits } from './use-visits';
@@ -33,7 +36,13 @@ import { useWorld } from './use-world';
 
 type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story';
 
-export function App({ game, storage = openStorage() }: { game: Game; storage?: Storage | null }) {
+interface AppProps {
+  game: Game;
+  storage?: Storage | null;
+  installer?: Installer | null;
+}
+
+export function App({ game, storage = openStorage(), installer = null }: AppProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [controls] = useState(createControls);
   const [isTouch] = useState(hasTouch);
@@ -55,6 +64,7 @@ export function App({ game, storage = openStorage() }: { game: Game; storage?: S
   if (story.panel) screen = 'story';
   const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play);
   if (opened) screen = 'visiting';
+  const answerInstall = useInstallInvite({ game, world, installer, story, isTouch, isFree: screen === 'playing' && !isCovered, hasNews });
   const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story';
   const hint = hasNews ? { goal: texts['new-piece'], hint: texts['new-piece-forever'] } : story.followed;
   const placeSigns = useRef<(() => void) | null>(null);
@@ -104,7 +114,10 @@ export function App({ game, storage = openStorage() }: { game: Game; storage?: S
   return (
     <>
       <DevelopmentRibbon texts={texts} />
-      <BackToLab texts={texts} />
+      <div class="first-row">
+        <BackToLab texts={texts} />
+        <FullScreenButton texts={texts} />
+      </div>
       {frame && <FrameSwitch texts={texts} frame={frame} onChoose={chooseFrame} />}
       <ConsoleFrame controls={controls} frame={frame}>
         <canvas ref={canvas} role="img" aria-label={place ? game.catalog.places[place].name : texts['city-view']} onPointerDownCapture={dropEarlyTap(settle)} />
@@ -121,7 +134,7 @@ export function App({ game, storage = openStorage() }: { game: Game; storage?: S
         {isRunning && (
           <Visits texts={texts} near={isUnrolling ? null : describe(near)} opened={describe(opened)} isInterrupted={story.panel !== null} onOpen={openNear} onClose={close} />
         )}
-        {story.panel && <StoryPanels catalog={game.catalog} controls={controls} story={story} />}
+        {story.panel && <StoryPanels catalog={game.catalog} controls={controls} story={story} onInstallAnswer={answerInstall} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}
         {screen === 'broken' && <Notice text={texts['broken-notice']} action={texts.reload} onAction={reload} />}
         {screen === 'undrawable' && (

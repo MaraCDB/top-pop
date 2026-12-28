@@ -1,4 +1,6 @@
 const ROOM_FOR_FRAMES = '(min-width: 1120px) and (min-height: 560px) and (hover: hover) and (pointer: fine)';
+const WITHOUT_BROWSER_BARS = '(display-mode: fullscreen), (display-mode: standalone)';
+const MOUSE = '(hover: hover) and (pointer: fine)';
 
 /**
  * Tells whether the main pointer of the device is a finger, as on phones and tablets.
@@ -29,6 +31,41 @@ export function onRoomForFramesChange(listener: (hasRoom: boolean) => void): () 
   const tell = () => listener(query.matches);
   query.addEventListener('change', tell);
   return () => query.removeEventListener('change', tell);
+}
+
+/**
+ * Tells whether the page can go to full screen and would gain from it: false in full screen, in the installed game, on a computer with a mouse and on an iPhone, which does not have it.
+ */
+export function canGoFullScreen(): boolean {
+  if (document.fullscreenEnabled !== true || document.fullscreenElement) return false;
+  return !window.matchMedia(WITHOUT_BROWSER_BARS).matches && !window.matchMedia(MOUSE).matches;
+}
+
+/**
+ * Calls the listener with the answer of `canGoFullScreen` whenever it may have changed, and returns the function that stops it.
+ */
+export function onFullScreenChange(listener: (canGo: boolean) => void): () => void {
+  if (document.fullscreenEnabled !== true) return () => {};
+  const listening = new AbortController();
+  const { signal } = listening;
+  const tell = () => listener(canGoFullScreen());
+  document.addEventListener('fullscreenchange', tell, { signal });
+  for (const query of [WITHOUT_BROWSER_BARS, MOUSE]) window.matchMedia(query).addEventListener('change', tell, { signal });
+  return () => listening.abort();
+}
+
+/**
+ * Shows the page in full screen, without the bars of the browser and of the phone. It must run in the tap of the player; if the browser refuses, nothing changes.
+ */
+export function goFullScreen(): void {
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
+
+/**
+ * Asks the browser not to throw away the saves when the device is short of room. The browser may say no, and the game goes on as before.
+ */
+export function keepSaves(): void {
+  navigator.storage?.persist?.().catch(() => {});
 }
 
 /**

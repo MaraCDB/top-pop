@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findForbidden } from './build/find-forbidden';
+import { findInstallProblems } from './build/find-install-problems';
 
 const distFolder = fileURLToPath(new URL('../dist', import.meta.url));
 
@@ -10,10 +11,10 @@ const files = readdirSync(distFolder, { recursive: true, withFileTypes: true })
   .map((entry) => {
     const path = join(entry.parentPath, entry.name);
     const content = readFileSync(path);
-    return { name: relative(distFolder, path).replaceAll('\\', '/'), text: content.toString('utf8'), bytes: content.byteLength };
+    return { name: relative(distFolder, path).replaceAll('\\', '/'), content, text: content.toString('utf8'), bytes: content.byteLength };
   });
 
-const problems = findForbidden(files);
+const problems = [...findForbidden(files), ...findInstallProblems(new Map(files.map(({ name, content }) => [name, content])), process.env.PUBLISH_BASE_PATH ?? '/')];
 
 if (problems.length > 0) {
   console.error(problems.join('\n'));

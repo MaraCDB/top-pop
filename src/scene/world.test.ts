@@ -806,6 +806,25 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
       expect(ends[0]).toBe(spot);
     });
 
+    it('knows that a trip is on, also behind the curtain, until it ends or the player leaves it', async () => {
+      const world = await open();
+      startAt(parkFront);
+      expect(world.status.isTravelling).toBe(false);
+      world.travelTo({ ...parkEntry });
+      const whenClosed: boolean[] = [];
+      world.on(({ type }) => {
+        if (type === 'curtain') whenClosed.push(world.status.isTravelling);
+      });
+      play(world, 25);
+      expect(whenClosed[0]).toBe(true);
+      expect(world.status.isTravelling).toBe(false);
+
+      world.travelTo(schoolDoor);
+      expect(world.status.isTravelling).toBe(true);
+      world.goTo(world.status.where);
+      expect(world.status.isTravelling).toBe(false);
+    });
+
     it('says nothing of a trip that the player has left', async () => {
       const world = await open();
       startAt(parkFront);

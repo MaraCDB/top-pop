@@ -15,7 +15,8 @@ export type Panel =
   | { kind: 'order'; story: string; title: string; prompt: string; pieces: Piece[]; wrongAnswers: number }
   | { kind: 'closing'; title: string; lines: string[] }
   | { kind: 'unroll'; piece: string; question: string }
-  | { kind: 'note' };
+  | { kind: 'note' }
+  | { kind: 'install' };
 
 const HASH_FACTOR = 31;
 const HASH_LIMIT = 2 ** 31;

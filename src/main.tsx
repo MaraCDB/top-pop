@@ -6,11 +6,14 @@ import { App } from './app/App';
 import { loadCatalog } from './app/catalog';
 import { prefersLessMotion } from './app/device';
 import { createGame, type Game } from './app/game';
+import { createInstaller } from './app/install';
 import { openStorage } from './save/storage';
+
+const installer = createInstaller();
 
 function startGame(storage: Storage | null, now: () => Date): Game {
   const game = createGame(loadCatalog(), storage, now, prefersLessMotion());
-  render(<App game={game} storage={storage} />, document.getElementById('app')!);
+  render(<App game={game} storage={storage} installer={installer} />, document.getElementById('app')!);
   return game;
 }
 

@@ -12,7 +12,8 @@
     "test": "vitest run",
     "check:sheets": "tsx tools/check-sheets.ts",
     "check:dist": "tsx tools/check-dist.ts",
-    "texts": "tsx tools/export-texts.ts"
+    "texts": "tsx tools/export-texts.ts",
+    "icons": "tsx tools/make-icons.ts"
   },
   "dependencies": {
     "@fontsource/bagel-fat-one": "6.0.0",

@@ -499,4 +499,8 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `continue-here`: Continua qui
 - `broken-notice`: Qualcosa si è inceppato. I tuoi progressi sono salvati.
 - `reload`: Ricarica
+- `full-screen`: Schermo intero
+- `install-title`: Il gioco sul telefono
+- `install-question`: Vuoi mettere Top Pop Ville tra le app? Così lo ritrovi subito.
+- `install`: Installa
 - `missing-webgl`: Questo browser non riesce a disegnare la città in 3D. Aggiornalo, oppure apri il gioco con un altro browser.

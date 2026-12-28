@@ -90,6 +90,10 @@
   touch-action: manipulation;
 }
 
+.first-row {
+  display: contents;
+}
+
 .frame-switch {
   position: fixed;
   top: 38px;
@@ -178,6 +182,28 @@ header {
 .btn:active {
   transform: translateY(3px);
   box-shadow: none;
+}
+
+.full-screen {
+  position: fixed;
+  top: calc(38px + env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.full-screen svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .btn.main {
@@ -774,13 +800,19 @@ nav button {
 }
 
 @media (max-width: 760px), (max-height: 480px) {
-  .back {
+  .first-row {
     position: relative;
-    top: auto;
-    left: auto;
+    z-index: 6;
+    display: flex;
     flex: none;
+    gap: 8px;
     align-self: flex-start;
     margin: 14px 0 -58px max(16px, env(safe-area-inset-left));
+  }
+
+  .back,
+  .full-screen {
+    position: static;
   }
 
   header {
@@ -831,6 +863,18 @@ nav button {
 
   .message {
     inset: 72px 16px 16px;
+  }
+}
+
+@media (max-width: 352px) {
+  .first-row {
+    gap: 4px;
+  }
+
+  .back,
+  .plate {
+    padding-right: 6px;
+    padding-left: 6px;
   }
 }
 
