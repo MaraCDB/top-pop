@@ -93,7 +93,7 @@ describe('Signs', () => {
     const sizes = {
       sign: { offsetLeft: SIGN.left, offsetTop: SIGN.top, offsetWidth: SIGN.size, offsetHeight: SIGN.size },
       'sign-arrow': { offsetLeft: 0, offsetTop: 0, offsetWidth: ARROW_REACH, offsetHeight: 28 },
-      'way-out-area': { offsetLeft: 8, offsetTop: 8, offsetWidth: width - 16, offsetHeight: limit - 8 },
+      'way-out-area': { offsetLeft: 3, offsetTop: 8, offsetWidth: width - 6, offsetHeight: limit - 8 },
       'sign-area': { offsetLeft: 60, offsetTop: 196, offsetWidth: width - 120, offsetHeight: height - 316 },
     };
     for (const property of ['offsetLeft', 'offsetTop', 'offsetWidth', 'offsetHeight'] as const) {
@@ -108,9 +108,10 @@ describe('Signs', () => {
     const half = SIGN.size / 2;
     const centre = { left: left + SIGN.left + half, top: top + SIGN.top + half };
     const angle = parseFloat(sign.style.getPropertyValue('--arrow'));
+    const pulled = parseFloat(sign.style.getPropertyValue('--pulled'));
     const turned = ([along, aside]: number[]): Corner => ({
-      left: centre.left + along * Math.cos(angle) - aside * Math.sin(angle),
-      top: centre.top + along * Math.sin(angle) + aside * Math.cos(angle),
+      left: centre.left + (along + pulled) * Math.cos(angle) - aside * Math.sin(angle),
+      top: centre.top + (along + pulled) * Math.sin(angle) + aside * Math.cos(angle),
     });
     const exit = exitOf(place);
     const middle = onScreen(exit, 0);
@@ -123,6 +124,7 @@ describe('Signs', () => {
       arrow: ARROW.map(turned),
       middle,
       side,
+      isArrowShort: sign.classList.contains('short-arrow'),
       tilt: (Math.asin(Math.abs(Math.sin(angle))) * 180) / Math.PI,
       aimError: Math.abs(Math.atan2(Math.sin(offCourse), Math.cos(offCourse))),
       gapFromDoormat: side === 'right' ? tip.left - edge.left : edge.left - tip.left,
@@ -290,6 +292,29 @@ describe('Signs', () => {
     expect(laid.tilt).toBeLessThan(25);
     expect(laid.gapFromDoormat).toBeGreaterThanOrEqual(4);
     expect(laid.gapFromDoormat).toBeLessThanOrEqual(10);
+  });
+
+  it.each(
+    [ROOM_AT_390, ROOM_AT_360].flatMap((room) => [
+      { ...room, where: 'close to the doormat', x: 2.8, before: 0.5 },
+      { ...room, where: 'at the right wall', x: 10.8, before: 0.5 },
+      { ...room, where: 'almost 3 units before the doormat', x: 2.8, before: 2.9 },
+    ]),
+  )('stays whole on the screen at $screen with the player on the right of the park, $where, and draws the arrow over the bubble', ({ x, before, ...room }) => {
+    const { bubble, side, isArrowShort, tilt, aimError, gapFromDoormat } = layOut(park, room, { x, z: exitOf(park).z - before });
+
+    expect(side).toBe('left');
+    expect(bubble.left).toBeGreaterThanOrEqual(2);
+    expect(bubble.right).toBeLessThanOrEqual(room.width - 2);
+    expect(isArrowShort).toBe(true);
+    expect(tilt).toBeLessThan(25);
+    expect(aimError).toBeCloseTo(0);
+    expect(gapFromDoormat).toBeGreaterThanOrEqual(4);
+    expect(gapFromDoormat).toBeLessThanOrEqual(10);
+  });
+
+  it.each([ROOM_AT_390, ROOM_AT_360, ROOM_AT_1440])('keeps the whole arrow beside the bubble at $screen where there is room for it', (room) => {
+    expect(layOut(park, room, { x: 0.8, z: exitOf(park).z }).isArrowShort).toBe(false);
   });
 
   it('stands at the door of the place where the story goes on', () => {

@@ -70,23 +70,25 @@ const boxOf = ({ offsetLeft, offsetTop, offsetWidth, offsetHeight }: HTMLElement
 
 const isOnRight = (player: Point, doormat: Point) => player.x - doormat.x > PLAYER_ON_RIGHT.fromMiddle && doormat.z - player.z < PLAYER_ON_RIGHT.before;
 
-function layBesideDoormat(sign: HTMLElement, middle: Corner, edge: Corner, limit: Box): Corner & { angle: number } {
+function layBesideDoormat(sign: HTMLElement, middle: Corner, edge: Corner, limit: Box): Corner & { angle: number; pulled: number } {
   const { left, top, width, height } = boxOf(sign);
   const arrow = sign.querySelector<HTMLElement>('.sign-arrow')!;
+  const wanted = edge.left + Math.sign(edge.left - middle.left) * (GAP_FROM_DOORMAT + arrow.offsetWidth);
   const centre = {
-    left: edge.left + Math.sign(edge.left - middle.left) * (GAP_FROM_DOORMAT + arrow.offsetWidth),
+    left: Math.min(Math.max(wanted, limit.left + width / 2), limit.left + limit.width - width / 2),
     top: Math.min(middle.top, limit.top + limit.height - height / 2),
   };
   return {
     left: centre.left - left - width / 2,
     top: centre.top - top - height / 2,
     angle: Math.atan2(middle.top - centre.top, middle.left - centre.left),
+    pulled: Math.abs(centre.left - wanted),
   };
 }
 
 /**
  * The speech bubbles over the houses, the residents and the rolls: a tap takes the player there. The followed one moves and, when its point is off the screen, stays at the edge with an arrow; the others are hidden there. A point on the screen but under the controls keeps its sign, at the edge too. A sun or a moon tells the time of day to change to.
- * While the player stands in a room, the sign of the way out lies on the screen to the right of the doormat and level with it, and in place of the tail it has an arrow that ends just before the doormat. It changes side while the player walks on the right of the doormat, so that it does not cover them. It stops above the buttons at the bottom, and there the arrow turns to keep pointing at the doormat. When the doormat is off the screen, the sign goes to the edge like the others.
+ * While the player stands in a room, the sign of the way out lies on the screen to the right of the doormat and level with it, and in place of the tail it has an arrow that ends just before the doormat. It changes side while the player walks on the right of the doormat, so that it does not cover them. It stops above the buttons at the bottom, and there the arrow turns to keep pointing at the doormat. It stops also at the sides of the screen, and there it slides under its arrow, which stays whole. When the doormat is off the screen, the sign goes to the edge like the others.
  * The page calls `placeSigns` after every drawing of the city, so that the bubbles follow it without a new render.
  */
 export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: SignsProps) {
@@ -109,11 +111,13 @@ export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: Sig
         const pinned = pinToEdge(point, visible, box);
         bubble.hidden = !isFollowed && !visible;
         bubble.classList.toggle('at-edge', isBesideDoormat || pinned.angle !== null);
-        const { left, top, angle } = isBesideDoormat
+        const { left, top, angle, pulled } = isBesideDoormat
           ? layBesideDoormat(bubble, point, world.project({ ...way, x: way.x + (isOnRight(where, way) ? -1 : 1) * (DOORMAT.width / 2) }, 0), limit)
-          : pinned;
+          : { ...pinned, pulled: 0 };
         bubble.style.transform = `translate(${left}px, ${top}px)`;
         bubble.style.setProperty('--arrow', `${angle ?? 0}rad`);
+        bubble.style.setProperty('--pulled', `${-pulled}px`);
+        bubble.classList.toggle('short-arrow', pulled > 0);
       });
     };
     place();

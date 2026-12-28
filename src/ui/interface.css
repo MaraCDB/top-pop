@@ -485,7 +485,7 @@ nav button {
 }
 
 .way-out-area {
-  inset: 8px 8px calc(max(16px, env(safe-area-inset-bottom)) + 52px);
+  inset: 8px 3px calc(max(16px, env(safe-area-inset-bottom)) + 52px);
 }
 
 .signs {
@@ -586,9 +586,13 @@ nav button {
   left: 50%;
   display: block;
   width: 59px;
-  transform: rotate(var(--arrow));
+  transform: rotate(var(--arrow)) translateX(var(--pulled));
   transform-origin: 0 50%;
   pointer-events: none;
+}
+
+.short-arrow .sign-arrow {
+  z-index: 1;
 }
 
 .sign-arrow svg {
