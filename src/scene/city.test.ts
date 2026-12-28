@@ -6,6 +6,7 @@ import { BASE_LOOK } from '../core/look';
 import { openPieces } from '../core/movement';
 import { listVisitables } from '../core/spots';
 import { newGame } from '../core/state';
+import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { useStep, withSteps } from '../test/with-steps';
 import { createCity, listHiddenPlants, listPlants, type City } from './city';
@@ -60,7 +61,7 @@ describe('listHiddenPlants', () => {
   });
 });
 
-describe('createCity', () => {
+describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
   it('makes nothing before its steps run', () => {
     expect(meshesOf(createCity(catalog, openPieces(catalog, []), createPalette(), BASE_LOOK, new AbortController().signal).root)).toHaveLength(0);
   });

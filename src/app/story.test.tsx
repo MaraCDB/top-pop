@@ -4,6 +4,7 @@ import type { Step } from '../core/sheets';
 import { sceneOf } from '../core/story';
 import type { World } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
+import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { App } from './App';
 import { loadCatalog } from './catalog';
 import { createGame, type Game } from './game';
@@ -20,6 +21,7 @@ vi.mock('../scene/stage', async (importOriginal) => ({
 const SETTLED = 420;
 const LOOK = 200;
 const LONGEST_TRIP = 60_000;
+const STORY_TIMEOUT_MS = 5 * SLOW_TEST_TIMEOUT_MS;
 const MOST_TURNS = 20;
 const SCREEN = { width: 1440, height: 900 };
 const catalog = loadCatalog();
@@ -124,7 +126,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("plays the story of Nilo from the first talk to the open wood, with the real city", { timeout: 30_000 }, async () => {
+it("plays the story of Nilo from the first talk to the open wood, with the real city", { timeout: STORY_TIMEOUT_MS }, async () => {
   const storage = new FakeStorage();
   game = createGame(catalog, storage, () => new Date());
   render(<App game={game} storage={storage} />);

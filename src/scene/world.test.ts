@@ -9,6 +9,7 @@ import type { Spot, Step } from '../core/sheets';
 import { unrollPiece } from '../core/rules';
 import { exitOf, passageTo, visitPlace } from '../core/spots';
 import { FakeStorage } from '../test/fake-storage';
+import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { listHiddenPlants } from './city';
 import { startingQuality } from './quality';
@@ -22,7 +23,6 @@ vi.mock('./stage', async (importOriginal) => ({ ...(await importOriginal<typeof 
 const HOME: Spot = { area: 'town', x: -22, z: 0.6 };
 const FRAME = 16;
 const CAR_HEIGHT = 0.07;
-const SLOW_TEST_TIMEOUT_MS = 20_000;
 const catalog = loadCatalog();
 const { school, park } = catalog.places;
 const schoolDoor: Spot = { area: 'town', ...school.door };
