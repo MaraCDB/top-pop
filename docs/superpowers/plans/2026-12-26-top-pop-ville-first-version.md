@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md` (approvata il 26 dicembre 2026). In caso di dubbio vince la spec.
 
-Stato: **approvato da Mara il 26 dicembre 2026**. Modificato il 27 dicembre 2026 con le sue decisioni: case degli amici viste da fuori, indizio della "A", joystick sul telefono, lavoro su `main`. Lo stesso giorno Mara le ha riviste e ha dato il sì alla F1. Alla chiusura della F1 sono cambiati i Task 7, 10, 11, 12, 16, 17, 20, 22, 23 e 30 (joystick a destra, lampioni, rotoli, pappagallino, armadio, balconata, vista telefono su PC, pulsante del Lab, fascia "gioco in sviluppo"): queste modifiche vanno riviste prima della F2. Task: TOP-5, epica TOP-1.
+Stato: **approvato da Mara il 26 dicembre 2026**. Modificato il 27 dicembre 2026 con le sue decisioni: case degli amici viste da fuori, indizio della "A", joystick sul telefono, lavoro su `main`. Lo stesso giorno Mara le ha riviste e ha dato il sì alla F1. Alla chiusura della F1 sono cambiati i Task 7, 10, 11, 12, 16, 17, 20, 22, 23 e 30 (joystick a destra, lampioni, rotoli, pappagallino, armadio, balconata, vista telefono su PC, pulsante del Lab, fascia "gioco in sviluppo"): queste modifiche sono state riviste prima della F2, partita lo stesso giorno con il sì di Mara. Alla chiusura della F2, il 28 dicembre 2026, il testo dei Task 8-14, 15, 17, 19 e 23 è stato allineato a quello che esiste: queste modifiche vanno riviste prima della F3. Task: TOP-5, epica TOP-1.
 
 ## In breve, per Mara
 
@@ -40,11 +40,11 @@ Ogni fase finisce con una prova tua sul Pocophone. La fase dopo comincia solo co
 1. "Portami lì" è sempre presente sul biglietto della missione, non solo dopo il secondo hint: nessun bambino resta fermo.
 2. Il fioraio si sposta di pochi metri per far passare la strada verso il rotolo della spiaggia, a ovest. Il bosco è a est, dov'era il rotolo del mockup.
 3. Il rotolo "Il prossimo pezzo è ancora in lavorazione" compare in fondo a una strada nuova a nord, quando i due pezzi sono aperti.
-4. La casa si visita dalla F4, quando serve a Ines: ha già la balconata e l'armadio. L'armadio cambia il personaggio dalla F5 e la casa si arreda dalla F6.
+4. La casa si visita già dalla F2: Mara ha chiesto di anticiparla (Task 12b). Ha già la balconata e l'armadio. L'armadio cambia il personaggio dalla F5 e la casa si arreda dalla F6.
 5. I progressi stanno in `localStorage`, lo spazio semplice del browser: sono pochi dati.
 6. Le case degli amici sono sette casette. Si vedono dalla F1 con le persiane chiuse; quelle di Nilo, Teo e Ines si aprono quando finisce la loro storia, le altre quattro restano vuote. Non si entra: gli interni arrivano con il primo aggiornamento.
 7. Sul telefono ci si muove con un joystick virtuale, deciso da Mara il 27 dicembre 2026. Dettagli approvati lo stesso giorno, tranne il lato: dopo la prima prova Mara ha trovato scomodo il joystick a sinistra, quindi sta in basso a destra e il pulsante monopattino/a piedi in basso a sinistra (lato del joystick confermato da Mara dopo la prova sul telefono; posto del pulsante da confermare). Toccare un luogo, una persona o un segno porta ancora lì il personaggio, toccare la strada no; le frecce sullo schermo ci sono solo nella console su PC.
-8. Da approvare: la balconata è una seconda zona piatta della casa, raggiunta toccando la scala, perché il movimento conosce un solo piano per zona. Il pappagallino sta su un ramo del bosco dalla fine del capitolo 2 alla fine del capitolo 3 di Teo.
+8. La balconata, costruita nel Task 12b, è una seconda zona piatta della casa, raggiunta toccando la scala, perché il movimento conosce un solo piano per zona. Il pappagallino sta su un ramo del bosco dalla fine del capitolo 2 alla fine del capitolo 3 di Teo.
 
 ## Global Constraints
 
@@ -126,7 +126,7 @@ interface PlaceSheet { id: string; name: string; kind: 'room' | 'shop' | 'lookou
 interface ResidentSheet { id: string; name: string; look: AvatarLook; presence: Time | 'always'; home: string | null; at: Spot; onlyInStory?: boolean; lines: Line[]; boardNotes: Line[] }
 interface StorySheet { id: string; kind: 'resident' | 'finale' | 'day'; leader: string; signObject: ShapeName; signAt?: Spot; chapters: Chapter[] }
 interface Chapter { id: string; title: string; condition: Condition; time?: Time; cast?: string[]; steps: Step[]; changes: Change[]; rewards: string[] }
-interface StepBase { id: string; goal: string; hints: [string, string]; guide: Spot; time?: Time }
+interface StepBase { id: string; goal: string; hints: [string, string]; guide: Spot; time?: Time; cast?: { resident: string; at: Spot }[] }
 type Step = StepBase & (
   | { kind: 'talk'; resident: string; lines: string[] }
   | { kind: 'find'; object: string; shape: ShapeName; at: Spot; line: string }
@@ -138,7 +138,7 @@ type Step = StepBase & (
 type Crown = 'green' | 'blossom' | 'autumn' | 'snow';
 interface LightLook { sky: string; hemisphere: number; sun: number; sunColor: string }
 interface LookLayer { palette?: Partial<Record<SlotName, string>>; glow?: Partial<Record<SlotName, number>>; variants?: Record<string, string>; crown?: Crown; shopWindow?: string; particles?: 'none' | 'petals' | 'leaves' | 'snow'; light?: Partial<LightLook> }
-type Look = Required<Omit<LookLayer, 'light'>> & { light: LightLook };
+type Look = Required<Omit<LookLayer, 'palette' | 'glow' | 'light'>> & { palette: Record<SlotName, string>; glow: Record<SlotName, number>; light: LightLook };
 interface SeasonSheet { id: SeasonId; layer: LookLayer }
 interface DaySheet { id: string; name: string; date: string; firstDate: string; layer: LookLayer; story: string; boardNote: string }
 interface SurpriseSheet { id: string; at: Spot; time: Time | 'always'; node: SceneNode; lines: string[]; sticker: string; item?: string; boardNote: string }
@@ -162,7 +162,8 @@ interface GameState {
 
 - `ShapeName`, `SlotName` e `AvatarLook` nascono dagli elenchi di `src/core/names.ts` (Task 3).
 - `Spot.area` è l'id di un pezzo (coordinate locali del pezzo), di un luogo con interno (coordinate della stanza) oppure `home-balcony` (coordinate della balconata).
-- `interior.balcony` e `PlacedItem.level` arrivano con i Task 17 e 23: nel codice della F1 non ci sono. I salvataggi fatti prima hanno `home.placed` vuoto, quindi restano validi.
+- `cast` di un passo dice dove stanno gli abitanti durante quel passo; `cast` del capitolo dice solo chi c'è.
+- `interior.balcony` c'è dal Task 12b; `PlacedItem.level` arriva con il Task 23. I salvataggi fatti prima hanno `home.placed` vuoto, quindi restano validi.
 - L'id di un nodo è unico in tutto il catalogo. `variant: 'hidden'` è riservato: il nodo non si vede e non blocca.
 - `Catalog` ha un campo per tipo di scheda (`pieces`, `places`, `residents`, `stories`, `seasons`, `days`, `surprises`, `catches`, `items`), ognuno `Record<id, scheda>`, più `texts: Record<string, string>` per le scritte dell'interfaccia.
 
@@ -377,6 +378,8 @@ expect(saveGame(fullStorage, state)).toBe('failed');
 
 ## F2. Nilo e il bosco che si srotola
 
+Ordine seguito: frasi alle porte chiuse (11a), 8, 10, 11, 9, 12, 12b, 13, 14. Il Task 12b è la casa, anticipata dal Task 17 su richiesta di Mara.
+
 ### Task 8: Motore delle storie
 
 **Files:**
@@ -447,7 +450,8 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 - Produces: `visibleSigns(state, catalog): Sign[]` con `Sign = { story: string; object: ShapeName; spot: Spot; isFollowed: boolean; needs: Time | null }`; `HINT_DELAY_SECONDS = 60`; `createHintClock(): { tick(dt: number, isPlaying: boolean): boolean; reset(): void }`; `missionNotes(state, catalog): { story; resident; title; goal; hint; isFollowed }[]`.
 
 - [ ] **Step 1: segni.** Uno per ogni storia con un capitolo da cominciare o un abitante che aspetta (passi `talk`, `deliver`, `choose`). Posizione: `signAt`, poi casa dell'abitante, poi l'abitante. Durante `find`, `use` o `order` non c'è segno: non indica mai un oggetto da cercare. `needs` è l'ora mancante, mostrata con un piccolo sole o una piccola luna.
-- [ ] **Step 2: tocco sul segno.** Il personaggio ci va, anche sul telefono. Con un pannello aperto il joystick sparisce e il personaggio si ferma. Se manca l'ora giusta, un pannello la propone ("Qui di notte non c'è nessuno. Facciamo giorno?") con "Sì" e "Non ora".
+  Quando il nastro di un rotolo è pronto, sul rotolo c'è un segno, finché non lo si scioglie; se nessuna storia è seguita, è il rotolo quello seguito.
+- [ ] **Step 2: tocco sul segno.** Il personaggio ci va, anche sul telefono. Il viaggio porta alla guida del passo, non sotto il segno. Che cosa succede quando si tocca o si usa qualcosa sta in `src/app/interactions.ts`. Con un pannello aperto il joystick sparisce e il personaggio si ferma. Se manca l'ora giusta, un pannello la propone ("Qui di notte non c'è nessuno. Facciamo giorno?") con "Sì" e "Non ora".
 - [ ] **Step 3: hint.** Il primo arriva con il passo; il secondo dopo 60 secondi di gioco vero (fermi con un pannello aperto o la pagina in sfondo). Resta visibile cambiando luogo.
 - [ ] **Step 4: biglietto.** Pulsante sempre presente. Elenca le storie aperte, dice chi aiutare quando una aspetta (`nextHelp`), permette di seguirne un'altra. "Portami lì" usa `helpTarget`: cambia l'ora se serve e porta alla guida del passo.
 - [ ] **Step 5: test.** A un passo `find`, `visibleSigns` è vuoto per quella storia; con due storie aperte una sola ha `isFollowed`; il capitolo 3 di Ines senza Teo non ha segno e il biglietto nomina chi aiutare; `tick` risponde `true` a 60 s e mai con `isPlaying` falso; "Portami lì" su Nilo di notte porta l'ora a `day`; `OrderPanel` funziona con soli tocchi e da tastiera; aprire `TalkPanel` toglie il joystick e la direzione torna `null`.
@@ -462,7 +466,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 
 **Interfaces:**
 - Consumes: `activeChanges`, `LookLayer`.
-- Produces: `seasonOf(date: Date): SeasonId`; `dayKey(date: Date): string` (`YYYY-MM-DD`, ora locale); `layersFor(state, catalog, date: Date): LookLayer[]`; `resolveLook(layers: LookLayer[]): Look`; `isPresent(resident: ResidentSheet, state, catalog): boolean`; `World.applyLook(look: Look): void`.
+- Produces: `seasonOf(date: Date): SeasonId`; `dayKey(date: Date): string` (`YYYY-MM-DD`, ora locale); `layersFor(state, catalog, date: Date): LookLayer[]`; `resolveLook(layers: LookLayer[]): Look`; `isPresent(resident: ResidentSheet, state, catalog): boolean` e `residentSpot`, tutti e due in `src/core/story.ts`; `World.applyLook(look: Look): void`.
 
 - [ ] **Step 1: strati** nell'ordine base, stagione, giornata, cambiamenti permanenti, ora. Vince l'ultimo, campo per campo.
 - [ ] **Step 2: stagioni.** Inizio il 21 marzo, 21 giugno, 23 settembre e 21 dicembre. Qui le schede contengono solo la tavolozza; il resto è del Task 24. Prato: primavera `#8fd65a`, estate `#7ccf4f`, autunno `#c9b458`, inverno `#eef4f7`.
@@ -486,10 +490,10 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 - [ ] **Step 1: apertura.** L'oggetto anni 90 sta chiuso, la facciata si abbassa e diventa il pavimento, poi salgono gli arredi. Stanza 16 x 11, profondità 4 più il pavimento. Con movimento ridotto è immediata.
   Prima di aggiungere il primo interno, correggere la ripartenza: `findSafeSpot` (`src/core/spots.ts`) accetta già un luogo con interno, ma `inCity` (`src/scene/world.ts`) cerca solo tra i pezzi e va in errore. Ricaricare la pagina dentro un luogo deve funzionare.
 - [ ] **Step 2: parco,** che diventa `room`: chiosco, congelatore, fontana, panchine, lavagna. Tra due ostacoli, o tra ostacolo e parete, almeno 1,4 unità oppure nessun passaggio.
-- [ ] **Step 3: frasi.** `pickLine` sceglie tra le frasi con più condizioni soddisfatte e ruota ogni giorno. Ogni negozio ha almeno 6 frasi: 2 libere, 1 di notte, 1 di stagione, 2 dopo storie finite. Un tocco sulla scuola mostra una frase senza data. Un tocco su una casa degli amici mostra la sua frase, scelta con la stessa regola.
+- [ ] **Step 3: frasi.** `pickLine` alterna, un giorno sì e uno no, le frasi con più condizioni soddisfatte e le altre adatte; una frase di una giornata speciale vince sempre. Ogni negozio ha almeno 6 frasi: 2 libere, 1 di notte, 1 di stagione, 2 dopo storie finite. Un tocco sulla scuola mostra una frase senza data. Un tocco su una casa degli amici mostra la sua frase, scelta con la stessa regola.
   Le frasi tornano anche avvicinandosi, come nel mockup: entro 3,4 unità da un luogo, un negozio, la scuola o una casa degli amici compare un pulsante con il nome, "Entra: Parco" o "Guarda: Forno", e sparisce allontanandosi. Il pulsante, Invio e A fanno la stessa cosa del tocco: entrano, oppure mostrano la frase. Un luogo ancora chiuso mostra `lockedLine`. A non porta più alla porta più vicina, come nella F1.
 - [ ] **Step 4: negozianti** sulla porta solo quando una storia li chiede.
-- [ ] **Step 5: test.** Un salvataggio con `where` dentro un luogo con interno riparte da lì, senza errori. La frase con due condizioni vince su quella con una; stesso giorno stessa frase, giorno dopo un'altra; il pulsante compare entro 3,4 unità e sparisce oltre, tra due luoghi vicini vince il più vicino, A e Invio aprono lo stesso luogo del pulsante; nel parco i viaggi tra tutti i punti toccabili finiscono con `arrived` a 60, 30 e 20 fotogrammi al secondo.
+- [ ] **Step 5: test.** Un salvataggio con `where` dentro un luogo con interno riparte da lì, senza errori. Nei giorni delle frasi più precise quella con due condizioni vince su quella con una; stesso giorno stessa frase, giorno dopo un'altra; il pulsante compare entro 3,4 unità e sparisce oltre, tra due luoghi vicini vince il più vicino, A e Invio aprono lo stesso luogo del pulsante; nel parco i viaggi tra tutti i punti toccabili finiscono con `arrived` a 60, 30 e 20 fotogrammi al secondo.
 - [ ] **Step 6: chiusura.** `feat: add places to enter and shop phrases`
 
 ### Task 12: Srotolamento e base del bosco
@@ -508,12 +512,22 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 - [ ] **Step 3: srotolamento** in 3 secondi: 75% rotola (raggio fino al 30%), 25% salgono i contenuti. `show`: alberi uno dopo l'altro, poi lo stormo di uccelli. Con movimento ridotto il pezzo appare subito aperto. `createWorld` legge pezzi aperti, strade, piante e ostacoli una volta sola: quando un pezzo si srotola questi dati vanno ricalcolati, senza ricaricare la pagina.
 - [ ] **Step 4: salvare prima di mostrare.** `unrollPiece` e il salvataggio avvengono al tocco, l'animazione dopo: chi chiude la pagina a metà trova il pezzo aperto.
 - [ ] **Step 5: test.** `rollPose(0, 36)` e `rollPose(1, 36)` agli estremi; `popTimes(5)` crescente e sotto 1; con `rollStatus` `locked` `unrollPiece` non cambia lo stato; stato riletto dal dispositivo subito dopo il tocco: `unrolled` contiene `wood` e i percorsi passano x = 50.
+  Fatto così: `src/scene/unroll-show.ts` guida lo spettacolo e `skipShow()`, o un tocco, lo chiude quando i contenuti sono già in piedi; `loadPieces` ricalcola strade, piante e ostacoli quando un pezzo si apre.
 - [ ] **Step 6: chiusura.** `feat: unroll the wood`
+
+### Task 12b: Casa del personaggio
+
+Anticipato dal Task 17 il 27 dicembre 2026, su richiesta di Mara. Prima della F4 la casa è vuota: si visita e basta.
+
+- [ ] **Step 1: stanza.** `home` diventa `room`: il televisore si apre su una stanza con televisore (`home-television`), finestra, porta (`home-door`), armadio (`wardrobe`) e scala (`home-stairs`). Fino al Task 20 un tocco sull'armadio mostra una frase.
+- [ ] **Step 2: balconata,** `interior.balcony`, area `home-balcony`: una zona piatta con la ringhiera, sopra una parte della stanza. La scala porta da una zona all'altra (`home-stairs-down` per scendere); con movimento ridotto il passaggio è immediato. Un salvataggio fatto lassù riparte da lassù.
+- [ ] **Step 3: spazi liberi per il Task 23.** Pavimento 12x8: x da -7 a 5, z da 0,8 a 8,8. Parete 12x3: x da -7 a 5, z -3,4, y da 6,3 a 9,3. Balconata 12x3: x da -7 a 5, z da -3,3 a -0,3, y 5. L'angolo x 5,2-7,2 e z 5,8-8,2 è riservato alla cesta di Top-Pet.
+- [ ] **Step 4: test.** Dalla porta si arriva ad armadio, scala e televisore, e dalla balconata si torna giù, a 60, 30 e 20 fotogrammi al secondo.
 
 ### Task 13: Anteprima per Mara
 
 **Files:**
-- Create: `src/preview/{index.ts,PreviewPanel.tsx,preview.css}`, `tools/check-dist.ts`
+- Create: `src/preview/{index.ts,PreviewPanel.tsx,preview.css,session.ts}`, `tools/check-dist.ts`, `tools/build/find-forbidden.ts`
 - Modify: `src/main.tsx`, `package.json`
 - Test: `preview`, `check-dist`
 
@@ -530,7 +544,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 ### Task 14: La storia di Nilo
 
 **Files:**
-- Create: `src/sheets/stories/nilo.json`, `src/sheets/items/{ice-cream-lamp,flavour-poster,mini-kiosk}.json`, `tools/export-texts.ts`
+- Create: `src/sheets/stories/nilo.json`, `src/sheets/items/{ice-cream-lamp,flavour-poster,mini-kiosk}.json`, `src/scene/shapes/prizes.ts`, `tools/export-texts.ts`, `tools/build/{export-texts,read-catalog}.ts`
 - Modify: `src/sheets/places/park.json`, `src/sheets/pieces/town.json`, `src/scene/shapes/props.ts`
 - Test: `src/sheets/nilo.test.ts`, `export-texts`
 
@@ -547,6 +561,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 - [ ] **Step 1: scheda e forme.** Segno: barattolo viola. Due hint per passo: il primo dice la zona, il secondo un punto di riferimento, nessuno la soluzione. Condizioni: capitolo 1 `{}`, 2 `{ cityLevel: 1 }`, 3 `{ stars: { nilo: 2 } }`.
 - [ ] **Step 2: dopo la storia.** Nilo ha almeno 6 frasi: 4 per le stagioni e 2 libere. Quelle su Teo e Ines arrivano con i Task 16 e 17. Non ridà missioni. La sua casa ha `label` "Nilo" e una frase nuova con `when: { storyDone: 'nilo' }`; il segno resta sul parco.
 - [ ] **Step 3: test.** `playUntil` fino alla fine dà 3 stelle, i tre oggetti e `rollStatus(..., 'wood') === 'ready'`; `house-1` è `closed` prima del capitolo 3 e `lived-in` dopo; le tre scelte del nome danno tre lavagne diverse; dopo la fine `availableChapter` per Nilo è `null`; `exportTexts` contiene ogni battuta del capitolo 1.
+  Il premio dice "Hai vinto: …!": "Ti aspetta a casa" sarà vero solo dal Task 23, quando gli oggetti si vedono in casa. I negozianti restano alla festa finché non si chiude il pannello finale.
 - [ ] **Step 4: agente `browser`:** storia intera a 390x844 con joystick e tocchi e a 1440x900 con la sola tastiera, ricaricando a metà del capitolo 2.
 - [ ] **Step 5: chiusura.** `feat: add Nilo's story`, poi **chiusura della fase F2**. Oltre alla prova di Mara: un bambino di 7 anni che non ha mai visto il gioco finisce il primo capitolo senza aiuto di un adulto. Mara annota dove si ferma; quei punti si correggono prima della F3.
 
@@ -566,6 +581,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 | 1. Il nastro a pezzi, `{ cityLevel: 1 }` | talk Ines; find tre pezzi di nastro (scaffale, dietro l'edicola, vicino alla rotonda), un passo per pezzo; order i pezzi; use videoregistratore | il televisore del negozio mostra la città dall'alto | `tape-stack` |
 | 2. I posti della cassetta, `{ stars: { ines: 1 } }` | talk Ines; use stella della rotonda; use campo da basket; use mulino; choose che cosa manca (ogni risposta porta al mare); talk Ines | parete con le tre foto | `city-poster` |
 
+- [ ] **Step 0: prima della scheda.** Due controlli nuovi in `checkCatalog`: ogni cosa che si può guardare ha almeno una frase senza `when`; la guida di un passo sta vicino all'abitante anche quando il `cast` del passo lo sposta. Decidere che cosa fa `talk` o `give` quando due storie aperte aspettano lo stesso abitante. Dividere `src/app/interactions.ts` se la seconda storia lo fa crescere.
 - [ ] **Step 1: videoteca,** che diventa `room`: videocassetta gigante che si apre, scaffali, bancone, videoregistratore, angolo ancora coperto da un telo. Apre con `{ cityLevel: 1 }`; prima, un tocco mostra `lockedLine`.
 - [ ] **Step 2: scheda.** Segno: videocassetta. Hint e frasi come nel Task 14.
 - [ ] **Step 3: test.** Prima della fine del capitolo 1 di Nilo la videoteca è chiusa e il segno non c'è, dopo sì; i due capitoli si finiscono anche con Nilo fermo a 1 stella e con l'orologio sulla notte.
@@ -608,7 +624,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 - Produces: `foamBands(time: number, count: number): number[]`; `isNextRollVisible(state, catalog): boolean` in `src/core/rules.ts`.
 
 - [ ] **Step 1: capitolo 3 di Ines,** `{ stars: { ines: 2, teo: 3 } }`: talk Ines; use `tower-case` (la cassetta ci sta giusta, ma la "A" non è di Ines: resta un mistero); use cannocchiale (azzurro sotto il rotolo a ovest); talk Ines; use televisore di casa. Cambia: angolo cinema in videoteca, `house-2` diventa `lived-in` (`label` "Ines", frase con `when: { storyDone: 'ines' }`), nastro pronto sul rotolo. Premio `video-recorder`.
-- [ ] **Step 2: casa,** che diventa `room`: il televisore si apre su una stanza vuota con televisore, finestra, porta, **armadio** e **scala**. La scala porta alla **balconata**, `interior.balcony`: una zona piatta con la ringhiera, sopra una parte della stanza, area `home-balcony`. Un tocco sulla scala sposta il personaggio da una zona all'altra; con movimento ridotto il passaggio è immediato. Il controllo delle schede verifica anche la balconata, e un salvataggio fatto lassù riparte da lassù. Fino al Task 20 un tocco sull'armadio mostra una frase. Si arreda dal Task 23.
+- [ ] **Step 2: casa.** Stanza, armadio, scala e balconata ci sono già dal Task 12b. Qui il televisore di casa mostra la cassetta di Ines quando il passo lo chiede.
 - [ ] **Step 3: spiaggia,** stesse misure del bosco: sabbia, porticciolo, ombrelloni e la barca in riparazione, luogo `soon` con una frase senza data. Il mare è piatto, con strisce di schiuma che si muovono. `show`: ombrelloni, poi `wave`; `winterShow`: `gulls`, ombrelloni chiusi.
 - [ ] **Step 4: rotolo futuro** a nord con il cartello "Il prossimo pezzo è ancora in lavorazione", solo quando tutti i pezzi sono aperti.
 - [ ] **Step 5: test.** I 21 ordini di `allOrders` sulle schede vere finiscono tutti, anche con l'orologio sbagliato; in nessuno la spiaggia si apre prima del bosco; `isNextRollVisible` è vero solo con `wood` e `beach` aperti; in dicembre parte `winterShow`; finite le tre storie, `house-1`, `house-2` e `house-3` sono `lived-in` e le altre quattro `closed`; nessun testo delle schede contiene `Adele`; dalla porta di casa si arriva ad armadio, scala e televisore, e dalla balconata si torna giù, a 60, 30 e 20 fotogrammi al secondo.
@@ -636,7 +652,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 - Test: `src/sheets/finale.test.ts`
 
 - [ ] **Step 1: storia `finale`,** `{ unrolled: 'beach' }`, notte, guida Ines, `signAt` sopra la spiaggia, segno schermo, `cast` con i tre abitanti e i quattro negozianti. Passi: talk Ines; use telo dello schermo; find la prolunga; order le file di sedie; choose lo spuntino; use proiettore. Cambia: `beach-screen` resta. Premio `directors-chair`.
-- [ ] **Step 2: test.** Stelle e livello della città uguali prima e dopo; schermo presente anche di giorno; il finale parte solo con il tocco sul segno.
+- [ ] **Step 2: test.** Stelle e livello della città uguali prima e dopo; schermo presente anche di giorno; il finale parte solo con il tocco sul segno: oggi un tocco su chi guida la storia la fa partire, quindi qui serve un'eccezione.
 - [ ] **Step 3: prova di velocità** sul Pocophone con i due pezzi aperti, di giorno e di notte. In sviluppo `?fps` mostra il riquadro del Task 1, dentro `src/preview`. Il contatore parte quando `LoadingScreen` è sparita, così l'intervallo del caricamento non finisce tra i valori; il tempo di caricamento si scrive a parte. Riuscita: p95 al massimo 34 ms in città, sulla mappa e durante gli srotolamenti. Altrimenti ordine della spec 6.5 (mare già piatto) e aggiornamento del livello di partenza.
 - [ ] **Step 4: chiusura.** `feat: add the shared finale`, poi **chiusura della fase F4**.
 
@@ -705,7 +721,7 @@ expect(itemsAfterReplay.filter((item) => item === 'ice-cream-lamp')).toHaveLengt
 **Interfaces:**
 - Produces: `canPlace(state, catalog, placed: PlacedItem): boolean`; `placeItem(state, catalog, placed: PlacedItem)`, `turnItem(state, catalog, item: string)`, `removeItem(state, item: string)`, che restituiscono `GameState`.
 
-- [ ] **Step 1: griglia** 12x8 a pavimento e 12x3 a parete nella stanza, 12x3 a pavimento sulla balconata (`level` dice dove sta l'oggetto). Si sceglie, si tocca dove, si ruota, si toglie. Niente sovrapposizioni; porta, televisore, armadio e scala restano sempre raggiungibili, sopra e sotto. Colori di pareti e pavimento a scelta. Gli oggetti sono i 10 già guadagnabili (capitoli e finale); gli altri arrivano con i Task 25 e 26.
+- [ ] **Step 1: griglia** 12x8 a pavimento e 12x3 a parete nella stanza, 12x3 a pavimento sulla balconata (`level` dice dove sta l'oggetto). Si sceglie, si tocca dove, si ruota, si toglie. Niente sovrapposizioni; porta, televisore, armadio e scala restano sempre raggiungibili, sopra e sotto. Colori di pareti e pavimento a scelta. Gli spazi liberi sono quelli del Task 12b. Restano vuote la prima fila del pavimento e l'ultima colonna vicino alla scala; il tappeto già presente sta dentro la griglia. Il testo del premio torna a dire che l'oggetto aspetta a casa. Gli oggetti sono i 10 già guadagnabili (capitoli e finale); gli altri arrivano con i Task 25 e 26.
 - [ ] **Step 2: test.** Due oggetti sulla stessa casella: `canPlace` falso; una fila di mobili che chiude il televisore, l'armadio o la scala: falso; la stessa casella nella stanza e sulla balconata non è una sovrapposizione; ruotare un oggetto 3x1 contro la parete quando non ci sta lascia lo stato uguale; togliere un oggetto lo rimette nell'inventario; ricaricando, la casa è uguale.
 - [ ] **Step 3: chiusura.** `feat: add the home to decorate`
 

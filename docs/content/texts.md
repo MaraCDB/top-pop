@@ -25,7 +25,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 #### `jar-spoon`
 
-- Obiettivo: Segui le gocce viola fino in piazza: ti portano dal barattolo di Nilo.
+- Obiettivo: Le gocce viola vanno verso la piazza: cerca lì una traccia del barattolo di Nilo.
 - Aiuto: La piazza è al centro della città, sotto la strada grande.
 - Aiuto: Guarda bene intorno alla bacheca con i foglietti.
 - Frase: Un cucchiaio viola! È quello di Nilo. Il barattolo è passato proprio di qui.
@@ -210,7 +210,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - Frase: La vecchia impastatrice canta mentre lavora. Conosce solo una canzone, ma la sa benissimo.
 - Frase (di notte): Di notte il forno russa piano. Chi passa di qui sente profumo di pane caldo.
 - Frase (inverno): Oggi le pagnotte portano la sciarpa. Il fornaio dice che così non prendono freddo.
-- Frase (da 1 stelle con nilo): Il fornaio ha chiamato un panino “Nilo”. È tondo, morbido e sembra che rida.
+- Frase (da 1 stelle con nilo): Il fornaio ha chiamato un panino «Nilo». È tondo, morbido e sembra che rida.
 - Frase (da 3 stelle con nilo): In vetrina c’è una brioche a forma di cono gelato. È un regalo per Nilo.
 
 ## Fioraio (`places/flower-shop`)
@@ -266,7 +266,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - Frase: Il pizzaiolo lancia la pasta in alto e conta fino a tre. Ieri è arrivato a cinque.
 - Frase (di notte): Di notte la luna sembra una pizza senza pomodoro. Il pizzaiolo la guarda e prende appunti.
 - Frase (autunno): È autunno: oggi i funghi sulla pizza sono disposti a forma di riccio.
-- Frase (da 1 stelle con nilo): Nel menu c’è una pizza nuova che si chiama “Merenda di Nilo”. Si mangia al contrario.
+- Frase (da 1 stelle con nilo): Nel menu c’è una pizza nuova che si chiama «Merenda di Nilo». Si mangia al contrario.
 - Frase (da 3 stelle con nilo): Nilo e il pizzaiolo hanno fatto un patto: il gelato sta nel cono, la pizza nel piatto.
 
 ## Scuola (`places/school`)
@@ -352,7 +352,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `right-order`: Giusto! Hai messo tutto in ordine.
 - `chapter-done`: Evviva!
 - `chapter-name`: Hai finito «{title}».
-- `reward-at-home`: Hai vinto: {name}. Ti aspetta a casa.
+- `reward`: Hai vinto: {name}!
 - `story-done`: La storia di {name} è completa!
 - `roll-ready`: C’è un rotolo pronto da sciogliere!
 - `back-to-city`: Torna in città
