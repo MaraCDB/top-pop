@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/preact';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import type { Spot } from '../core/sheets';
 import type { Sign, StorySign } from '../core/signs';
-import { visitPlace } from '../core/spots';
+import { exitOf, passageTo, visitPlace } from '../core/spots';
+import { frameView } from '../scene/camera';
 import type { World } from '../scene/world';
 import { Signs } from './Signs';
 
@@ -15,13 +17,18 @@ const source = { ...catalog, stories };
 const niloSign: StorySign = { kind: 'story', story: 'nilo', resident: 'nilo', object: 'videotape', spot: inTown, isFollowed: true, needs: null };
 const bakerSign: StorySign = { ...niloSign, story: 'baker', resident: 'baker', isFollowed: false, needs: 'night' };
 const rollSign: Sign = { kind: 'roll', piece: 'wood', object: 'roll', spot: inTown, isFollowed: false, needs: null };
+const { home, park } = catalog.places;
+const BUBBLE = { width: 58, height: 66 };
+const phone = { screen: '390x813', width: 390, height: 813, box: { left: 48, top: 250, width: 294, height: 353 }, player: { width: 38, height: 80 } };
+const desktop = { screen: '1050x656', width: 1050, height: 656, box: { left: 48, top: 196, width: 954, height: 340 }, player: { width: 80, height: 130 } };
+const entrances = [phone, desktop].flatMap((screen) => [home, park].map((place) => ({ ...screen, place, name: place.id })));
 
 describe('Signs', () => {
   const onSign = vi.fn();
   const project = vi.fn<World['project']>();
   const placeSigns = { current: null as (() => void) | null };
-  const show = (signs: Sign[], isCalm = false) => {
-    const world = { status: { where: inTown, view: 'city' } as World['status'], project };
+  const show = (signs: Sign[], isCalm = false, status: Partial<World['status']> = { where: inTown, view: 'city' }) => {
+    const world = { status: status as World['status'], project };
     render(<Signs catalog={source} signs={signs} world={world} isCalm={isCalm} placeSigns={placeSigns} onSign={onSign} />);
   };
   const button = (name: string) => screen.getByLabelText(name);
@@ -92,6 +99,52 @@ describe('Signs', () => {
     expect(other.hidden).toBe(false);
     expect(other.classList).toContain('at-edge');
     expect(other.style.transform).toBe('translate(200px, 50px)');
+  });
+
+  it('stands low beside the doormat when it shows the way out of a room, and only then', () => {
+    const inHome: Spot = { area: 'home', ...home.interior!.entry };
+    const onBalcony: Spot = { area: 'home-balcony', x: 0, z: -1.2 };
+    const spots = [inTown, inPark, { ...inHome, x: 2 }, onBalcony];
+    show(spots.map((spot, index) => ({ ...rollSign, piece: `${index}`, spot })), false, { where: inHome, view: 'room' });
+    const exit = exitOf(home);
+    const beside = { ...exit, x: exit.x + 2.6 };
+
+    expect(project.mock.calls).toEqual([
+      [beside, 0.4],
+      [beside, 0.4],
+      [spots[2], 4.2],
+      [passageTo('home-balcony', inHome, catalog)!.front, 4.2],
+    ]);
+  });
+
+  it('keeps over the stairs the sign of a way out seen from the balcony', () => {
+    const onBalcony: Spot = { area: 'home-balcony', x: 0, z: -1.2 };
+    show([niloSign], false, { where: onBalcony, view: 'balcony' });
+    expect(project).toHaveBeenCalledWith(passageTo('town', onBalcony, catalog)!.front, 4.2);
+  });
+
+  it.each(entrances)('leaves in sight the player who has just entered the $name at $screen', ({ place, width, height, box, player }) => {
+    const entry = place.interior!.entry;
+    const { eye, aim } = frameView('room', width / height, entry, place.interior!.size);
+    const camera = new PerspectiveCamera(32, width / height, 2, 900);
+    camera.position.copy(eye);
+    camera.lookAt(aim);
+    camera.updateMatrixWorld();
+    const onScreen: World['project'] = ({ x, z }, above) => {
+      const seen = new Vector3(x, above, z).project(camera);
+      return { left: ((seen.x + 1) / 2) * width, top: ((1 - seen.y) / 2) * height, visible: Math.max(Math.abs(seen.x), Math.abs(seen.y)) <= 1 };
+    };
+    project.mockImplementation(onScreen);
+    for (const [name, value] of Object.entries(box)) {
+      vi.spyOn(HTMLElement.prototype, `offset${name[0].toUpperCase()}${name.slice(1)}` as 'offsetLeft', 'get').mockReturnValue(value);
+    }
+    show([niloSign], false, { where: { area: place.id, ...entry }, view: 'room' });
+
+    const [left, top] = button('Vai da Nilo').style.transform.match(/-?[\d.]+/g)!.map(Number);
+    const feet = onScreen({ area: place.id, ...entry }, 0.1);
+    const isBeside = Math.abs(left - feet.left) >= (BUBBLE.width + player.width) / 2;
+    const isAboveOrBelow = top <= feet.top - player.height || top - BUBBLE.height >= feet.top;
+    expect(isBeside || isAboveOrBelow).toBe(true);
   });
 
   it('stands at the door of the place where the story goes on', () => {

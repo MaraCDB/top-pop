@@ -26,6 +26,7 @@ const ROOM_NARROW_HALF_WIDTH = 11;
 const ROOM_MARGIN = { narrow: 1.4, wide: 1.6 };
 const ROOM_HALF_HEIGHT = { base: 6.2, perDepth: 0.3 };
 const ROOM_AIM_PER_DEPTH = 0.327;
+const ROOM_AIM_DROP_PER_EXTRA_DEPTH = 0.2;
 const BALCONY_AIM_Z = 2;
 
 interface ViewShape {
@@ -52,7 +53,7 @@ const OUTSIDE: Record<'city' | 'show', ViewShape> = {
 
 function insideShape(view: 'room' | 'balcony', { width, depth }: RoomSize): ViewShape {
   const pan = Math.max(0, width / 2 + ROOM_MARGIN.narrow - ROOM_NARROW_HALF_WIDTH);
-  const aim = view === 'room' ? { narrow: 1.7, wide: 3.2, z: depth * ROOM_AIM_PER_DEPTH } : { narrow: 4.2, wide: 4.4, z: BALCONY_AIM_Z };
+  const aim = view === 'room' ? { narrow: 1.7, wide: 3.2 - (depth - USUAL_ROOM.depth) * ROOM_AIM_DROP_PER_EXTRA_DEPTH, z: depth * ROOM_AIM_PER_DEPTH } : { narrow: 4.2, wide: 4.4, z: BALCONY_AIM_Z };
   return {
     direction: new Vector3(0, 0.62, 1).normalize(),
     halfWidth: { narrow: ROOM_NARROW_HALF_WIDTH, wide: width / 2 + ROOM_MARGIN.wide },

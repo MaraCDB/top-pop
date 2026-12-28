@@ -1,5 +1,6 @@
 import type { JSX, RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { findZone } from '../core/areas';
 import type { Catalog } from '../core/sheets';
 import type { Sign } from '../core/signs';
 import { wayTo } from '../core/spots';
@@ -19,6 +20,7 @@ interface SignsProps {
 }
 
 const SIGN_HEIGHT = { city: 5, room: 4.2, balcony: 4.2, show: 5 };
+const WAY_OUT_SIGN = { beside: 2.6, height: 0.4 };
 
 const DRAWINGS: Record<string, JSX.Element> = {
   'purple-jar': (
@@ -63,6 +65,7 @@ function labelOf(sign: Sign, { texts, residents }: Catalog): string {
 
 /**
  * The speech bubbles over the houses, the residents and the rolls: a tap takes the player there. The followed one moves and, when its point is off the screen, stays at the edge with an arrow; the others are hidden there. A point on the screen but under the controls keeps its sign, at the edge too. A sun or a moon tells the time of day to change to.
+ * In a room, the sign of the way out stands beside the doormat, low, so that it does not cover the player who has just come in.
  * The page calls `placeSigns` after every drawing of the city, so that the bubbles follow it without a new render.
  */
 export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: SignsProps) {
@@ -76,7 +79,11 @@ export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: Sig
       const { where, view } = world.status;
       signs.forEach(({ spot, isFollowed }, index) => {
         const bubble = layer.current!.children[index] as HTMLElement;
-        const { visible, ...point } = world.project(wayTo(spot, where, catalog), SIGN_HEIGHT[view]);
+        const way = wayTo(spot, where, catalog);
+        const isWayOut = view === 'room' && findZone(spot.area, catalog)?.place.id !== where.area;
+        const { visible, ...point } = isWayOut
+          ? world.project({ ...way, x: way.x + WAY_OUT_SIGN.beside }, WAY_OUT_SIGN.height)
+          : world.project(way, SIGN_HEIGHT[view]);
         const { left, top, angle } = pinToEdge(point, visible, box);
         bubble.hidden = angle !== null && !isFollowed && !visible;
         bubble.classList.toggle('at-edge', angle !== null);

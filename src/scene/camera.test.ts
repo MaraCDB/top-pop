@@ -1,8 +1,10 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { loadCatalog } from '../app/catalog';
 import { USUAL_ROOM } from '../core/areas';
 import type { RoomSize } from '../core/sheets';
-import { createFollowCamera } from './camera';
+import { exitOf } from '../core/spots';
+import { createFollowCamera, frameView } from './camera';
 import { RAILING } from './home-case';
 import { BALCONY_HEIGHT } from './toy-style';
 
@@ -122,6 +124,37 @@ describe('the railing of the balcony', () => {
         }
       }
     }
+  });
+});
+
+describe('the view of a room on a wide screen', () => {
+  const CANVAS = { width: 1050, height: 656 };
+  const BUTTONS_FROM_BOTTOM = 60;
+  const { park } = loadCatalog().places;
+
+  it.each([park.interior!.size!, MIDDLE_ROOM])('shows the whole doormat above the buttons, and the front edge of the floor, in a room of %o', (size) => {
+    const place = { ...park, interior: { ...park.interior!, size } };
+    const follower = createFollowCamera();
+    follower.setView('room', size);
+    follower.resize(CANVAS.width / CANVAS.height);
+    follower.follow(place.interior.entry, 0, false);
+    const onScreen = (x: number, z: number) => new Vector3(x, 0.1, z).project(follower.camera);
+    const exit = exitOf(place);
+
+    for (const x of [exit.x - 1, exit.x + 1]) {
+      expect(((1 - onScreen(x, exit.z + 0.5).y) / 2) * CANVAS.height).toBeLessThan(CANVAS.height - BUTTONS_FROM_BOTTOM);
+    }
+    for (const x of [-size.width / 2, size.width / 2]) expect(onScreen(x, size.depth).y).toBeGreaterThan(-1);
+  });
+
+  it('frames the usual room, the balcony and the phone as before', () => {
+    const at = { x: 0, z: 5 };
+    const wide = frameView('room', CANVAS.width / CANVAS.height, at, USUAL_ROOM);
+
+    expect(wide.aim.toArray()).toEqual([0, expect.closeTo(3.2), expect.closeTo(3.597)]);
+    expect(wide.eye.distanceTo(wide.aim)).toBeCloseTo(33.13, 1);
+    expect(frameView('balcony', CANVAS.width / CANVAS.height, at, USUAL_ROOM).aim.y).toBeCloseTo(4.4);
+    expect(frameView('room', 390 / 844, at, LARGE_ROOM).aim.y).toBeCloseTo(1.7);
   });
 });
 
