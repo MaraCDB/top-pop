@@ -2,7 +2,7 @@ import { BufferGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, type Materia
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { listZones, roomSize, USUAL_ROOM } from '../core/areas';
 import type { Crown, LightLook, Look, PlaceSheet, Point, RoomSize, SceneNode, ShapeName } from '../core/sheets';
-import { exitOf } from '../core/spots';
+import { DOORMAT, exitOf } from '../core/spots';
 import { bakeParts } from './bake';
 import { overshoot } from './easing';
 import { homeStyle } from './home-case';
@@ -124,7 +124,7 @@ function frontParts({ front, floor, radius, facade }: ToyStyle, { width, depth }
   return [
     part(slab(width - 0.3, depth - 0.2, 0.8, radius), front, [0, depth / 2, 0.42]),
     part(slab(width - 1.2, depth - 1, 0.1, 0.8), floor, [0, depth / 2, 0.01], { flat: true }),
-    part(slab(2, 1, 0.08, 0.25), 'coral', [x, z, -0.05]),
+    part(slab(DOORMAT.width, DOORMAT.depth, 0.08, 0.25), 'coral', [x, z, -0.05]),
     part(slab(1.5, 0.5, 0.08, 0.2), 'yellow', [x, z, -0.08], { flat: true }),
     ...placeParts(facade(), placement([0, depth / 2, 0.85], [0, 0, 0], [width / USUAL_ROOM.width, depth / USUAL_ROOM.depth, 1])),
   ];

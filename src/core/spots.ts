@@ -44,6 +44,11 @@ const IN_FRONT_OF_ROLL = { x: -3, z: 0 };
 export const EXIT_REACH = 0.9;
 
 /**
+ * The size of the doormat of a room, which has `exitOf` in its middle.
+ */
+export const DOORMAT = { width: 2, depth: 1 };
+
+/**
  * Returns the saved spot when the player can still be there, otherwise the starting spot: that happens with an unknown area, a place without an interior or still closed, a piece still rolled up or a point off the carpet. When an obstacle covers the spot, in the city or inside a place, returns the nearest free one. `variants` are the ones of the look in force: what they hide inside a place covers nothing.
  */
 export function findSafeSpot(spot: Spot, state: GameState, catalog: Catalog, area: CityArea, variants: Record<string, string> = {}): Spot {

@@ -284,6 +284,7 @@ nav button {
   bottom: 72px;
   left: max(12px, env(safe-area-inset-left));
   right: max(12px, env(safe-area-inset-right));
+  z-index: 1;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -475,11 +476,16 @@ nav button {
   pointer-events: none;
 }
 
-.sign-area {
+.sign-area,
+.way-out-area {
   position: absolute;
-  inset: 196px 48px 120px;
+  inset: 196px 60px 120px;
   visibility: hidden;
   pointer-events: none;
+}
+
+.way-out-area {
+  inset: 8px 8px calc(max(16px, env(safe-area-inset-bottom)) + 52px);
 }
 
 .signs {
@@ -576,29 +582,25 @@ nav button {
 
 .at-edge .sign-arrow {
   position: absolute;
-  inset: 0;
+  top: calc(50% - 14px);
+  left: 50%;
   display: block;
+  width: 59px;
   transform: rotate(var(--arrow));
+  transform-origin: 0 50%;
   pointer-events: none;
 }
 
-.at-edge .sign-arrow::before,
-.at-edge .sign-arrow::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -20px;
-  margin-top: -10px;
-  border: 10px solid transparent;
-  border-right-width: 0;
-  border-left: 14px solid var(--ink);
-}
-
-.at-edge .sign-arrow::before {
-  right: -25px;
-  margin-top: -15px;
-  border-width: 15px 0 15px 21px;
-  border-left-color: #fff;
+.sign-arrow svg {
+  display: block;
+  width: 30px;
+  height: 28px;
+  margin-left: auto;
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -742,12 +744,20 @@ nav button {
 }
 
 .phone .sign-area {
-  inset: 250px 48px 260px;
+  inset: 250px 60px 260px;
+}
+
+.phone .way-out-area {
+  bottom: 136px;
 }
 
 @media (max-height: 670px) {
   .phone .sign-area {
-    inset: 180px 48px 200px;
+    inset: 180px 60px 200px;
+  }
+
+  .phone .way-out-area {
+    bottom: 192px;
   }
 }
 
@@ -790,7 +800,11 @@ nav button {
   }
 
   .sign-area {
-    inset: 250px 48px 210px;
+    inset: 250px 60px 210px;
+  }
+
+  .way-out-area {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 120px);
   }
 
   .loading,
@@ -825,7 +839,11 @@ nav button {
   }
 
   .sign-area {
-    inset: 190px 150px 60px 48px;
+    inset: 190px 150px 60px 60px;
+  }
+
+  .way-out-area {
+    bottom: 8px;
   }
 }
 
@@ -914,7 +932,7 @@ nav button {
     }
 
     .sign-area {
-      inset: 130px 40px 100px;
+      inset: 130px 55px 100px;
     }
 
     .sign {
@@ -922,6 +940,10 @@ nav button {
       left: -24px;
       width: 48px;
       height: 48px;
+    }
+
+    .at-edge .sign-arrow {
+      width: 54px;
     }
 
     .visit-cover {

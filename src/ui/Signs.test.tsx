@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { roomSize } from '../core/areas';
-import type { Spot } from '../core/sheets';
+import type { PlaceSheet, Point, Spot } from '../core/sheets';
 import type { Sign, StorySign } from '../core/signs';
 import { exitOf, passageTo, visitPlace } from '../core/spots';
 import { createFollowCamera } from '../scene/camera';
@@ -20,14 +20,17 @@ const bakerSign: StorySign = { ...niloSign, story: 'baker', resident: 'baker', i
 const rollSign: Sign = { kind: 'roll', piece: 'wood', object: 'roll', spot: inTown, isFollowed: false, needs: null };
 const { home, park } = catalog.places;
 const SIGN = { left: -29, top: -66, size: 58 };
-const ARROW_HEAD = [
-  [33, -15],
-  [54, 0],
-  [33, 15],
+const ARROW_REACH = 59;
+const ARROW = [
+  [29, -9],
+  [40, -14],
+  [ARROW_REACH, 0],
+  [40, 14],
+  [29, 9],
 ];
-const ROOM_AT_390 = { screen: '390x844', width: 390, height: 813, box: { left: 48, top: 250, width: 294, height: 353 } };
-const ROOM_AT_360 = { screen: '360x800', width: 360, height: 769, box: { left: 48, top: 250, width: 264, height: 309 } };
-const ROOM_AT_1440 = { screen: '1440x900', width: 1050, height: 656, box: { left: 48, top: 196, width: 954, height: 340 } };
+const ROOM_AT_390 = { screen: '390x844', width: 390, height: 813, limit: 677 };
+const ROOM_AT_360 = { screen: '360x800', width: 360, height: 769, limit: 633 };
+const ROOM_AT_1440 = { screen: '1440x900', width: 1050, height: 656, limit: 588 };
 const entrances = [
   { ...ROOM_AT_390, place: home, player: { left: 175, top: 386, right: 215, bottom: 459 } },
   { ...ROOM_AT_390, place: park, player: { left: 174, top: 415, right: 216, bottom: 490 } },
@@ -46,6 +49,8 @@ interface Rectangle {
 
 const gapBetween = (first: Rectangle, second: Rectangle) =>
   Math.max(first.left - second.right, second.left - first.right, first.top - second.bottom, second.top - first.bottom);
+
+const grown = ({ left, top, right, bottom }: Rectangle, by: number): Rectangle => ({ left: left - by, top: top - by, right: right + by, bottom: bottom + by });
 
 type Corner = Pick<Rectangle, 'left' | 'top'>;
 
@@ -74,6 +79,55 @@ describe('Signs', () => {
   const inHome: Spot = { area: 'home', ...home.interior!.entry };
   const onBalcony: Spot = { area: 'home-balcony', x: 0, z: -1.2 };
   const rollsAt = (spots: Spot[]): Sign[] => spots.map((spot, index) => ({ ...rollSign, piece: `${index}`, spot }));
+
+  const layOut = (place: PlaceSheet, { width, height, limit }: Pick<typeof ROOM_AT_390, 'width' | 'height' | 'limit'>, player: Point) => {
+    const follower = createFollowCamera();
+    follower.setView('room', roomSize(place));
+    follower.resize(width / height);
+    follower.follow(player, 0, false);
+    const onScreen: World['project'] = ({ x, z }, above) => {
+      const seen = new Vector3(x, above, z).project(follower.camera);
+      return { left: ((seen.x + 1) / 2) * width, top: ((1 - seen.y) / 2) * height, visible: Math.max(Math.abs(seen.x), Math.abs(seen.y)) <= 1 };
+    };
+    project.mockImplementation(onScreen);
+    const sizes = {
+      sign: { offsetLeft: SIGN.left, offsetTop: SIGN.top, offsetWidth: SIGN.size, offsetHeight: SIGN.size },
+      'sign-arrow': { offsetLeft: 0, offsetTop: 0, offsetWidth: ARROW_REACH, offsetHeight: 28 },
+      'way-out-area': { offsetLeft: 8, offsetTop: 8, offsetWidth: width - 16, offsetHeight: limit - 8 },
+      'sign-area': { offsetLeft: 60, offsetTop: 196, offsetWidth: width - 120, offsetHeight: height - 316 },
+    };
+    for (const property of ['offsetLeft', 'offsetTop', 'offsetWidth', 'offsetHeight'] as const) {
+      vi.spyOn(HTMLElement.prototype, property, 'get').mockImplementation(function (this: HTMLElement) {
+        return sizes[this.classList[0] as keyof typeof sizes][property];
+      });
+    }
+    show([niloSign], false, { where: { area: place.id, ...player }, view: 'room' });
+
+    const sign = button('Vai da Nilo');
+    const [left, top] = sign.style.transform.match(/-?[\d.]+/g)!.map(Number);
+    const half = SIGN.size / 2;
+    const centre = { left: left + SIGN.left + half, top: top + SIGN.top + half };
+    const angle = parseFloat(sign.style.getPropertyValue('--arrow'));
+    const turned = ([along, aside]: number[]): Corner => ({
+      left: centre.left + along * Math.cos(angle) - aside * Math.sin(angle),
+      top: centre.top + along * Math.sin(angle) + aside * Math.cos(angle),
+    });
+    const exit = exitOf(place);
+    const middle = onScreen(exit, 0);
+    const side = centre.left > middle.left ? 'right' : 'left';
+    const edge = onScreen({ ...exit, x: exit.x + (side === 'right' ? 1 : -1) }, 0);
+    const tip = turned([ARROW_REACH, 0]);
+    const offCourse = Math.atan2(middle.top - centre.top, middle.left - centre.left) - angle;
+    return {
+      bubble: { left: centre.left - half, top: centre.top - half, right: centre.left + half, bottom: centre.top + half },
+      arrow: ARROW.map(turned),
+      middle,
+      side,
+      tilt: (Math.asin(Math.abs(Math.sin(angle))) * 180) / Math.PI,
+      aimError: Math.abs(Math.atan2(Math.sin(offCourse), Math.cos(offCourse))),
+      gapFromDoormat: side === 'right' ? tip.left - edge.left : edge.left - tip.left,
+    };
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -143,17 +197,17 @@ describe('Signs', () => {
     expect(other.style.transform).toBe('translate(200px, 50px)');
   });
 
-  it('stands low beside the doormat when it shows the way out of a room, and only then', () => {
+  it('is laid level with the doormat when it shows the way out of a room, and only then', () => {
     const spots = [inTown, inPark, { ...inHome, x: 2 }, onBalcony];
     show(rollsAt(spots), false, { where: inHome, view: 'room' });
     const exit = exitOf(home);
-    const beside = { ...exit, x: exit.x + 3.4 };
+    const edge = { ...exit, x: exit.x + 1 };
 
     expect(project.mock.calls).toEqual([
-      [beside, 0.4],
       [exit, 0],
-      [beside, 0.4],
+      [edge, 0],
       [exit, 0],
+      [edge, 0],
       [spots[2], 4.2],
       [passageTo('home-balcony', inHome, catalog)!.front, 4.2],
     ]);
@@ -177,8 +231,8 @@ describe('Signs', () => {
     show([niloSign], false, { where: inHome, view: 'balcony' });
     const exit = exitOf(home);
     expect(project.mock.calls).toEqual([
-      [{ ...exit, x: exit.x + 3.4 }, 0.4],
       [exit, 0],
+      [{ ...exit, x: exit.x + 1 }, 0],
     ]);
   });
 
@@ -193,54 +247,49 @@ describe('Signs', () => {
     expect(project).toHaveBeenCalledWith(passageTo('town', onBalcony, catalog)!.front, 4.2);
   });
 
-  it.each(entrances)('shows the way out of the $name at $screen clear of the player, with an arrow to the doormat', ({ place, width, height, box, player }) => {
-    const entry = place.interior!.entry;
-    const follower = createFollowCamera();
-    follower.setView('room', roomSize(place));
-    follower.resize(width / height);
-    follower.follow(entry, 0, false);
-    const onScreen: World['project'] = ({ x, z }, above) => {
-      const seen = new Vector3(x, above, z).project(follower.camera);
-      return { left: ((seen.x + 1) / 2) * width, top: ((1 - seen.y) / 2) * height, visible: Math.max(Math.abs(seen.x), Math.abs(seen.y)) <= 1 };
-    };
-    project.mockImplementation(onScreen);
-    for (const [property, ofSign, ofArea] of [
-      ['offsetLeft', SIGN.left, box.left],
-      ['offsetTop', SIGN.top, box.top],
-      ['offsetWidth', SIGN.size, box.width],
-      ['offsetHeight', SIGN.size, box.height],
-    ] as const) {
-      vi.spyOn(HTMLElement.prototype, property, 'get').mockImplementation(function (this: HTMLElement) {
-        return this.classList.contains('sign') ? ofSign : ofArea;
-      });
-    }
-    show([niloSign], false, { where: { area: place.id, ...entry }, view: 'room' });
-
+  it('goes to the edge like the others when the doormat is off the screen', () => {
+    project.mockReturnValue({ left: 900, top: 50, visible: false });
+    show([niloSign], false, { where: inHome, view: 'room' });
     const sign = button('Vai da Nilo');
-    const [left, top] = sign.style.transform.match(/-?[\d.]+/g)!.map(Number);
-    const centre = { left: left + SIGN.left + SIGN.size / 2, top: top + SIGN.top + SIGN.size / 2 };
-    const half = SIGN.size / 2;
-    const bubble = { left: centre.left - half, top: centre.top - half, right: centre.left + half, bottom: centre.top + half };
-    const angle = parseFloat(sign.style.getPropertyValue('--arrow'));
-    const head = ARROW_HEAD.map(([along, aside]) => ({
-      left: centre.left + along * Math.cos(angle) - aside * Math.sin(angle),
-      top: centre.top + along * Math.sin(angle) + aside * Math.cos(angle),
-    }));
-    const exit = exitOf(place);
-    const cornersFromArrow = [-1, 1].flatMap((across) =>
-      [-0.5, 0.5].map((deep) => {
-        const corner = onScreen({ ...exit, x: exit.x + across, z: exit.z + deep }, 0);
-        const turn = Math.atan2(corner.top - centre.top, corner.left - centre.left) - angle;
-        return Math.atan2(Math.sin(turn), Math.cos(turn));
-      }),
-    );
+    expect(sign.style.transform).toBe('translate(200px, 50px)');
+    expect(parseFloat(sign.style.getPropertyValue('--arrow'))).toBeCloseTo(0);
+  });
 
-    expect(sign.classList).toContain('at-edge');
+  it.each(entrances)('lies to the right of the doormat of the $name at $screen, clear of the player, with the arrow just before the doormat', ({ place, player, ...room }) => {
+    const { bubble, arrow, tilt, aimError, side, gapFromDoormat } = layOut(place, room, place.interior!.entry);
+
+    expect(side).toBe('right');
+    expect(tilt).toBeLessThan(25);
+    expect(aimError).toBeCloseTo(0);
+    expect(gapFromDoormat).toBeGreaterThanOrEqual(4);
+    expect(gapFromDoormat).toBeLessThanOrEqual(10);
     expect(gapBetween(bubble, player)).toBeGreaterThanOrEqual(8);
-    expect(areApart(head, cornersOf(player))).toBe(true);
-    expect(Math.min(...cornersFromArrow)).toBeLessThan(0);
-    expect(Math.max(...cornersFromArrow)).toBeGreaterThan(0);
-    expect(Math.max(...cornersFromArrow) - Math.min(...cornersFromArrow)).toBeLessThan(Math.PI);
+    expect(areApart(arrow, cornersOf(grown(player, 8)))).toBe(true);
+    expect(bubble.bottom).toBeLessThanOrEqual(room.limit);
+  });
+
+  it('stops above the buttons, and the arrow still points at the middle of the doormat', () => {
+    const { bubble, middle, tilt, aimError } = layOut(park, ROOM_AT_1440, park.interior!.entry);
+
+    expect(bubble.bottom).toBeCloseTo(ROOM_AT_1440.limit);
+    expect((bubble.top + bubble.bottom) / 2).toBeLessThan(middle.top - 5);
+    expect(tilt).toBeGreaterThan(3);
+    expect(tilt).toBeLessThan(25);
+    expect(aimError).toBeCloseTo(0);
+  });
+
+  it.each([
+    { walk: 'on the right of the doormat', right: 1.5, before: 1, side: 'left' },
+    { walk: 'on the left of the doormat', right: -1.5, before: 1, side: 'right' },
+    { walk: 'on the right, far from the doormat', right: 1.5, before: 4, side: 'right' },
+  ])('lies on the $side while the player walks $walk', ({ right, before, side }) => {
+    const exit = exitOf(home);
+    const laid = layOut(home, ROOM_AT_390, { x: exit.x + right, z: exit.z - before });
+
+    expect(laid.side).toBe(side);
+    expect(laid.tilt).toBeLessThan(25);
+    expect(laid.gapFromDoormat).toBeGreaterThanOrEqual(4);
+    expect(laid.gapFromDoormat).toBeLessThanOrEqual(10);
   });
 
   it('stands at the door of the place where the story goes on', () => {

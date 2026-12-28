@@ -1,14 +1,16 @@
 import type { JSX, RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { findZone } from '../core/areas';
-import type { Catalog } from '../core/sheets';
+import type { Catalog, Point } from '../core/sheets';
 import type { Sign } from '../core/signs';
-import { wayTo } from '../core/spots';
+import { DOORMAT, wayTo } from '../core/spots';
 import type { World } from '../scene/world';
 import { TIME_DRAWINGS } from './ClockButton';
 import { keepFocus } from './keep-focus';
-import { pinToEdge } from './pin-to-edge';
+import { pinToEdge, type Box } from './pin-to-edge';
 import { tapWithSecondFinger } from './second-finger';
+
+type Corner = Pick<Box, 'left' | 'top'>;
 
 interface SignsProps {
   catalog: Catalog;
@@ -20,7 +22,8 @@ interface SignsProps {
 }
 
 const SIGN_HEIGHT = { city: 5, room: 4.2, balcony: 4.2, show: 5 };
-const WAY_OUT_SIGN = { beside: 3.4, height: 0.4 };
+const GAP_FROM_DOORMAT = 7;
+const PLAYER_ON_RIGHT = { fromMiddle: 0.5, before: 3 };
 
 const DRAWINGS: Record<string, JSX.Element> = {
   'purple-jar': (
@@ -63,40 +66,54 @@ function labelOf(sign: Sign, { texts, residents }: Catalog): string {
   return sign.needs ? texts[sign.needs === 'day' ? 'by-day' : 'by-night'].replace('{label}', () => label) : label;
 }
 
-function angleFromBubble(bubble: HTMLElement, tip: { left: number; top: number }, target: { left: number; top: number }): number {
-  const across = target.left - tip.left - bubble.offsetLeft - bubble.offsetWidth / 2;
-  const down = target.top - tip.top - bubble.offsetTop - bubble.offsetHeight / 2;
-  return Math.atan2(down, across);
+const boxOf = ({ offsetLeft, offsetTop, offsetWidth, offsetHeight }: HTMLElement): Box => ({ left: offsetLeft, top: offsetTop, width: offsetWidth, height: offsetHeight });
+
+const isOnRight = (player: Point, doormat: Point) => player.x - doormat.x > PLAYER_ON_RIGHT.fromMiddle && doormat.z - player.z < PLAYER_ON_RIGHT.before;
+
+function layBesideDoormat(sign: HTMLElement, middle: Corner, edge: Corner, limit: Box): Corner & { angle: number } {
+  const { left, top, width, height } = boxOf(sign);
+  const arrow = sign.querySelector<HTMLElement>('.sign-arrow')!;
+  const centre = {
+    left: edge.left + Math.sign(edge.left - middle.left) * (GAP_FROM_DOORMAT + arrow.offsetWidth),
+    top: Math.min(middle.top, limit.top + limit.height - height / 2),
+  };
+  return {
+    left: centre.left - left - width / 2,
+    top: centre.top - top - height / 2,
+    angle: Math.atan2(middle.top - centre.top, middle.left - centre.left),
+  };
 }
 
 /**
  * The speech bubbles over the houses, the residents and the rolls: a tap takes the player there. The followed one moves and, when its point is off the screen, stays at the edge with an arrow; the others are hidden there. A point on the screen but under the controls keeps its sign, at the edge too. A sun or a moon tells the time of day to change to.
- * While the player stands in a room, the sign of the way out stays low beside the doormat, so that it does not cover who has just come in, and in place of the tail it has an arrow that points at the doormat.
+ * While the player stands in a room, the sign of the way out lies on the screen to the right of the doormat and level with it, and in place of the tail it has an arrow that ends just before the doormat. It changes side while the player walks on the right of the doormat, so that it does not cover them. It stops above the buttons at the bottom, and there the arrow turns to keep pointing at the doormat. When the doormat is off the screen, the sign goes to the edge like the others.
  * The page calls `placeSigns` after every drawing of the city, so that the bubbles follow it without a new render.
  */
 export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: SignsProps) {
   const area = useRef<HTMLDivElement>(null);
+  const wayOutArea = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const place = () => {
-      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = area.current!;
-      const box = { left: offsetLeft, top: offsetTop, width: offsetWidth, height: offsetHeight };
+      const box = boxOf(area.current!);
+      const limit = boxOf(wayOutArea.current!);
       const { where, view } = world.status;
       const here = findZone(where.area, catalog);
       signs.forEach(({ spot, isFollowed }, index) => {
         const bubble = layer.current!.children[index] as HTMLElement;
         const way = wayTo(spot, where, catalog);
         const isWayOut = here !== undefined && !here.isBalcony && findZone(spot.area, catalog)?.place !== here.place;
-        const { visible, ...point } = isWayOut
-          ? world.project({ ...way, x: way.x + WAY_OUT_SIGN.beside }, WAY_OUT_SIGN.height)
-          : world.project(way, SIGN_HEIGHT[view]);
-        const { left, top, angle } = pinToEdge(point, visible, box);
-        bubble.hidden = angle !== null && !isFollowed && !visible;
-        bubble.classList.toggle('at-edge', isWayOut || angle !== null);
+        const { visible, ...point } = world.project(way, isWayOut ? 0 : SIGN_HEIGHT[view]);
+        const isBesideDoormat = isWayOut && visible;
+        const pinned = pinToEdge(point, visible, box);
+        bubble.hidden = !isFollowed && !visible;
+        bubble.classList.toggle('at-edge', isBesideDoormat || pinned.angle !== null);
+        const { left, top, angle } = isBesideDoormat
+          ? layBesideDoormat(bubble, point, world.project({ ...way, x: way.x + (isOnRight(where, way) ? -1 : 1) * (DOORMAT.width / 2) }, 0), limit)
+          : pinned;
         bubble.style.transform = `translate(${left}px, ${top}px)`;
-        const arrow = isWayOut ? angleFromBubble(bubble, { left, top }, world.project(way, 0)) : (angle ?? 0);
-        bubble.style.setProperty('--arrow', `${arrow}rad`);
+        bubble.style.setProperty('--arrow', `${angle ?? 0}rad`);
       });
     };
     place();
@@ -109,6 +126,7 @@ export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: Sig
   return (
     <>
       <div ref={area} class="sign-area" />
+      <div ref={wayOutArea} class="way-out-area" />
       <div ref={layer} class="signs">
         {signs.map((sign) => {
           const { object, isFollowed, needs } = sign;
@@ -123,6 +141,11 @@ export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: Sig
               onClick={go}
               onTouchEnd={tapWithSecondFinger(go)}
             >
+              <span class="sign-arrow">
+                <svg viewBox="0 0 30 28" aria-hidden="true">
+                  <path d="M3 10h10V3l14 11-14 11v-7H3z" />
+                </svg>
+              </span>
               <span class="bubble">
                 <svg viewBox="0 0 32 32" aria-hidden="true">
                   {DRAWINGS[object] ?? ANY_STORY}
@@ -133,7 +156,6 @@ export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: Sig
                   </svg>
                 )}
               </span>
-              <span class="sign-arrow" />
             </button>
           );
         })}
