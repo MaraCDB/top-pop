@@ -39,11 +39,11 @@ function helpText({ residents, texts }: Catalog, help: NonNullable<StoryNote['wa
  */
 export function MissionNote({ catalog, controls, notes, onTakeThere, onFollow, onOpenPuzzle, onClose }: MissionNoteProps) {
   const { texts, residents } = catalog;
-  const settle = useTapSettle('');
+  const [followed] = notes.flatMap((note) => (note.kind === 'story' && note.isFollowed ? [note.story] : []));
+  const settle = useTapSettle(followed ?? '');
   const canChoose = notes.filter((note) => note.kind === 'story' && !note.waitsFor).length > 1;
   const describingIndex = Math.max(0, notes.findIndex((note) => note.kind === 'roll' || !note.waitsFor));
   const list = useRef<HTMLUListElement>(null);
-  const [followed] = notes.flatMap((note) => (note.kind === 'story' && note.isFollowed ? [note.story] : []));
   useLayoutEffect(() => {
     if (!list.current!.contains(document.activeElement)) list.current!.querySelector<HTMLElement>('.followed [aria-pressed]')?.focus();
   }, [followed]);

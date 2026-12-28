@@ -95,6 +95,27 @@ describe('MissionNote', () => {
     expect(button.textContent).toBe(texts.followed);
   });
 
+  it('ignores the second tap of a double one when the followed story moves to the top', () => {
+    const puzzle = { ...nilo, hasPuzzle: true };
+    const { rerender } = open([puzzle, baker]);
+    fireEvent.click(entry('Duilio: Il pane').getByRole('button', { name: texts.follow }));
+    expect(onFollow).toHaveBeenCalledExactlyOnceWith('baker');
+    rerender(note([{ ...baker, isFollowed: true }, { ...puzzle, isFollowed: false }]));
+    const pressAll = () => [texts.follow, texts['take-me-there'], texts['open-puzzle']].forEach((name) => fireEvent.click(entry('Nilo: Il gelato').getByRole('button', { name })));
+
+    act(() => void vi.advanceTimersByTime(SETTLED - 1));
+    pressAll();
+    expect(onFollow).toHaveBeenCalledOnce();
+    expect(onTakeThere).not.toHaveBeenCalled();
+    expect(onOpenPuzzle).not.toHaveBeenCalled();
+
+    act(() => void vi.advanceTimersByTime(1));
+    pressAll();
+    expect(onFollow).toHaveBeenLastCalledWith('nilo');
+    expect(onTakeThere).toHaveBeenCalledOnce();
+    expect(onOpenPuzzle).toHaveBeenCalledExactlyOnceWith('nilo');
+  });
+
   it('names whom to help for a story that waits, and leaves nothing to press on it', () => {
     open([nilo, waiting]);
     expect(entry('Duilio: Il pane').getByText('Per andare avanti, aiuta prima Nilo.')).toBeTruthy();
