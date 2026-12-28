@@ -325,7 +325,7 @@ Proposte di Claude, da approvare:
 
 - Le missioni di Top Pop Ville danno i premi e i giochi li leggono, con un solo elenco per fiori e cucina. Da solo, sul Lab, ogni gioco funziona anche senza quei premi.
 
-**Il tiro a canestro** è un'idea di Mara del 27 dicembre 2026, non ancora approvata né assegnata a una versione. Al campo da basket, che in città c'è già, si gioca al classico tiro a canestro. Diventa più difficile andando avanti: il canestro si sposta su e giù e a destra e sinistra. Da decidere: come si tira sul telefono, se c'è un premio, come finisce una partita e in quale uscita arriva.
+**Il tiro a canestro** è un'idea di Mara del 27 dicembre 2026, non assegnata a una versione. Il 28 dicembre 2026 Mara ha chiesto i prompt per cominciare a svilupparlo, in una sessione a parte; il suo ingresso in Top Pop Ville aspetta un altro sì. Al campo da basket, che in città c'è già, si gioca al classico tiro a canestro. Diventa più difficile andando avanti: il canestro si sposta su e giù e a destra e sinistra. Da decidere: come si tira sul telefono, se c'è un premio, come finisce una partita e in quale uscita arriva.
 
 **L'allevamento dei pesci** è un'idea di Mara del 27 dicembre 2026, da tenere per il porto, non ancora approvata né assegnata a una versione. Lo cura un vecchio pescatore che ha smesso di pescare e si è messo ad allevare pesci: si era affezionato, e ributtava in mare tutto quello che prendeva. Forse è il fratello di Elio, il barcaiolo. Mara pensa anche a un gioco dei pesci da solo, sul Lab, come vorrebbe fare con i fiori.
 

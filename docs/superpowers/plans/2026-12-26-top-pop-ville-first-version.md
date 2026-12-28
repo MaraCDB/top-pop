@@ -21,7 +21,7 @@ Ogni fase finisce con una prova tua sul Pocophone. La fase dopo comincia solo co
 | **F0** Velocità | Il mockup sul tuo Pocophone, con un contatore. Decide quanta grafica possiamo usare | 1 |
 | **F1** Città | La città vera: ci giri in monopattino e a piedi, con il joystick sul telefono, e i progressi restano salvati | 2-7 |
 | **F2** Nilo e il bosco | Una storia completa, dal primo segno allo srotolamento. Giorno e notte. Prova con un bambino di 7 anni | 8-14 |
-| **F3** Ines e Teo | Videoteca, bosco completo, torretta con la vista | 15-16 |
+| **F3** Ines e Teo | Videoteca, schermo intero e invito a installare, bosco completo, torretta con la vista | 14b-16 |
 | **F4** Spiaggia e finale | La cassetta sulla tele di casa, la spiaggia, la pesca, il cinema sulla sabbia. Seconda prova di velocità | 17-19 |
 | **F5** Schermate | Inizio con il tappeto da srotolare, personaggio, mappa, bacheca, console su PC, impostazioni | 20-22 |
 | **F6** Cose da fare dopo | Casa da arredare, stagioni, sorprese del giorno, album, quattro giornate speciali | 23-26 |
@@ -602,6 +602,22 @@ Chiesto da Mara il 28 dicembre 2026, dopo la prova sul telefono: nelle stanze c'
 - [ ] **Step 3: test.** Prima della fine del capitolo 1 di Nilo la videoteca è chiusa e il segno non c'è, dopo sì; i due capitoli si finiscono anche con Nilo fermo a 1 stella e con l'orologio sulla notte.
 - [ ] **Step 4: chiusura.** `feat: add the video shop and the first chapters of Ines`
 
+### Task 15b: Schermo intero e installazione
+
+Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito a installare; il gioco senza rete resta nel Task 28, perché Chrome installa anche senza. Il pulsante "Schermo intero" c'è già in Top-Pet (`site/cornice.js`) e nel gioco dei fiori (`site/frame.js`): stesse regole, codice nuovo.
+
+**Files:**
+- Create: `public/manifest.webmanifest`, `public/icons/*`, `tools/make-icons.ts`, `src/app/install.ts`, `src/ui/{FullScreenButton,InstallInvite}.tsx`
+- Modify: `index.html`, `src/app/App.tsx`, `src/core/state.ts` e `src/save/*` per ricordare l'invito, `src/sheets/texts.json`, `src/ui/interface.css`, `tools/check-dist.ts` se serve
+- Test: `install`, `FullScreenButton`, `InstallInvite`, salvataggi
+
+- [ ] **Step 1: schermo intero.** Un pulsante sul telefono e sul tablet, in ogni schermata, che non copre joystick, orologio, biglietto e "Torna al Lab". Si vede solo se il browser lo permette. Sparisce a schermo intero, nel gioco installato e sul PC, dove ci sono le cornici.
+- [ ] **Step 2: manifest.** Nome, `id`, `start_url` e `scope` relativi, perché il gioco sta in `/top-pop/`; `display` a schermo intero, con `standalone` come riserva; colori del gioco; icone 192, 512 e 512 mascherabile, ricavate dal logo di Mara con uno script. Icona per iPhone in `index.html`.
+- [ ] **Step 3: invito.** Uno solo, dopo il primo capitolo finito e a pannelli chiusi; chi il capitolo l'ha già finito lo vede alla prima apertura. Due pulsanti: "Installa", che apre la richiesta del browser, e "Non ora". Si ricorda nel salvataggio, e un salvataggio vecchio si apre senza perdite. Se il browser non offre l'installazione, l'invito non compare e non si consuma. Su iPhone l'invito spiega Condividi e poi "Aggiungi alla schermata Home". Nel gioco già installato non compare mai. Dopo la risposta, `navigator.storage.persist()`.
+- [ ] **Step 4: test.** Pulsante presente e assente nei casi dello Step 1; rifiuto del browser senza errori; invito una volta sola, dopo un ricaricamento e con un salvataggio vecchio; percorsi del manifest giusti con `PUBLISH_BASE_PATH=/top-pop/`; il manifest e le icone sono in `dist`.
+- [ ] **Step 5: prova online.** Chrome riconosce il gioco come installabile; Mara lo installa sul Pocophone e controlla che i progressi ci siano ancora.
+- [ ] **Step 6: chiusura.** `feat: add the full screen button and the install invite`
+
 ### Task 16: Teo, il bosco completo e la torretta
 
 **Files:**
@@ -811,7 +827,7 @@ Chiesto da Mara il 28 dicembre 2026, dopo la prova sul telefono: nelle stanze c'
 - Produces: `encodeProgress(state): Promise<string>`; `decodeProgress(text: string): Promise<{ status: 'ok'; state: GameState } | { status: 'broken' | 'newer' }>`; `isUsable(request: Request, response: Response): boolean`.
 
 - [ ] **Step 1: codice:** `TPV1-` + base64url di CRC32 (4 byte) e JSON compresso con `deflate-raw`. Spazi, a capo e apici attorno si ignorano. Limite 200 KB prima e dopo la decompressione. Il risultato passa da `readState`. Prima di sostituire i progressi si chiede conferma; senza appunti (http) si mostra il testo da selezionare.
-- [ ] **Step 2: installazione.** Manifest con `start_url` e `scope` relativi, icone 192, 512 e 512 mascherabile. Dopo il primo capitolo un solo invito a installare e la richiesta `navigator.storage.persist()`.
+- [ ] **Step 2: installazione.** Manifest, icone, invito e richiesta `navigator.storage.persist()` sono anticipati al Task 15b. Qui si controlla che funzionino ancora con il service worker e si aggiunge "Installa" alle impostazioni.
 - [ ] **Step 3: senza rete.** `vite-plugin-pwa` in modalità `injectManifest`. Il Lab risponde con `index.html` ai file mancanti: `isUsable` rifiuta una risposta HTML per js, css, caratteri e immagini. Nessun `skipWaiting`: l'aggiornamento vale dall'apertura dopo.
 - [ ] **Step 4: test.**
 

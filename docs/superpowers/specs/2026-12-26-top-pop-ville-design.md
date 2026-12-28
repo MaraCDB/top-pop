@@ -274,7 +274,7 @@ L'anteprima gira sul PC di Mara e si apre anche dal telefono, sulla stessa rete 
 - Tutto resta sul dispositivo, senza account. **[P]**
 - Salvataggio automatico dopo ogni passo di storia e ogni modifica alla casa.
 - Per non perdere i progressi:
-  1. gioco installabile sulla schermata Home, con un invito a farlo dopo il primo capitolo;
+  1. gioco installabile sulla schermata Home, con un invito a farlo dopo il primo capitolo; chi non lo installa ha sul telefono un pulsante "Schermo intero" (**[M]**, 28 dicembre 2026);
   2. richiesta al browser di conservare i dati;
   3. **copia dei progressi**: un codice da copiare e incollare, nelle impostazioni, che serve anche per passare a un altro dispositivo.
 - **Rischio su iPhone:** Safari può cancellare i dati di un sito dopo 7 giorni d'uso del browser senza visite a quel sito. Inoltre il gioco installato potrebbe non vedere i progressi fatti in Safari. Si verifica nella prova su iPhone, che è l'ultima cosa da fare. Fino ad allora il rimedio è la copia dei progressi.
