@@ -1,6 +1,6 @@
 # Top Pop Ville: design doc della prima versione
 
-Data: 26 dicembre 2026. Stato: **approvato da Mara il 26 dicembre 2026**, comprese tutte le proposte [P]. Modificato il 27 dicembre 2026 con le nuove decisioni di Mara: case degli amici, indizio della "A", crescita sui quattro lati, joystick sul telefono, lavoro su `main`. Alla chiusura della F1 si sono aggiunti armadio e balconata in casa, il pappagallino nel bosco, la fascia "gioco in sviluppo", il joystick a destra, la scelta tra telefono e console su PC e il pulsante per tornare al Lab: queste aggiunte sono **da rivedere** prima della F2. Task: TOP-4, epica TOP-1.
+Data: 26 dicembre 2026. Stato: **approvato da Mara il 26 dicembre 2026**, comprese tutte le proposte [P]. Modificato il 27 dicembre 2026 con le nuove decisioni di Mara: case degli amici, indizio della "A", crescita sui quattro lati, joystick sul telefono, lavoro su `main`. Alla chiusura della F1 si sono aggiunti armadio e balconata in casa, il pappagallino nel bosco, la fascia "gioco in sviluppo", il joystick a destra, la scelta tra telefono e console su PC e il pulsante per tornare al Lab: Mara ha approvato queste aggiunte il 28 dicembre 2026. Task: TOP-4, epica TOP-1.
 
 Legenda: **[M]** = deciso da Mara. **[P]** = proposta di chi scrive, approvata da Mara: il 26 dicembre 2026 con questo documento, il 27 dicembre 2026 per le case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3), il 28 dicembre 2026 per i cinque dettagli scritti alla chiusura della F1 (elenco nella sezione 9).
 
