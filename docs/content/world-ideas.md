@@ -273,6 +273,10 @@ Come la pesca: si gioca quando si vuole, non si perde, non danno monete. La prim
 
 **Il parcheggio** è un'idea di Mara del 27 dicembre 2026, non ancora approvata. Mara ha mostrato due giochi come spunto: una tavola con le auto da far scorrere e un labirinto in cui ogni auto va al suo posto. Proposta: la regola del primo con l'ambiente del secondo, cioè posti segnati, siepi e una sbarra che si alza quando l'uscita è libera. Arriverebbe dopo l'uscita, con disegni solo originali.
 
+Il 28 dicembre 2026 Mara ha cominciato il gioco del parcheggio come gioco da solo, in una sessione a parte. Il suo ingresso in Top Pop Ville aspetta un altro sì.
+
+Idea di Mara del 28 dicembre 2026 per una missione, da approvare con il resto: qualcuno è rimasto incastrato nel parcheggio, magari un'insegnante che per questo arriva per ultima a scuola. Il giocatore sposta le auto e la fa uscire. Risolto questo primo schema, il gioco del parcheggio resta sbloccato e si può giocare liberamente. Da decidere: quale insegnante, e se la missione arriva insieme alla scuola.
+
 **L'incrocio dei fiori** è un'idea di Mara del 27 dicembre 2026, non ancora approvata. Dal fioraio si incrociano i semi, che si trovano nelle missioni oppure in giro per la città e nel bosco, e ogni incrocio può svelare una pianta nuova da collezionare. Lo spunto è un gioco "tipo Plant Tycoon": da lì si prendono l'incrocio e la raccolta delle piante scoperte. Nome e disegni saranno originali.
 
 Proposte di Claude, da approvare:
