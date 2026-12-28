@@ -1,62 +1,17 @@
-import type { Catalog, Time } from '../core/sheets';
+import type { Catalog } from '../core/sheets';
 import { rollStatus } from '../core/rules';
-import { missingTime, visibleSigns } from '../core/signs';
+import { visibleSigns } from '../core/signs';
 import { canEnter, type Visitable } from '../core/spots';
 import type { GameState } from '../core/state';
-import { isPresent, openScenes, sceneOf, scenesInProgress, type GameEvent, type StoryAction, type StoryScene } from '../core/story';
-
-export interface Piece {
-  id: string;
-  text: string;
-}
-
-export type Panel =
-  | { kind: 'talk'; title: string; lines: string[]; action: StoryAction | null }
-  | { kind: 'choice'; title: string; question: string; options: { id: string; text: string; reply: string }[] }
-  | { kind: 'time'; story: string; needs: Time }
-  | { kind: 'order'; story: string; title: string; prompt: string; pieces: Piece[]; wrongAnswers: number }
-  | { kind: 'closing'; title: string; lines: string[] }
-  | { kind: 'unroll'; piece: string; question: string }
-  | { kind: 'note' };
+import { openScenes, sceneOf, scenesInProgress, type StoryAction } from '../core/story';
+import { stepPanel, timePanel, type Panel } from './panels';
 
 export interface Interaction {
   panel: Panel | null;
   action: StoryAction | null;
 }
 
-const HASH_FACTOR = 31;
-const HASH_LIMIT = 2 ** 31;
-
 const opening = (panel: Panel): Interaction => ({ panel, action: null });
-
-/**
- * Returns the pieces of a puzzle in a mixed order, always the same for the same step and never the one of the sheet, which is the solution.
- */
-export function mixPieces(stepId: string, pieces: Piece[]): Piece[] {
-  const rankOf = (id: string) => [...`${stepId} ${id}`].reduce((hash, letter) => (hash * HASH_FACTOR + letter.charCodeAt(0)) % HASH_LIMIT, 7);
-  const mixed = pieces
-    .map((piece) => ({ piece, rank: rankOf(piece.id) }))
-    .sort((first, second) => first.rank - second.rank)
-    .map(({ piece }) => piece);
-  const isSolution = mixed.every((piece, index) => piece === pieces[index]);
-  return isSolution ? [...mixed.slice(1), ...mixed.slice(0, 1)] : mixed;
-}
-
-function stepPanel(catalog: Catalog, { story, chapter, step }: StoryScene): Panel | null {
-  switch (step.kind) {
-    case 'talk':
-    case 'deliver': {
-      const { kind, resident, lines } = step;
-      return { kind: 'talk', title: catalog.residents[resident].name, lines, action: { type: kind === 'talk' ? 'talk' : 'give', resident } };
-    }
-    case 'choose':
-      return { kind: 'choice', title: catalog.residents[step.resident].name, question: step.question, options: step.options };
-    case 'order':
-      return { kind: 'order', story, title: chapter.title, prompt: step.prompt, pieces: mixPieces(step.id, step.pieces), wrongAnswers: 0 };
-    default:
-      return null;
-  }
-}
 
 /**
  * Returns what happens when the player is where a story wants them: the chapter to begin starts, the resident who waits talks or asks, the puzzle opens. When the resident is not around at this time of day a panel offers to change it.
@@ -65,10 +20,9 @@ function stepPanel(catalog: Catalog, { story, chapter, step }: StoryScene): Pane
 export function interactWithStory(story: string, state: GameState, catalog: Catalog): Interaction | null {
   const scene = sceneOf(state, catalog, story);
   if (!scene) return null;
-  const { step, isStarted } = scene;
-  const needs = missingTime(state, catalog, story);
-  if (needs && 'resident' in step && !isPresent(catalog.residents[step.resident], state, catalog)) return opening({ kind: 'time', story, needs });
-  if (!isStarted) return { panel: null, action: { type: 'start', story } };
+  const timeToChange = timePanel(story, state, catalog);
+  if (timeToChange) return opening(timeToChange);
+  if (!scene.isStarted) return { panel: null, action: { type: 'start', story } };
   const panel = stepPanel(catalog, scene);
   return panel && opening(panel);
 }
@@ -129,43 +83,4 @@ export function interact(visitable: Visitable, state: GameState, catalog: Catalo
 export function areaBehind({ kind, id, leadsTo }: Visitable, state: GameState, catalog: Catalog): string | null {
   if (leadsTo) return leadsTo;
   return kind === 'place' && canEnter(state, catalog, id) ? id : null;
-}
-
-function closingWith(panels: Panel[], line: string): Panel[] {
-  return panels.map((panel) => (panel.kind === 'closing' && panel === panels.at(-1) && !panel.lines.includes(line) ? { ...panel, lines: [...panel.lines, line] } : panel));
-}
-
-/**
- * Returns the queue of the panels after an event of the stories: a new chapter opens its first step, a puzzle opens when its step begins, a wrong order clears it, and the end of a chapter closes with what the player has won.
- */
-export function panelsAfter(panels: Panel[], event: GameEvent, state: GameState, catalog: Catalog): Panel[] {
-  const { texts } = catalog;
-  switch (event.type) {
-    case 'chapterStarted': {
-      const { panel } = interactWithStory(event.story, state, catalog) ?? { panel: null };
-      return panel ? [...panels, panel] : panels;
-    }
-    case 'stepDone': {
-      const solved = panels.map((panel): Panel =>
-        panel.kind === 'order' && panel.story === event.story ? { kind: 'talk', title: panel.title, lines: [texts['right-order']], action: null } : panel,
-      );
-      const scene = sceneOf(state, catalog, event.story);
-      const puzzle = scene?.isStarted && scene.step.kind === 'order' ? stepPanel(catalog, scene) : null;
-      return puzzle ? [...solved, puzzle] : solved;
-    }
-    case 'wrongOrder':
-      return panels.map((panel) => (panel.kind === 'order' && panel.story === event.story ? { ...panel, wrongAnswers: panel.wrongAnswers + 1 } : panel));
-    case 'chapterDone': {
-      const title = catalog.stories[event.story].chapters.find(({ id }) => id === event.id)?.title ?? '';
-      return [...panels, { kind: 'closing', title: texts['chapter-done'], lines: [texts['chapter-name'].replace('{title}', () => title)] }];
-    }
-    case 'reward':
-      return closingWith(panels, texts.reward.replace('{name}', () => catalog.items[event.item].name));
-    case 'storyDone': {
-      const { name } = catalog.residents[catalog.stories[event.story].leader];
-      return closingWith(panels, texts['story-done'].replace('{name}', () => name));
-    }
-    case 'rollReady':
-      return closingWith(panels, texts['roll-ready']);
-  }
 }

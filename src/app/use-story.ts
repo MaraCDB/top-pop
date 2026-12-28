@@ -8,7 +8,8 @@ import { currentStep, helpTarget } from '../core/story';
 import type { World, WorldEvent } from '../scene/world';
 import type { Controls } from './controls';
 import type { Game } from './game';
-import { interactWithRoll, interactWithStory, panelsAfter, type Interaction, type Panel } from './interactions';
+import { interactWithRoll, interactWithStory, type Interaction } from './interactions';
+import { panelsAfter, type Panel } from './panels';
 
 export interface StoryPlay {
   panel: Panel | null;
