@@ -584,7 +584,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `house-1`, frase (dopo la storia nilo): Adesso qui abita Nilo. Dalla finestra esce un profumo di mandarino.
 - `house-2`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
 - `house-3`, scritta: Teo
-- `house-3`, frase: È la casetta rossa vicino al bosco. Persiane chiuse: chissà chi verrà ad abitare qui.
+- `house-3`, frase: È la casetta rossa con un albero alle spalle. Lui gioca a nascondino, ma spunta sempre da dietro il tetto.
 - `house-3`, frase (dopo la storia teo): Adesso qui abita Teo. Di giorno dorme: si sente russare piano piano.
 - `house-4`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
 - `house-5`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
