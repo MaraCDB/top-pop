@@ -37,7 +37,7 @@ Aggiornati al 28 dicembre 2026. Il design doc è stato approvato da Mara il 26 d
 - Prossimi mezzi: la bici nel primo aggiornamento dopo l'uscita, poi i pattini (28 dicembre 2026).
 - Stanze: vista più lontana e più spazio per muoversi, soprattutto nel parco. Mara, dopo la prova sul telefono: "c'è davvero poco posto sullo schermo negli edifici". È il Task 14b, prima della videoteca (28 dicembre 2026).
 - Sì di Mara alla fase F3 (28 dicembre 2026).
-- Pulsante "Schermo intero" sul telefono e invito a installare il gioco: Task 15b, tra la videoteca e la storia di Teo. Il gioco senza rete resta alla F7 (28 dicembre 2026).
+- Pulsante "Schermo intero" sul telefono e invito a installare il gioco: Task 15b, tra la videoteca e la storia di Teo. Il gioco senza rete resta alla F7. Su iPhone per ora solo l'icona: l'invito arriva alla F7 con la copia dei progressi, perché il gioco installato non vede i progressi salvati in Safari (28 dicembre 2026).
 - Approvati da Mara i testi del gioco (`docs/content/texts.md`, al commit `e68cf48`), i nomi Duilio, Rocco, Pia e Fiorenza e i cinque dettagli del design doc scritti alla chiusura della F1. Lo srotolamento con gli uccelli che volano resta com'è: a Mara piace molto (28 dicembre 2026).
 - Stile visivo: cartone animato.
 - La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).

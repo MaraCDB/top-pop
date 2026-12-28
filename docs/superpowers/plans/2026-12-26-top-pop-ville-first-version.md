@@ -63,7 +63,7 @@ Valgono per ogni task.
 **Strumenti**
 
 - Node 22.24.0 in `.nvmrc` (`nvm use 22.24.0`): 22.10.0 fallisce con Vite 8 e Vitest 4. Prima installazione con `npx npm@11 install`. Python non c'è: usare node.
-- Versioni esatte, senza `^`. dependencies: `preact` 11.3.0, `three` 0.188.0, `@fontsource/bagel-fat-one` 6.0.0, `@fontsource/lexend` 6.0.0, `workbox-precaching` 7.4.1. devDependencies: `vite` 8.4.6, `vitest` 4.1.12, `typescript` 6.0.3 (non 7: typescript-eslint non lo accetta), `typescript-eslint` 8.74.0, `eslint` e `@eslint/js` 9.39.5, `globals` 17.15.0, `@types/node` 24.19.4, `@types/three` 0.188.0, `tsx` 4.23.15, `jsdom` 29.1.1, `@preact/preset-vite` 2.10.6, `@testing-library/preact` 3.2.6, `sharp` 0.33.5, `zod` 4.6.7, `vite-plugin-pwa` 2.0.0.
+- Versioni esatte, senza `^`. dependencies: `preact` 11.3.0, `three` 0.188.0, `@fontsource/bagel-fat-one` 6.0.0, `@fontsource/lexend` 6.0.0, `workbox-precaching` 7.4.1. devDependencies: `vite` 8.4.6, `vitest` 4.1.12, `typescript` 6.0.3 (non 7: typescript-eslint non lo accetta), `typescript-eslint` 8.74.0, `eslint` e `@eslint/js` 9.39.5, `globals` 17.15.0, `@types/node` 24.19.4, `@types/three` 0.188.0, `tsx` 4.23.15, `jsdom` 29.1.1, `@preact/preset-vite` 2.10.6, `@testing-library/preact` 3.2.6, `zod` 4.6.7, `vite-plugin-pwa` 2.0.0.
 - In Git Bash i comandi con `PUBLISH_BASE_PATH` vogliono davanti `MSYS_NO_PATHCONV=1`.
 - Il Wi-Fi in http non è un contesto sicuro: niente service worker, appunti o `crypto.randomUUID`. Per provarli dal telefono: inoltro porta USB di Chrome (`chrome://inspect`) verso `localhost`.
 - Il Lab esegue `publish.json` su Node 22 con `CI=true`, in 10 minuti al massimo, e non manda `Cache-Control`.
@@ -604,18 +604,18 @@ Chiesto da Mara il 28 dicembre 2026, dopo la prova sul telefono: nelle stanze c'
 
 ### Task 15b: Schermo intero e installazione
 
-Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito a installare; il gioco senza rete resta nel Task 28, perché Chrome installa anche senza. Il pulsante "Schermo intero" c'è già in Top-Pet (`site/cornice.js`) e nel gioco dei fiori (`site/frame.js`): stesse regole, codice nuovo.
+Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito a installare; il gioco senza rete resta nel Task 28, perché Chrome installa anche senza. Il pulsante "Schermo intero" c'è già in Top-Pet (`site/cornice.js`) e nel gioco dei fiori (`site/frame.js`): stesse regole, codice nuovo. Su iPhone, per ora, solo l'icona per la schermata Home: il gioco installato non vede i progressi salvati in Safari, quindi l'invito passa al Task 28 con la copia dei progressi (sì di Mara, 28 dicembre 2026).
 
 **Files:**
-- Create: `public/manifest.webmanifest`, `public/icons/*`, `tools/make-icons.ts`, `src/app/install.ts`, `src/ui/{FullScreenButton,InstallInvite}.tsx`
-- Modify: `index.html`, `src/app/App.tsx`, `src/core/state.ts` e `src/save/*` per ricordare l'invito, `src/sheets/texts.json`, `src/ui/interface.css`, `tools/check-dist.ts` se serve
-- Test: `install`, `FullScreenButton`, `InstallInvite`, salvataggi
+- Create: `public/manifest.json`, `public/icons/*`, `tools/make-icons.ts` e le sue funzioni in `tools/build/`, `src/app/install.ts`, `src/ui/FullScreenButton.tsx`
+- Modify: `index.html`, `src/main.tsx`, `src/app/{App.tsx,device.ts,panels.ts,use-story.ts}`, `src/ui/StoryPanels.tsx`, `src/sheets/texts/interface.json`, `src/ui/interface.css`, `tools/check-dist.ts`. L'invito si ricorda in `installInvited`, che c'è già nel salvataggio
+- Test: `install`, `FullScreenButton`, `device`, pannello dell'invito, icone e controllo di `dist`
 
 - [ ] **Step 1: schermo intero.** Un pulsante sul telefono e sul tablet, in ogni schermata, che non copre joystick, orologio, biglietto e "Torna al Lab". Si vede solo se il browser lo permette. Sparisce a schermo intero, nel gioco installato e sul PC, dove ci sono le cornici.
-- [ ] **Step 2: manifest.** Nome, `id`, `start_url` e `scope` relativi, perché il gioco sta in `/top-pop/`; `display` a schermo intero, con `standalone` come riserva; colori del gioco; icone 192, 512 e 512 mascherabile, ricavate dal logo di Mara con uno script. Icona per iPhone in `index.html`.
-- [ ] **Step 3: invito.** Uno solo, dopo il primo capitolo finito e a pannelli chiusi; chi il capitolo l'ha già finito lo vede alla prima apertura. Due pulsanti: "Installa", che apre la richiesta del browser, e "Non ora". Si ricorda nel salvataggio, e un salvataggio vecchio si apre senza perdite. Se il browser non offre l'installazione, l'invito non compare e non si consuma. Su iPhone l'invito spiega Condividi e poi "Aggiungi alla schermata Home". Nel gioco già installato non compare mai. Dopo la risposta, `navigator.storage.persist()`.
+- [ ] **Step 2: manifest.** Nome; `id` assoluto, `/top-pop/`, perché uno relativo darebbe al gioco la stessa identità di Top-Pet; `start_url` e `scope` relativi; `display` a schermo intero; colori del gioco; icone 192, 512 e 512 mascherabile, ricavate dal logo di Mara con uno script. Icona per iPhone in `index.html`.
+- [ ] **Step 3: invito.** Uno solo, dopo il primo capitolo finito e a pannelli chiusi; chi il capitolo l'ha già finito lo vede poco dopo la prima apertura. Due pulsanti: "Installa", che apre la richiesta del browser, e "Non ora". Si ricorda nel salvataggio, e un salvataggio vecchio si apre senza perdite. Se il browser non offre l'installazione, l'invito non compare e non si consuma. Su iPhone nessun invito fino al Task 28. Nel gioco già installato non compare mai. Dopo la risposta, `navigator.storage.persist()`.
 - [ ] **Step 4: test.** Pulsante presente e assente nei casi dello Step 1; rifiuto del browser senza errori; invito una volta sola, dopo un ricaricamento e con un salvataggio vecchio; percorsi del manifest giusti con `PUBLISH_BASE_PATH=/top-pop/`; il manifest e le icone sono in `dist`.
-- [ ] **Step 5: prova online.** Chrome riconosce il gioco come installabile; Mara lo installa sul Pocophone e controlla che i progressi ci siano ancora.
+- [ ] **Step 5: prova online,** dopo il commit dello Step 6 e il push. Chrome riconosce il gioco come installabile; Mara lo installa sul Pocophone e controlla che i progressi ci siano ancora.
 - [ ] **Step 6: chiusura.** `feat: add the full screen button and the install invite`
 
 ### Task 16: Teo, il bosco completo e la torretta
@@ -701,7 +701,7 @@ Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito
 **Interfaces:**
 - Produces: `cleanName(text: string): string` in `src/core/state.ts`.
 
-- [ ] **Step 1: titolo.** Tappeto arrotolato con il logo (da `assets/logo-TopPop.png`, 2 MB, ridotto con sharp a 512 px WebP sotto 80 KB). Un tocco lo srotola e appare la città. Chi ha già giocato vede "Continua".
+- [ ] **Step 1: titolo.** Tappeto arrotolato con il logo (da `assets/logo-TopPop.png`, 2 MB, ridotto a 512 px WebP sotto 80 KB; `sharp` non è tra le dipendenze, il modo si sceglie in questo task). Un tocco lo srotola e appare la città. Chi ha già giocato vede "Continua".
 - [ ] **Step 2: personaggio:** pelle, capelli, colore dei capelli, sopra, sotto, accessorio, nome. `cleanName` toglie spazi doppi e caratteri di controllo e taglia a 12 caratteri; vuoto diventa "Pop". Ogni colore ha un nome leggibile. "Fatto" sempre visibile senza scorrere. Si riapre dall'armadio di casa, con un tocco, e dalle impostazioni; "Fatto" riporta dove si era.
 - [ ] **Step 3: partenza** davanti a casa in monopattino, primo hint verso Nilo.
 - [ ] **Step 4: test.** `cleanName('  Anna   Maria Rossi')` vale `'Anna Maria R'`; un nome con `<b>` appare come testo; cambiare personaggio dall'armadio non tocca storie, oggetti e posizione.
@@ -819,15 +819,15 @@ Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito
 ### Task 28: Copia dei progressi, installazione, gioco senza rete
 
 **Files:**
-- Create: `src/save/progress-code.ts`, `src/ui/{ProgressCopy,InstallInvite}.tsx`, `src/service-worker.ts`, `tools/make-icons.ts`, `public/icons/*`
+- Create: `src/save/progress-code.ts`, `src/ui/ProgressCopy.tsx`, `src/service-worker.ts`
 - Modify: `vite.config.ts`, `src/ui/SettingsPanel.tsx`, `src/app/device.ts`
 - Test: `progress-code`, `ProgressCopy`, `service-worker`
 
 **Interfaces:**
 - Produces: `encodeProgress(state): Promise<string>`; `decodeProgress(text: string): Promise<{ status: 'ok'; state: GameState } | { status: 'broken' | 'newer' }>`; `isUsable(request: Request, response: Response): boolean`.
 
-- [ ] **Step 1: codice:** `TPV1-` + base64url di CRC32 (4 byte) e JSON compresso con `deflate-raw`. Spazi, a capo e apici attorno si ignorano. Limite 200 KB prima e dopo la decompressione. Il risultato passa da `readState`. Prima di sostituire i progressi si chiede conferma; senza appunti (http) si mostra il testo da selezionare.
-- [ ] **Step 2: installazione.** Manifest, icone, invito e richiesta `navigator.storage.persist()` sono anticipati al Task 15b. Qui si controlla che funzionino ancora con il service worker e si aggiunge "Installa" alle impostazioni.
+- [ ] **Step 1: codice:** `TPV1-` + base64url di CRC32 (4 byte) e JSON compresso con `deflate-raw`. Spazi, a capo e apici attorno si ignorano. Limite 200 KB prima e dopo la decompressione. Il risultato passa da `readState`; `installInvited` resta quello del telefono che riceve. Prima di sostituire i progressi si chiede conferma; senza appunti (http) si mostra il testo da selezionare.
+- [ ] **Step 2: installazione.** Manifest, icone, invito e richiesta `navigator.storage.persist()` sono anticipati al Task 15b. Qui si controlla che funzionino ancora con il service worker e si aggiunge "Installa" alle impostazioni. Su iPhone arriva qui l'invito: spiega Condividi e poi "Aggiungi alla schermata Home", e offre prima la copia dei progressi, perché il gioco installato non vede quelli salvati in Safari.
 - [ ] **Step 3: senza rete.** `vite-plugin-pwa` in modalità `injectManifest`. Il Lab risponde con `index.html` ai file mancanti: `isUsable` rifiuta una risposta HTML per js, css, caratteri e immagini. Nessun `skipWaiting`: l'aggiornamento vale dall'apertura dopo.
 - [ ] **Step 4: test.**
 
@@ -865,7 +865,7 @@ expect(isUsable(scriptRequest, htmlResponse)).toBe(false);
 - [ ] **Step 2: nome.** Cercare "Top Pop Ville" e "Top Pop" su Google Play, UIBM ed EUIPO; risultati a Mara, che decide.
 - [ ] **Step 3: preparare.** `released-ids.json` con tutti gli id, passato a `checkCatalog`; togliere il mockup e aggiornare README e CLAUDE.md; controllare che nella storia di git non ci siano segreti né `reference/`. Commit: `chore: prepare the first release`. **Chiusura della fase F7.**
 - [ ] **Step 4: sì alla pubblicazione.** `MaraCDB/top-pop` è già pubblico con argomento `lab`, con il sì di Mara del 26 dicembre 2026. Chiedere a Mara il sì alla versione finale. Senza quel sì ci si ferma qui.
-- [ ] **Step 5: pubblicare.** In `publish.json` togliere `inDevelopment` da `card`: è la scritta "in sviluppo" nella pagina iniziale del Lab. Nello stesso commit togliere la fascia: `src/ui/DevelopmentRibbon.tsx` con il suo test, i suoi stili in `interface.css`, i testi `development-notice` e `development-site`, e il suo uso in `App.tsx` e `App.test.tsx`. Push su `main`. Dopo circa 2 minuti controllare `https://lab.maramelchiori.it/top-pop/`: si apre senza la fascia, meno di 5 MB, nessuna richiesta esterna, un capitolo giocabile, funziona senza rete alla seconda apertura.
+- [ ] **Step 5: pubblicare.** In `publish.json` togliere `inDevelopment` da `card`: è la scritta "in sviluppo" nella pagina iniziale del Lab. Nello stesso commit togliere la fascia: `src/ui/DevelopmentRibbon.tsx` con il suo test, i suoi stili in `interface.css`, i testi `development-notice` e `development-site`, e il suo uso in `App.tsx` e `App.test.tsx`. La fascia dà anche lo spazio per la tacca: spostare `env(safe-area-inset-top)` sulla prima riga di pulsanti. Push su `main`. Dopo circa 2 minuti controllare `https://lab.maramelchiori.it/top-pop/`: si apre senza la fascia, meno di 5 MB, nessuna richiesta esterna, un capitolo giocabile, funziona senza rete alla seconda apertura.
 - [ ] **Step 6: chiudere** le storie sulla board, aggiornare MEMORY.md e Archivist.
 
 ---
