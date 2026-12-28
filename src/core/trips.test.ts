@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
+import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { useStep, withSteps } from '../test/with-steps';
 import { isInside, toWorld } from './geometry';
@@ -12,7 +13,7 @@ import { simulateTrip, type Trip } from './trips';
 
 const catalog = loadCatalog();
 const RANDOM_POINTS = 300;
-const RANDOM_POINTS_TIMEOUT_MS = 20_000;
+const RANDOM_POINTS_TIMEOUT_MS = 5 * SLOW_TEST_TIMEOUT_MS;
 const STEERING_SECONDS = 9;
 const DIRECTIONS = 32;
 
