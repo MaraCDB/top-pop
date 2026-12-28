@@ -1,6 +1,6 @@
 import type { Catalog } from '../core/sheets';
 import { PanelButton } from './PanelButton';
-import { PanelFrame, type PanelControls } from './PanelFrame';
+import { PANEL_TEXT, PanelFrame, type PanelControls } from './PanelFrame';
 import { useTapSettle } from './use-tap-settle';
 
 interface ChoicePanelProps {
@@ -19,8 +19,8 @@ interface ChoicePanelProps {
 export function ChoicePanel({ texts, controls, title, question, options, onChoose, onClose }: ChoicePanelProps) {
   const settle = useTapSettle(question);
   return (
-    <PanelFrame controls={controls} title={title} closeLabel={texts.close} onClose={settle(onClose)}>
-      <p>{question}</p>
+    <PanelFrame controls={controls} title={title} closeLabel={texts.close} describedBy={PANEL_TEXT} onClose={settle(onClose)}>
+      <p id={PANEL_TEXT}>{question}</p>
       <div class="panel-actions">
         {options.map(({ id, text }) => (
           <PanelButton key={id} look="btn main" onTap={settle(() => onChoose(id))}>

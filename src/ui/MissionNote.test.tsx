@@ -29,10 +29,11 @@ describe('MissionNote', () => {
   const onOpenPuzzle = vi.fn();
   const onClose = vi.fn();
   const open = (notes: Note[]) => {
-    render(
+    const page = render(
       <MissionNote catalog={catalog} controls={createControls()} notes={notes} onTakeThere={onTakeThere} onFollow={onFollow} onOpenPuzzle={onOpenPuzzle} onClose={onClose} />,
     );
     act(() => void vi.advanceTimersByTime(SETTLED));
+    return page;
   };
   const entry = (title: string) => within(screen.getByRole('heading', { name: title }).closest('li')!);
 
@@ -49,6 +50,14 @@ describe('MissionNote', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Portami lì' }));
     expect(onTakeThere).toHaveBeenCalledExactlyOnceWith(nilo);
     expect(screen.queryByRole('button', { name: texts.followed })).toBeNull();
+  });
+
+  it('is described by the text of the first note, or by the sentence that says there is none', () => {
+    const { unmount } = open([baker, roll]);
+    expect(screen.getByRole('dialog', { description: 'Trova il cucchiaio. Guarda al parco.' })).toBeTruthy();
+    unmount();
+    open([]);
+    expect(screen.getByRole('dialog', { description: texts['no-missions'] })).toBeTruthy();
   });
 
   it('chooses which of two stories to follow, says which one is followed, and opens the puzzle again', () => {

@@ -12,7 +12,7 @@ interface BaseSign {
   needs: Time | null;
 }
 
-export type StorySign = BaseSign & { kind: 'story'; story: string };
+export type StorySign = BaseSign & { kind: 'story'; story: string; resident: string };
 export type RollSign = BaseSign & { kind: 'roll'; piece: string };
 export type Sign = StorySign | RollSign;
 
@@ -41,12 +41,13 @@ function residentSignSpot(state: GameState, catalog: Catalog, { step, isStarted 
   return (movedTo || isAtHome || sheet.home === null ? null : homeFront(catalog, sheet.home)) ?? at;
 }
 
-function storySignSpot(state: GameState, catalog: Catalog, scene: StoryScene, { leader, signAt }: StorySheet): Spot | null {
-  const { step, isStarted } = scene;
-  const awaited = 'resident' in step ? step.resident : null;
-  if (isStarted && !awaited) return null;
-  if (signAt && (!isStarted || awaited === leader)) return signAt;
-  return residentSignSpot(state, catalog, scene, isStarted && awaited ? awaited : leader);
+function residentWhoWaits({ step, isStarted }: StoryScene, { leader }: StorySheet): string | null {
+  if (!isStarted) return leader;
+  return 'resident' in step ? step.resident : null;
+}
+
+function storySignSpot(state: GameState, catalog: Catalog, scene: StoryScene, resident: string, { leader, signAt }: StorySheet): Spot {
+  return signAt && resident === leader ? signAt : residentSignSpot(state, catalog, scene, resident);
 }
 
 /**
@@ -59,19 +60,21 @@ export function followedStory(state: GameState, catalog: Catalog): string | null
 /**
  * Returns the signs to show over the city and the rooms: one for each story with a chapter to begin or with a resident who waits for the player, and one for each piece ready to unroll. The steps where something must be found, used or put in order have none: the sign never tells where a thing is.
  * The sign of a chapter to begin, or of the leader of the story who waits, is at `signAt`; the others are at the home of the resident, or at the resident when they have no home, are inside it or the step has moved them.
- * `spot` is where the sign hangs, over the resident, the door or the roll, and `needs` is the time of day to change to, or null when the present one is right.
+ * Only one sign is followed: the one of the followed story or, when no story has something to play now, the first roll that is ready.
+ * `resident` is who waits for the player, the leader for a chapter to begin. `spot` is where the sign hangs, over the resident, the door or the roll, and `needs` is the time of day to change to, or null when the present one is right.
  */
 export function visibleSigns(state: GameState, catalog: Catalog): Sign[] {
   const followed = followedStory(state, catalog);
   const signs = Object.values(catalog.stories).flatMap((sheet): Sign[] => {
     const scene = sceneOf(state, catalog, sheet.id);
-    const spot = scene && storySignSpot(state, catalog, scene, sheet);
-    if (!spot) return [];
+    const resident = scene && residentWhoWaits(scene, sheet);
+    if (!resident) return [];
     const { id: story, signObject: object } = sheet;
-    return [{ kind: 'story', story, object, spot, isFollowed: story === followed, needs: missingTime(state, catalog, story) }];
+    const spot = storySignSpot(state, catalog, scene, resident, sheet);
+    return [{ kind: 'story', story, resident, object, spot, isFollowed: story === followed, needs: missingTime(state, catalog, story) }];
   });
   const rolls = Object.values(catalog.pieces)
     .filter(({ id }) => rollStatus(state, catalog, id) === 'ready')
-    .map((sheet): Sign => ({ kind: 'roll', piece: sheet.id, object: 'roll', spot: frontOfRoll(sheet, catalog), isFollowed: false, needs: null }));
+    .map((sheet, index): Sign => ({ kind: 'roll', piece: sheet.id, object: 'roll', spot: frontOfRoll(sheet, catalog), isFollowed: followed === null && index === 0, needs: null }));
   return [...signs, ...rolls];
 }

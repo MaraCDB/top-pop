@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { playUntil } from '../core/playthrough';
 import type { Catalog, Step } from '../core/sheets';
-import { listVisitables } from '../core/spots';
+import { listVisitables, nearestVisitable } from '../core/spots';
 import { newGame, type GameState } from '../core/state';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
@@ -105,6 +105,21 @@ describe('interact', () => {
   });
 });
 
+describe('an ordering puzzle of Nilo, closed where it has opened', () => {
+  const real = loadCatalog();
+  const steps = real.stories.nilo.chapters.flatMap((chapter) => chapter.steps.map((step, index) => ({ chapter: chapter.id, step, before: chapter.steps[index - 1] })));
+  const puzzles = steps.filter(({ step }) => step.kind === 'order').map(({ step, ...rest }) => [step.id, { step, ...rest }] as const);
+
+  it.each(puzzles)('"%s" is the thing in reach from where the step before leaves the player, and at its own guide', (_, { chapter, step, before }) => {
+    const state = playUntil(real, newGame(), { story: 'nilo', chapter, step: step.id });
+    for (const { guide } of [before, step]) {
+      const near = nearestVisitable(guide, listVisitables(real, state), real)!;
+      expect(near).toMatchObject({ kind: 'order', id: 'nilo' });
+      expect(interact(near, state, real)).toMatchObject({ panel: { kind: 'order', story: 'nilo' } });
+    }
+  });
+});
+
 describe('interactWithRoll', () => {
   const ready = reach('nilo', 'nilo-3');
 
@@ -166,7 +181,7 @@ describe('panelsAfter', () => {
       {
         kind: 'closing',
         title: 'Evviva!',
-        lines: ['Hai finito «Un capitolo».', 'Hai vinto: Lampada gelato. Ti aspetta a casa.', 'La storia di Nilo è completa!', texts['roll-ready']],
+        lines: ['Hai finito «Un capitolo».', 'Hai vinto: Lampada gelato!', 'La storia di Nilo è completa!', texts['roll-ready']],
       },
     ]);
   });

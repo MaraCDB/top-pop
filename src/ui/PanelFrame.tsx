@@ -6,18 +6,21 @@ import { PanelButton } from './PanelButton';
 
 export type PanelControls = Pick<Controls, 'connect'>;
 
+export const PANEL_TEXT = 'panel-text';
+
 interface PanelFrameProps {
   controls: PanelControls;
   title: string;
   closeLabel?: string;
+  describedBy?: string;
   onClose: () => void;
   children: ComponentChildren;
 }
 
 /**
- * The dialog of every panel of the stories. The focus goes to its first button and stays inside: the arrows and Tab move it, Enter and A press the button that has it, Escape and B close. With `closeLabel` there is also a button to close.
+ * The dialog of every panel of the stories. The focus goes to its first button and stays inside: the arrows and Tab move it, Enter and A press the button that has it, Escape and B close. With `closeLabel` there is also a button to close. `describedBy` is the id of what a screen reader says after the title when the panel opens.
  */
-export function PanelFrame({ controls, title, closeLabel, onClose, children }: PanelFrameProps) {
+export function PanelFrame({ controls, title, closeLabel, describedBy, onClose, children }: PanelFrameProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const latestClose = useRef(onClose);
   latestClose.current = onClose;
@@ -60,7 +63,7 @@ export function PanelFrame({ controls, title, closeLabel, onClose, children }: P
 
   return (
     <div class="visit-cover">
-      <div ref={dialog} class="notice visit-panel story-panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+      <div ref={dialog} class="notice visit-panel story-panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-describedby={describedBy}>
         <h2 id="panel-title">{title}</h2>
         {children}
         {closeLabel && (

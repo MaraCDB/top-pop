@@ -55,14 +55,14 @@ const ANY_STORY = <path d="M16 4l3.6 7.8 8.4 1-6.2 5.8 1.7 8.4L16 22.8 8.5 27l1.
 
 const keyOf = (sign: Sign) => (sign.kind === 'story' ? `story ${sign.story}` : `roll ${sign.piece}`);
 
-function labelOf(sign: Sign, { texts, stories, residents }: Catalog): string {
+function labelOf(sign: Sign, { texts, residents }: Catalog): string {
   if (sign.kind === 'roll') return texts['go-to-roll'];
-  const label = texts['go-to-story'].replace('{name}', () => residents[stories[sign.story].leader].name);
+  const label = texts['go-to-story'].replace('{name}', () => residents[sign.resident].name);
   return sign.needs ? texts[sign.needs === 'day' ? 'by-day' : 'by-night'].replace('{label}', () => label) : label;
 }
 
 /**
- * The speech bubbles over the houses, the residents and the rolls: a tap takes the player there. The one of the followed story moves and, when its point is off the screen, stays at the edge with an arrow; the others are hidden there. A point on the screen but under the controls keeps its sign, at the edge too. A sun or a moon tells the time of day to change to.
+ * The speech bubbles over the houses, the residents and the rolls: a tap takes the player there. The followed one moves and, when its point is off the screen, stays at the edge with an arrow; the others are hidden there. A point on the screen but under the controls keeps its sign, at the edge too. A sun or a moon tells the time of day to change to.
  * The page calls `placeSigns` after every drawing of the city, so that the bubbles follow it without a new render.
  */
 export function Signs({ catalog, signs, world, isCalm, placeSigns, onSign }: SignsProps) {

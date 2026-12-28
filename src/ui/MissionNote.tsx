@@ -2,7 +2,7 @@ import type { Note, StoryNote } from '../core/hints';
 import type { Catalog } from '../core/sheets';
 import { keepFocus } from './keep-focus';
 import { PanelButton } from './PanelButton';
-import { PanelFrame, type PanelControls } from './PanelFrame';
+import { PANEL_TEXT, PanelFrame, type PanelControls } from './PanelFrame';
 import { tapWithSecondFinger } from './second-finger';
 import { useTapSettle } from './use-tap-settle';
 
@@ -34,7 +34,7 @@ function helpText({ residents, texts }: Catalog, help: NonNullable<StoryNote['wa
 }
 
 /**
- * The mission note: the open stories with their goal and hint, whom to help for the ones that wait, and the pieces ready to unroll. From here the player follows another story, opens a puzzle again and is taken where the story goes on.
+ * The mission note: the open stories with their goal and hint, whom to help for the ones that wait, and the pieces ready to unroll. From here the player follows another story, opens a puzzle again and is taken where the story goes on. A screen reader says at once the text of the first one, whose button has the focus.
  */
 export function MissionNote({ catalog, controls, notes, onTakeThere, onFollow, onOpenPuzzle, onClose }: MissionNoteProps) {
   const { texts, residents } = catalog;
@@ -47,15 +47,16 @@ export function MissionNote({ catalog, controls, notes, onTakeThere, onFollow, o
   );
 
   return (
-    <PanelFrame controls={controls} title={texts.missions} closeLabel={texts.close} onClose={settle(onClose)}>
-      {notes.length === 0 && <p>{texts['no-missions']}</p>}
+    <PanelFrame controls={controls} title={texts.missions} closeLabel={texts.close} describedBy={PANEL_TEXT} onClose={settle(onClose)}>
+      {notes.length === 0 && <p id={PANEL_TEXT}>{texts['no-missions']}</p>}
       <ul class="notes">
-        {notes.map((note) => {
+        {notes.map((note, index) => {
+          const textId = index === 0 ? PANEL_TEXT : undefined;
           if (note.kind === 'roll') {
             return (
               <li key={`roll ${note.piece}`}>
                 <h3>{texts['rolled-zone']}</h3>
-                <p>{texts['roll-ready']}</p>
+                <p id={textId}>{texts['roll-ready']}</p>
                 <div class="panel-actions">{takeThere(note)}</div>
               </li>
             );
@@ -67,10 +68,10 @@ export function MissionNote({ catalog, controls, notes, onTakeThere, onFollow, o
                 {residents[resident].name}: {title}
               </h3>
               {waitsFor ? (
-                <p>{helpText(catalog, waitsFor)}</p>
+                <p id={textId}>{helpText(catalog, waitsFor)}</p>
               ) : (
                 <>
-                  <p>
+                  <p id={textId}>
                     <strong>{goal}</strong> {hint}
                   </p>
                   <div class="panel-actions">

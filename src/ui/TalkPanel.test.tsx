@@ -47,6 +47,18 @@ describe('TalkPanel', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('gives a screen reader the first line with the title, and only the live line after "Avanti"', () => {
+    open(['Uno.', 'Due.']);
+    const live = screen.getByText('Uno.');
+    expect(screen.getByRole('dialog', { name: 'Nilo', description: 'Uno.' })).toBeTruthy();
+    wait();
+    fireEvent.click(button('Avanti'));
+    expect(screen.getByRole('dialog', { name: 'Nilo', description: '' })).toBeTruthy();
+    expect(live.textContent).toBe('Due.');
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    expect(document.querySelectorAll('[aria-live]')).toHaveLength(1);
+  });
+
   it('ignores a tap that comes too early, so that a double tap skips no line', () => {
     open(['Uno.', 'Due.']);
     fireEvent.click(button('Avanti'));

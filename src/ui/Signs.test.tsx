@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/preact';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import type { Spot } from '../core/sheets';
-import type { Sign } from '../core/signs';
+import type { Sign, StorySign } from '../core/signs';
 import { visitPlace } from '../core/spots';
 import type { World } from '../scene/world';
 import { Signs } from './Signs';
@@ -12,8 +12,8 @@ const inTown: Spot = { area: 'town', x: 3, z: 4 };
 const inPark: Spot = { area: 'park', x: 1, z: 6 };
 const stories = Object.fromEntries(['nilo', 'baker'].map((leader) => [leader, { id: leader, kind: 'resident' as const, leader, signObject: 'videotape' as const, chapters: [] }]));
 const source = { ...catalog, stories };
-const niloSign: Sign = { kind: 'story', story: 'nilo', object: 'videotape', spot: inTown, isFollowed: true, needs: null };
-const bakerSign: Sign = { ...niloSign, story: 'baker', isFollowed: false, needs: 'night' };
+const niloSign: StorySign = { kind: 'story', story: 'nilo', resident: 'nilo', object: 'videotape', spot: inTown, isFollowed: true, needs: null };
+const bakerSign: StorySign = { ...niloSign, story: 'baker', resident: 'baker', isFollowed: false, needs: 'night' };
 const rollSign: Sign = { kind: 'roll', piece: 'wood', object: 'roll', spot: inTown, isFollowed: false, needs: null };
 
 describe('Signs', () => {
@@ -39,6 +39,12 @@ describe('Signs', () => {
     fireEvent.click(button('Vai da Duilio, di notte'));
     fireEvent.click(button('Vai al rotolo pronto'));
     expect(onSign.mock.calls).toEqual([[niloSign], [bakerSign], [rollSign]]);
+  });
+
+  it('names the resident who waits, also when the story belongs to another', () => {
+    show([{ ...niloSign, resident: 'baker' }]);
+    expect(button('Vai da Duilio')).toBeTruthy();
+    expect(screen.queryByLabelText('Vai da Nilo')).toBeNull();
   });
 
   it('moves only the followed one, and not with the calm setting', () => {
@@ -68,6 +74,15 @@ describe('Signs', () => {
     expect(followed.classList).toContain('at-edge');
     expect(followed.style.transform).toBe('translate(200px, 50px)');
     expect(button('Vai da Duilio, di notte').hidden).toBe(true);
+  });
+
+  it('keeps at the edge also a roll that is followed, and hides it when it is not', () => {
+    project.mockReturnValue({ left: 900, top: 50, visible: false });
+    show([{ ...rollSign, isFollowed: true }, { ...rollSign, piece: 'beach' }]);
+    const [followed, other] = screen.getAllByLabelText('Vai al rotolo pronto');
+    expect(followed.hidden).toBe(false);
+    expect(followed.classList).toContain('at-edge');
+    expect(other.hidden).toBe(true);
   });
 
   it('keeps every sign at the edge when its point is on the screen but under the controls', () => {

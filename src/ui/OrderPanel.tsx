@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import type { Catalog } from '../core/sheets';
 import { PanelButton } from './PanelButton';
-import { PanelFrame, type PanelControls } from './PanelFrame';
+import { PANEL_TEXT, PanelFrame, type PanelControls } from './PanelFrame';
 import { useTapSettle } from './use-tap-settle';
 
 interface OrderPanelProps {
@@ -30,8 +30,8 @@ export function OrderPanel({ texts, controls, title, prompt, pieces, wrongAnswer
   }
 
   return (
-    <PanelFrame controls={controls} title={title} closeLabel={texts.close} onClose={settle(onClose)}>
-      <p>{prompt}</p>
+    <PanelFrame controls={controls} title={title} closeLabel={texts.close} describedBy={PANEL_TEXT} onClose={settle(onClose)}>
+      <p id={PANEL_TEXT}>{prompt}</p>
       <p class="panel-status" role="status">
         {wrongAnswers > 0 && chosen.length === 0 ? texts['wrong-order'] : ''}
       </p>

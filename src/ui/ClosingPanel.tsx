@@ -1,6 +1,6 @@
 import type { Catalog } from '../core/sheets';
 import { PanelButton } from './PanelButton';
-import { PanelFrame, type PanelControls } from './PanelFrame';
+import { PANEL_TEXT, PanelFrame, type PanelControls } from './PanelFrame';
 import { useTapSettle } from './use-tap-settle';
 
 interface ClosingPanelProps {
@@ -17,10 +17,12 @@ interface ClosingPanelProps {
 export function ClosingPanel({ texts, controls, title, lines, onClose }: ClosingPanelProps) {
   const settle = useTapSettle(title);
   return (
-    <PanelFrame controls={controls} title={title} onClose={settle(onClose)}>
-      {lines.map((line) => (
-        <p key={line}>{line}</p>
-      ))}
+    <PanelFrame controls={controls} title={title} describedBy={PANEL_TEXT} onClose={settle(onClose)}>
+      <div id={PANEL_TEXT}>
+        {lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
       <div class="panel-actions">
         <PanelButton look="btn main" onTap={settle(onClose)}>
           {texts['close-panel']}

@@ -13,7 +13,7 @@
     { "text": "Il pizzaiolo lancia la pasta in alto e conta fino a tre. Ieri è arrivato a cinque." },
     { "text": "Di notte la luna sembra una pizza senza pomodoro. Il pizzaiolo la guarda e prende appunti.", "when": { "time": "night" } },
     { "text": "È autunno: oggi i funghi sulla pizza sono disposti a forma di riccio.", "when": { "season": "autumn" } },
-    { "text": "Nel menu c’è una pizza nuova che si chiama “Merenda di Nilo”. Si mangia al contrario.", "when": { "stars": { "resident": "nilo", "atLeast": 1 } } },
+    { "text": "Nel menu c’è una pizza nuova che si chiama «Merenda di Nilo». Si mangia al contrario.", "when": { "stars": { "resident": "nilo", "atLeast": 1 } } },
     { "text": "Nilo e il pizzaiolo hanno fatto un patto: il gelato sta nel cono, la pizza nel piatto.", "when": { "stars": { "resident": "nilo", "atLeast": 3 } } }
   ]
 }

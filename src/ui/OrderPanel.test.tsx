@@ -38,6 +38,11 @@ describe('OrderPanel', () => {
     vi.useRealTimers();
   });
 
+  it('is described by the question', () => {
+    render(panel());
+    expect(screen.getByRole('dialog', { name: 'La mattina', description: 'In ordine!' })).toBeTruthy();
+  });
+
   it('is solved with taps only, and shows the number of each piece', () => {
     render(panel());
     wait();

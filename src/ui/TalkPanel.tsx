@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Catalog } from '../core/sheets';
 import { PanelButton } from './PanelButton';
-import { PanelFrame, type PanelControls } from './PanelFrame';
+import { PANEL_TEXT, PanelFrame, type PanelControls } from './PanelFrame';
 import { useTapSettle } from './use-tap-settle';
 
 interface TalkPanelProps {
@@ -15,6 +15,7 @@ interface TalkPanelProps {
 
 /**
  * Shows what somebody says, one line at a time. `onFinish` arrives when the last line is closed, in any way, and `onClose` when the player leaves before it.
+ * A screen reader says the first line as the description of the panel and the next ones as they change, so that each is said once.
  */
 export function TalkPanel({ texts, controls, title, lines, onFinish, onClose }: TalkPanelProps) {
   const [index, setIndex] = useState(0);
@@ -23,8 +24,14 @@ export function TalkPanel({ texts, controls, title, lines, onFinish, onClose }: 
   const goOn = settle(isLast ? onFinish : () => setIndex(index + 1));
 
   return (
-    <PanelFrame controls={controls} title={title} closeLabel={lines.length > 1 ? texts.close : undefined} onClose={settle(isLast ? onFinish : onClose)}>
-      <p aria-live="polite">{lines[index]}</p>
+    <PanelFrame
+      controls={controls}
+      title={title}
+      closeLabel={lines.length > 1 ? texts.close : undefined}
+      describedBy={index === 0 ? PANEL_TEXT : undefined}
+      onClose={settle(isLast ? onFinish : onClose)}
+    >
+      <p id={PANEL_TEXT} aria-live="polite">{lines[index]}</p>
       <div class="panel-actions">
         <PanelButton look="btn main" onTap={goOn}>
           {texts[isLast ? 'close-panel' : 'go-on']}

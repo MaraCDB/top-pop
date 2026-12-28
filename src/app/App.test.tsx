@@ -952,14 +952,15 @@ describe('App', () => {
       const talk = visitButton('Parla con Nilo')!;
       talk.focus();
       click('Parla con Nilo');
+      expect(screen.getByRole('dialog', { name: 'Nilo', description: 'Come lo chiamiamo?' })).toBeTruthy();
       click('Sabato');
       await act(async () => {});
       expect(panel()!.textContent).toContain('Che bel nome!');
       click('Va bene');
-      const closing = screen.getByRole('dialog', { name: 'Evviva!' });
+      const closing = screen.getByRole('dialog', { name: 'Evviva!', description: /Hai finito.*Hai vinto.*è completa!/ });
       expect(world.holdCast).toHaveBeenLastCalledWith(true);
       expect(closing.textContent).toContain('Hai finito «Il gelato».');
-      expect(closing.textContent).toContain('Hai vinto: Lampada gelato. Ti aspetta a casa.');
+      expect(closing.textContent).toContain('Hai vinto: Lampada gelato!');
       expect(closing.textContent).toContain('La storia di Nilo è completa!');
       click('Va bene');
       expect(panel()).toBeNull();

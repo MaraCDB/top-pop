@@ -16,7 +16,7 @@ const signOf = (story: string, state: GameState, source: Catalog = catalog) => v
 
 describe('visibleSigns', () => {
   it('shows a new player only the story that can begin, already followed', () => {
-    expect(visibleSigns(newGame(), catalog)).toEqual([{ kind: 'story', story: 'nilo', object: 'flower', spot: overNilo, isFollowed: true, needs: null }]);
+    expect(visibleSigns(newGame(), catalog)).toEqual([{ kind: 'story', story: 'nilo', resident: 'nilo', object: 'flower', spot: overNilo, isFollowed: true, needs: null }]);
   });
 
   it('follows only one of two open stories, the one the player has chosen', () => {
@@ -73,6 +73,13 @@ describe('visibleSigns', () => {
     expect(signOf('story-talk-nilo', moved.state, moved.catalog)!.spot).toEqual(at);
   });
 
+  it('names the resident of the step, and the leader for a chapter to begin', () => {
+    const { catalog: busy, state } = withSteps(loadCatalog(), [talkStep('baker')]);
+    const stories = { 'story-talk-baker': { ...busy.stories['story-talk-baker'], leader: 'nilo' } };
+    expect(signOf('story-talk-baker', newGame(), { ...busy, stories })).toMatchObject({ resident: 'nilo' });
+    expect(signOf('story-talk-baker', state, { ...busy, stories })).toMatchObject({ resident: 'baker' });
+  });
+
   it.each(['home', 'home-balcony'])('stands at a resident who is inside their own home, in the area "%s"', (area) => {
     const { state, catalog: source } = withSteps(loadCatalog(), [talkStep('nilo')]);
     const at = { area, x: 0, z: -1 };
@@ -87,6 +94,20 @@ describe('visibleSigns', () => {
       { kind: 'roll', piece: 'wood', object: 'roll', spot: { area: 'town', x: 17, z: 0 }, isFollowed: false, needs: null },
     ]);
     expect(visibleSigns({ ...ready, unrolled: ['wood'] }, catalog).some(({ kind }) => kind === 'roll')).toBe(false);
+  });
+
+  it('follows one ready roll when no story has something to play now', () => {
+    const ready = reach('nilo', 'nilo-3');
+    const { nilo } = catalog.stories;
+    const { wood, beach } = catalog.pieces;
+    const rolls = (source: Catalog) => visibleSigns(ready, source).flatMap((sign) => (sign.kind === 'roll' ? [[sign.piece, sign.isFollowed]] : []));
+    const onlyNilo = { ...catalog, stories: { nilo } };
+    expect(visibleSigns(ready, catalog).filter(({ isFollowed }) => isFollowed)).toMatchObject([{ kind: 'story' }]);
+    expect(rolls(onlyNilo)).toEqual([['wood', true]]);
+    expect(rolls({ ...onlyNilo, pieces: { ...catalog.pieces, beach: { ...beach, opens: wood.opens } } })).toEqual([
+      ['wood', true],
+      ['beach', false],
+    ]);
   });
 
   it('never tells where something to find or to use is, for any mix of steps', () => {

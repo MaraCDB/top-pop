@@ -13,7 +13,7 @@
     { "text": "La vecchia impastatrice canta mentre lavora. Conosce solo una canzone, ma la sa benissimo." },
     { "text": "Di notte il forno russa piano. Chi passa di qui sente profumo di pane caldo.", "when": { "time": "night" } },
     { "text": "Oggi le pagnotte portano la sciarpa. Il fornaio dice che così non prendono freddo.", "when": { "season": "winter" } },
-    { "text": "Il fornaio ha chiamato un panino “Nilo”. È tondo, morbido e sembra che rida.", "when": { "stars": { "resident": "nilo", "atLeast": 1 } } },
+    { "text": "Il fornaio ha chiamato un panino «Nilo». È tondo, morbido e sembra che rida.", "when": { "stars": { "resident": "nilo", "atLeast": 1 } } },
     { "text": "In vetrina c’è una brioche a forma di cono gelato. È un regalo per Nilo.", "when": { "stars": { "resident": "nilo", "atLeast": 3 } } }
   ]
 }

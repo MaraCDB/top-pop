@@ -160,7 +160,7 @@ export function panelsAfter(panels: Panel[], event: GameEvent, state: GameState,
       return [...panels, { kind: 'closing', title: texts['chapter-done'], lines: [texts['chapter-name'].replace('{title}', () => title)] }];
     }
     case 'reward':
-      return closingWith(panels, texts['reward-at-home'].replace('{name}', () => catalog.items[event.item].name));
+      return closingWith(panels, texts.reward.replace('{name}', () => catalog.items[event.item].name));
     case 'storyDone': {
       const { name } = catalog.residents[catalog.stories[event.story].leader];
       return closingWith(panels, texts['story-done'].replace('{name}', () => name));

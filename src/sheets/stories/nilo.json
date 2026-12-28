@@ -37,7 +37,7 @@
         {
           "id": "jar-spoon",
           "kind": "find",
-          "goal": "Segui le gocce viola fino in piazza: ti portano dal barattolo di Nilo.",
+          "goal": "Le gocce viola vanno verso la piazza: cerca lì una traccia del barattolo di Nilo.",
           "hints": ["La piazza è al centro della città, sotto la strada grande.", "Guarda bene intorno alla bacheca con i foglietti."],
           "guide": { "area": "town", "x": -0.6, "z": 5.6 },
           "object": "purple-spoon",
@@ -153,7 +153,7 @@
           "kind": "order",
           "goal": "Metti in ordine il sabato mattina: Nilo userà i sapori nello stesso ordine.",
           "hints": ["Pensa a un sabato senza scuola: che cosa succede appena ti svegli?", "Leggi bene come comincia ogni frase: «Finita…», «Finiti…»."],
-          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
+          "guide": { "area": "town", "x": 6.2, "z": -8.95 },
           "prompt": "Che cosa succede prima? E dopo? Tocca le frasi in ordine.",
           "pieces": [
             { "id": "wake-up", "text": "Apro gli occhi: è sabato!" },
@@ -240,7 +240,7 @@
           "kind": "order",
           "goal": "Prepara il primo cono della festa: Nilo lo vuole uguale al sabato mattina.",
           "hints": ["Un cono si costruisce dal basso: che cosa tiene su tutto il resto?", "Pensa al sabato mattina: prima la colazione, poi i cartoni."],
-          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
+          "guide": { "area": "park", "x": -2.9, "z": 5 },
           "prompt": "Costruisci il cono dal basso verso l’alto. Tocca i pezzi in ordine.",
           "pieces": [
             { "id": "cone", "text": "Il cono croccante, che regge tutto." },
