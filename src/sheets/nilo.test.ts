@@ -6,7 +6,7 @@ import { VARIANT_NAMES } from '../core/names';
 import { playUntil, solvingAction } from '../core/playthrough';
 import { availableChapter, cityLevel, rollStatus, starsOf } from '../core/rules';
 import type { Spot, Step } from '../core/sheets';
-import { listVisitables, nearestVisitable } from '../core/spots';
+import { frontOfPerson, listActors, listVisitables, nearestVisitable } from '../core/spots';
 import { newGame, type GameState } from '../core/state';
 import { activeChanges, advanceStory } from '../core/story';
 import { buildStreetGraph, findRoute } from '../core/streets';
@@ -30,6 +30,8 @@ function finishedWith(option: string): GameState {
 
 const finished = finishedWith(optionIds[0]);
 
+const NARROW_HALF_WIDTH = 5.6;
+const HEAD_WIDTH = 1.9;
 const FRAME_RATES = [60, 30, 20];
 const paces = (speeds: { riding: number; walking: number }) => FRAME_RATES.flatMap((rate) => Object.values(speeds).map((speed) => ({ rate, speed })));
 
@@ -108,6 +110,31 @@ describe('the story of Nilo', () => {
     expect(cast.every(({ at }) => at.area === 'park')).toBe(true);
     const distances = cast.flatMap((one, index) => cast.slice(index + 1).map((other) => distanceBetween(one.at, other.at)));
     expect(Math.min(...distances)).toBeGreaterThanOrEqual(1.4);
+  });
+
+  it('shows the player, Nilo and all the guests side by side on a narrow screen, with no face behind another head', () => {
+    const { cast = [], guide } = steps.at(-1)!;
+    const columns = [guide, ...cast.map(({ at }) => at)].map(({ x }) => x).sort((first, second) => first - second);
+
+    expect(columns[0]).toBeGreaterThanOrEqual(guide.x - NARROW_HALF_WIDTH + HEAD_WIDTH / 2);
+    expect(columns.at(-1)).toBeLessThanOrEqual(guide.x + NARROW_HALF_WIDTH - HEAD_WIDTH / 2);
+    expect(Math.min(...columns.slice(1).map((x, index) => x - columns[index]))).toBeGreaterThanOrEqual(1.4);
+  });
+
+  it('stops the player beside whoever talks, at the same place as a tap on them', () => {
+    const meetings = chapters.flatMap((chapter) =>
+      chapter.steps.flatMap((step) => {
+        if (!('resident' in step)) return [];
+        const actor = listActors(catalog, playedTo(chapter.id, step.id)).find(({ id }) => id === step.resident)!;
+        return [{ id: step.id, guide: step.guide, front: frontOfPerson(actor.at) }];
+      }),
+    );
+
+    expect(meetings).toHaveLength(11);
+    for (const { id, guide, front } of meetings) {
+      expect(guide.area, id).toBe(front.area);
+      expect(distanceBetween(guide, front), id).toBeLessThan(0.01);
+    }
   });
 
   it('sends the player to the end of the road and leaves Nilo with a life of his own', () => {

@@ -6,7 +6,7 @@ import { distanceBetween, isInside, toLocal, toWorld } from '../core/geometry';
 import { layersFor, resolveLook } from '../core/look';
 import { buildCityArea, buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker, type CityArea } from '../core/movement';
 import { rollStatus } from '../core/rules';
-import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, passageTo, toGround, visitPlace, wayTo, type Visitable } from '../core/spots';
+import { canEnter, exitOf, findSafeSpot, listActors, listVisitables, passageTo, toGround, visitPlace, wayTo, type Actor, type Visitable } from '../core/spots';
 import type { Look, PieceSheet, PlaceSheet, Point, Spot } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
 import { CITY_AVATAR_SCALE, createAvatar, DEFAULT_LOOK, ROOM_AVATAR_SCALE, type Avatar } from './avatar';
@@ -57,6 +57,7 @@ export interface World {
   steer(direction: Point | null): void;
   setView(view: View): void;
   applyLook(look: Look): void;
+  holdCast(isHeld: boolean): void;
   project(spot: Spot, height: number): { left: number; top: number; visible: boolean };
   frame(ms: number): void;
   resize(): void;
@@ -114,6 +115,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `tapped` arrives when the trip to the building has already begun, so that a listener can stop it.
  * `goTo` walks on the ground where the player is, the city, a room or a balcony; `travelTo` also goes through the doors and up and down the stairs, waits for a curtain already closed, and ends when the player steers. `travelled` tells that such a trip has reached its spot, the same object given to `travelTo`; it never comes for a trip that ended earlier. `enter` takes the first passage on the way to an area, and `leave` goes from any part of a place back to the city. Both close a curtain with the `curtain` event, change the ground and open it again; the stairs between a room and its balcony have no curtain, because the player is seen climbing, and the spot changes only at their end. With the calm setting every passage is immediate. Walking on the doormat of a room leaves it.
  * `unroll` plays the show of a piece that the game has just opened: `unrolling` tells that it starts and `unrolled` that it is over, also when something interrupts it. Nobody moves meanwhile. With the calm setting the piece is open at once. `skipShow`, or a tap, ends the show at once, with the camera back on the player, but only when the contents of the piece are already up; before that it does nothing.
+ * `holdCast` keeps the residents and the objects of this moment in the scene while the stories go on, until it is called with false. They are only drawn: `visitables` follows the stories, and nothing is saved.
  * `project` gives the point of the screen where a spot is seen at a height; for a spot behind the camera the point is on the side where the spot is, but not at its true distance.
  * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
  */
@@ -154,6 +156,8 @@ export async function createWorld(
   let decorationTime = 0;
   let actors: Actors | null = null;
   let show: Show | null = null;
+  let standing: Actor[] = [];
+  let isCastHeld = false;
   let isReady = false;
   let work = new AbortController();
   let startBuilding = () => {};
@@ -274,12 +278,19 @@ export async function createWorld(
   }
 
   function showCast(): void {
+    if (!isCastHeld) standing = listActors(catalog, game.state);
     if (!actors) return;
-    const placed = listActors(catalog, game.state).flatMap((actor) => {
+    const placed = standing.flatMap((actor) => {
       const floor = findZone(actor.at.area, catalog);
       return floor?.place === zone?.place ? [{ ...actor, point: pointOf(actor.at), height: floorHeight(floor) }] : [];
     });
     if (actors.cast.show(placed, actors.room ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE)) stage.refreshShadows();
+  }
+
+  function holdCast(isHeld: boolean): void {
+    if (isHeld === isCastHeld) return;
+    isCastHeld = isHeld;
+    showCast();
   }
 
   function updateRolls(): void {
@@ -752,6 +763,7 @@ export async function createWorld(
     },
     setView,
     applyLook,
+    holdCast,
     project(spot, height) {
       const { x, z } = pointOf(spot);
       const point = new Vector3(x, height + floorHeight(findZone(spot.area, catalog)), z).project(follower.camera);

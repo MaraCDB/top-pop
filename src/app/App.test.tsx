@@ -54,6 +54,7 @@ describe('App', () => {
     steer: vi.fn(),
     setView: vi.fn(),
     applyLook: vi.fn(),
+    holdCast: vi.fn(),
     unroll: vi.fn(),
     skipShow: vi.fn(),
     project: vi.fn<World['project']>(() => ({ left: 0, top: 0, visible: true })),
@@ -956,11 +957,13 @@ describe('App', () => {
       expect(panel()!.textContent).toContain('Che bel nome!');
       click('Va bene');
       const closing = screen.getByRole('dialog', { name: 'Evviva!' });
+      expect(world.holdCast).toHaveBeenLastCalledWith(true);
       expect(closing.textContent).toContain('Hai finito «Il gelato».');
       expect(closing.textContent).toContain('Hai vinto: Lampada gelato. Ti aspetta a casa.');
       expect(closing.textContent).toContain('La storia di Nilo è completa!');
       click('Va bene');
       expect(panel()).toBeNull();
+      expect(world.holdCast).toHaveBeenLastCalledWith(false);
       expect(document.activeElement).toBe(visitButton('Parla con Nilo'));
       expect(game.state.stories.nilo).toMatchObject({ done: ['nilo-1'], choices: { name: 'saturday' } });
     });
@@ -1019,7 +1022,7 @@ describe('App', () => {
       fireEvent.click(screen.getByLabelText('Vai da Duilio'));
       expect(game.state.followed).toBe('baker');
       const spot = world.travelTo.mock.lastCall![0];
-      expect(spot).toMatchObject({ area: 'town' });
+      expect(spot).toEqual(game.catalog.stories.baker.chapters[0].steps[0].guide);
 
       sendWorldEvent({ type: 'travelled', spot });
       await act(async () => {});

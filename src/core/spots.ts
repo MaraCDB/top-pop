@@ -31,6 +31,7 @@ const HIDDEN = 'hidden';
 const CITY = 'city';
 const STEP_BEFORE_FRONT = 1.5;
 const STEP_BEFORE_PERSON = 1.4;
+const STEP_BESIDE_PERSON = 1.7;
 const STEP_BEFORE_FURNITURE = 0.3;
 const VISIT_DISTANCE = 3.4;
 const CLOSE_VISIT_DISTANCE = 2;
@@ -93,10 +94,10 @@ export function visitPlace({ id, at, door }: PlaceSheet): Visitable {
 }
 
 /**
- * Returns the point where the player stops in front of a resident.
+ * Returns the point where the player stops near a resident: in front and to the left, so that the face of the resident stays in sight.
  */
 export function frontOfPerson(at: Spot): Spot {
-  return { ...at, z: at.z + STEP_BEFORE_PERSON };
+  return { ...at, x: at.x - STEP_BESIDE_PERSON, z: at.z + STEP_BEFORE_PERSON };
 }
 
 /**

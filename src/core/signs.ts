@@ -1,7 +1,7 @@
 import { findZone } from './areas';
 import { rollStatus } from './rules';
 import type { Catalog, ShapeName, Spot, StorySheet, Time } from './sheets';
-import { frontOfPerson, frontOfRoll, visitNode, visitPlace } from './spots';
+import { frontOfRoll, visitNode, visitPlace } from './spots';
 import type { GameState } from './state';
 import { openScenes, requiredTime, residentSpot, sceneOf, type StoryScene } from './story';
 
@@ -38,7 +38,7 @@ function residentSignSpot(state: GameState, catalog: Catalog, { step, isStarted 
   const movedTo = isStarted ? step.cast?.find((actor) => actor.resident === resident)?.at : undefined;
   const at = movedTo ?? residentSpot(sheet, state, catalog) ?? sheet.at;
   const isAtHome = (findZone(at.area, catalog)?.place.id ?? at.area) === sheet.home;
-  return (movedTo || isAtHome || sheet.home === null ? null : homeFront(catalog, sheet.home)) ?? frontOfPerson(at);
+  return (movedTo || isAtHome || sheet.home === null ? null : homeFront(catalog, sheet.home)) ?? at;
 }
 
 function storySignSpot(state: GameState, catalog: Catalog, scene: StoryScene, { leader, signAt }: StorySheet): Spot | null {
@@ -59,7 +59,7 @@ export function followedStory(state: GameState, catalog: Catalog): string | null
 /**
  * Returns the signs to show over the city and the rooms: one for each story with a chapter to begin or with a resident who waits for the player, and one for each piece ready to unroll. The steps where something must be found, used or put in order have none: the sign never tells where a thing is.
  * The sign of a chapter to begin, or of the leader of the story who waits, is at `signAt`; the others are at the home of the resident, or at the resident when they have no home, are inside it or the step has moved them.
- * `spot` is where the player stops, and `needs` is the time of day to change to, or null when the present one is right.
+ * `spot` is where the sign hangs, over the resident, the door or the roll, and `needs` is the time of day to change to, or null when the present one is right.
  */
 export function visibleSigns(state: GameState, catalog: Catalog): Sign[] {
   const followed = followedStory(state, catalog);

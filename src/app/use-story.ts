@@ -47,9 +47,9 @@ function useStoryState(game: Game): GameState {
 }
 
 /**
- * Plays the stories on the screen: `panel` is the open one, the first of a queue that the events of the game fill, and it is shown only while the screen is `playing`; `turn` changes with each new one. Opening one stops the player and releases what is held down.
+ * Plays the stories on the screen: `panel` is the open one, the first of a queue that the events of the game fill, and it is shown only while the screen is `playing`; `turn` changes with each new one. Opening one stops the player and releases what is held down. Until the closing panel of a chapter is dismissed, whoever took part in its last step stays in the scene.
  * `signs`, `notes` and `followed`, the note of the followed story, change only with the stories, the time of day and the open pieces.
- * A talk goes to the story when its last line is closed with `finishTalk`; `close` leaves everything as it was. `goToSign` and `takeThere` follow the story and take the player there: on arrival the story goes on, or the roll asks, by itself, unless the player went elsewhere.
+ * A talk goes to the story when its last line is closed with `finishTalk`; `close` leaves everything as it was. `goToSign` and `takeThere` follow the story and take the player to the guide of the step, where the resident is in sight: on arrival the story goes on, or the roll asks, by itself, unless the player went elsewhere.
  * `unroll` opens the piece of the panel and saves at once; only then the world shows it, unless the save has failed because another page is ahead.
  * `countPlay` receives the milliseconds of every frame and shows the second hint after enough real play on the same step.
  */
@@ -73,6 +73,7 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
       world?.goTo(world.status.where);
     }
     queue.current = next;
+    world?.holdCast(next.some(({ kind }) => kind === 'closing'));
     setPanels(next);
   }
 
@@ -166,7 +167,7 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
         return;
       }
       game.story({ type: 'follow', story: sign.story });
-      travelForStory(sign.spot, sign.story);
+      travelForStory(helpTarget(game.state, catalog, sign.story)?.spot ?? sign.spot, sign.story);
     },
     takeThere(note) {
       if (!replacePanel()) return;

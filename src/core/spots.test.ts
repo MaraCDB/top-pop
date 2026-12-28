@@ -171,7 +171,7 @@ describe('listVisitables', () => {
     expect(needed).toEqual([
       { kind: 'node', id: 'bench-1', front: { area: 'town', x: 0, z: expect.closeTo(-4.3) }, isNeeded: true },
       { kind: 'node', id: 'home-plant', front: { area: 'home', x: 3, z: expect.closeTo(4.7) }, isNeeded: true },
-      { kind: 'resident', id: 'nilo', front: { area: 'town', x: 0, z: 4.4 }, isNeeded: true },
+      { kind: 'resident', id: 'nilo', front: { area: 'town', x: -1.7, z: 4.4 }, isNeeded: true },
       { kind: 'object', id: 'spoon', front: { area: 'home', x: -2, z: 5 }, isNeeded: true },
     ]);
     expect(listVisitables(tiny, newGame()).some(({ isNeeded }) => isNeeded)).toBe(false);

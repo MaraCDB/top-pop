@@ -6,7 +6,6 @@ import { bunting, purpleJar } from './props';
 const AWNING_STRIPES = 6;
 const WATER_JETS = 8;
 const DROPS_PER_JET = 3;
-
 const SUN_RAYS = 8;
 
 const awning = (stripe: SlotName): Part[] =>

@@ -425,6 +425,30 @@ describe('createWorld', () => {
     expect(world.status.isReady).toBe(true);
   });
 
+  it('keeps the guests of the last step in the scene while they are held, also after a lost graphics context, but out of what can be visited', async () => {
+    const guest: Spot = { area: 'town', x: -20, z: 3 };
+    const party = withSteps(loadCatalog(), [{ ...talkStep('nilo'), cast: [{ resident: 'nilo', at: guest }] }]);
+    game = createGame(party.catalog, new FakeStorage(), () => new Date(2026, 5, 1));
+    game.change(() => ({ ...party.state, where: HOME }));
+    const world = await open();
+    const withGuest = countMeshes();
+
+    game.story({ type: 'talk', resident: 'nilo' });
+    world.holdCast(true);
+    world.frame(FRAME);
+    expect(countMeshes()).toBe(withGuest);
+    expect(world.visitables.some(({ id, front }) => id === 'nilo' && front.area === 'town')).toBe(false);
+
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    await settle();
+    world.frame(FRAME);
+    expect(countMeshes()).toBe(withGuest);
+
+    world.holdCast(false);
+    expect(countMeshes()).toBeLessThan(withGuest);
+  });
+
   it('comes back from a lost graphics context with the night and the hidden node in force', async () => {
     const { source } = catalogHidingLamp('summer');
     let today = new Date(2026, 5, 20);

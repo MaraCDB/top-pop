@@ -16,7 +16,7 @@
           "kind": "talk",
           "goal": "Vai al parco e parla con Nilo: ha perso una cosa importante.",
           "hints": ["Il parco è a destra della piazza, oltre la strada.", "Entra nel grande cestino rosso. Nilo è accanto al chiosco dei gelati."],
-          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
           "resident": "nilo",
           "lines": [
             "Ciao, io sono Nilo! Faccio i gelati qui al parco.",
@@ -50,7 +50,7 @@
           "kind": "talk",
           "goal": "Chiedi a Pia, in edicola, se ha visto passare il barattolo di Nilo.",
           "hints": ["L’edicola è vicino al parco, sulla sinistra.", "Cerca il negozio con la scritta «Edicola». Pia è accanto alla porta."],
-          "guide": { "area": "town", "x": 6.4, "z": -9.75 },
+          "guide": { "area": "town", "x": 6.2, "z": -8.95 },
           "resident": "newsagent",
           "lines": [
             "Un barattolo viola? Sì! Rotolava più veloce di un pallone.",
@@ -74,7 +74,7 @@
           "kind": "deliver",
           "goal": "Porta il barattolo a Nilo: senza, non può fare il suo gusto segreto.",
           "hints": ["Nilo ti aspetta qui nel parco.", "È sempre accanto al chiosco dei gelati."],
-          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
           "object": "purple-jar",
           "resident": "nilo",
           "lines": [
@@ -99,7 +99,7 @@
           "kind": "talk",
           "goal": "Vai al parco e parla con Nilo: al gusto segreto manca qualcosa.",
           "hints": ["Nilo è al parco, a destra della piazza.", "È accanto al chiosco con il barattolo viola in cima."],
-          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
           "resident": "nilo",
           "lines": [
             "Ho assaggiato il gusto segreto. È buono, ma gli manca qualcosa.",
@@ -113,7 +113,7 @@
           "kind": "talk",
           "goal": "Chiedi a Duilio, al forno, che sapore ha il suo sabato mattina.",
           "hints": ["Il forno è a sinistra, oltre il laghetto.", "Cerca il negozio con la scritta «Forno». Duilio è accanto alla porta."],
-          "guide": { "area": "town", "x": -29.25, "z": 12.5 },
+          "guide": { "area": "town", "x": -29.45, "z": 13.3 },
           "resident": "baker",
           "lines": [
             "Il mio sabato mattina? Latte caldo e biscotti, senza guardare l’orologio.",
@@ -126,7 +126,7 @@
           "kind": "talk",
           "goal": "Chiedi a Rocco, in pizzeria, che sapore ha il suo sabato mattina.",
           "hints": ["La pizzeria è a destra, oltre il parco.", "Cerca il negozio con la scritta «Pizzeria». Rocco è accanto alla porta."],
-          "guide": { "area": "town", "x": 25, "z": -8 },
+          "guide": { "area": "town", "x": 24.8, "z": -6.8 },
           "resident": "pizza-maker",
           "lines": [
             "Il sabato mattina sbuccio un mandarino, e tutta la cucina profuma!",
@@ -140,7 +140,7 @@
           "kind": "talk",
           "goal": "Chiedi a Pia, in edicola, che profumo ha il suo sabato mattina.",
           "hints": ["L’edicola è vicino al parco, sulla sinistra.", "Cerca il negozio con la scritta «Edicola». Pia è accanto alla porta."],
-          "guide": { "area": "town", "x": 6.4, "z": -9.75 },
+          "guide": { "area": "town", "x": 6.2, "z": -8.95 },
           "resident": "newsagent",
           "lines": [
             "Il sabato arrivano i fumetti nuovi. Senti che profumo di carta!",
@@ -153,7 +153,7 @@
           "kind": "order",
           "goal": "Metti in ordine il sabato mattina: Nilo userà i sapori nello stesso ordine.",
           "hints": ["Pensa a un sabato senza scuola: che cosa succede appena ti svegli?", "Leggi bene come comincia ogni frase: «Finita…», «Finiti…»."],
-          "guide": { "area": "park", "x": -0.4, "z": 5.4 },
+          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
           "prompt": "Che cosa succede prima? E dopo? Tocca le frasi in ordine.",
           "pieces": [
             { "id": "wake-up", "text": "Apro gli occhi: è sabato!" },
@@ -167,7 +167,7 @@
           "kind": "choose",
           "goal": "Torna da Nilo: il gusto nuovo è pronto e gli serve un nome.",
           "hints": ["Nilo ti aspetta al parco.", "È accanto al chiosco con il barattolo viola in cima."],
-          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
           "resident": "nilo",
           "question": "Latte e biscotti, mandarino, fumetti… È proprio sabato mattina! Che nome gli diamo?",
           "options": [
@@ -206,7 +206,7 @@
           "kind": "talk",
           "goal": "Vai al parco e parla con Nilo: vuole fare una festa.",
           "hints": ["Nilo è al parco, a destra della piazza.", "È accanto al chiosco, vicino alla lavagna con il nome nuovo."],
-          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
           "resident": "nilo",
           "lines": [
             "Il gusto nuovo è pronto. Facciamo una festa per tutti!",
@@ -240,7 +240,7 @@
           "kind": "order",
           "goal": "Prepara il primo cono della festa: Nilo lo vuole uguale al sabato mattina.",
           "hints": ["Un cono si costruisce dal basso: che cosa tiene su tutto il resto?", "Pensa al sabato mattina: prima la colazione, poi i cartoni."],
-          "guide": { "area": "park", "x": -0.4, "z": 5.4 },
+          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
           "prompt": "Costruisci il cono dal basso verso l’alto. Tocca i pezzi in ordine.",
           "pieces": [
             { "id": "cone", "text": "Il cono croccante, che regge tutto." },
@@ -254,7 +254,7 @@
           "kind": "deliver",
           "goal": "Porta il cono a Fiorenza, la fioraia: Nilo vuole sapere se è buono.",
           "hints": ["Il negozio dei fiori è a sinistra, oltre il forno, in fondo alla città.", "Cerca la scritta «Fioraio». Fiorenza è accanto alla porta."],
-          "guide": { "area": "town", "x": -44, "z": 12.5 },
+          "guide": { "area": "town", "x": -44.2, "z": 13.3 },
           "object": "first-cone",
           "resident": "florist",
           "lines": [
@@ -269,13 +269,13 @@
           "kind": "talk",
           "goal": "Torna al parco da Nilo: la festa comincia quando arrivi tu!",
           "hints": ["La festa è dentro il parco.", "Nilo è accanto al chiosco, con tutti i negozianti."],
-          "guide": { "area": "park", "x": 0.1, "z": 4.4 },
+          "guide": { "area": "park", "x": -1.6, "z": 4.4 },
           "cast": [
             { "resident": "nilo", "at": { "area": "park", "x": 0.1, "z": 3 } },
-            { "resident": "baker", "at": { "area": "park", "x": -4.7, "z": 4.7 } },
-            { "resident": "pizza-maker", "at": { "area": "park", "x": -3.2, "z": 5 } },
-            { "resident": "newsagent", "at": { "area": "park", "x": -1.7, "z": 4.7 } },
-            { "resident": "florist", "at": { "area": "park", "x": 1.7, "z": 2.8 } }
+            { "resident": "baker", "at": { "area": "park", "x": -6, "z": 3.1 } },
+            { "resident": "pizza-maker", "at": { "area": "park", "x": -4.3, "z": 4.3 } },
+            { "resident": "newsagent", "at": { "area": "park", "x": 3.05, "z": 2 } },
+            { "resident": "florist", "at": { "area": "park", "x": 1.55, "z": 2.9 } }
           ],
           "resident": "nilo",
           "lines": [

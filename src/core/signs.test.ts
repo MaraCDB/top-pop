@@ -5,18 +5,18 @@ import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { playUntil } from './playthrough';
 import type { Catalog, Step } from './sheets';
 import { missingTime, visibleSigns } from './signs';
-import { frontOfPerson, visitPlace } from './spots';
+import { visitPlace } from './spots';
 import { newGame, type GameState } from './state';
 import { advanceStory } from './story';
 
 const catalog = threeStoriesCatalog();
-const nearNilo = frontOfPerson(catalog.residents.nilo.at);
+const overNilo = catalog.residents.nilo.at;
 const reach = (story: string, chapter: string, step?: string) => playUntil(catalog, newGame(), { story, chapter, step });
 const signOf = (story: string, state: GameState, source: Catalog = catalog) => visibleSigns(state, source).find((sign) => sign.kind === 'story' && sign.story === story);
 
 describe('visibleSigns', () => {
   it('shows a new player only the story that can begin, already followed', () => {
-    expect(visibleSigns(newGame(), catalog)).toEqual([{ kind: 'story', story: 'nilo', object: 'flower', spot: nearNilo, isFollowed: true, needs: null }]);
+    expect(visibleSigns(newGame(), catalog)).toEqual([{ kind: 'story', story: 'nilo', object: 'flower', spot: overNilo, isFollowed: true, needs: null }]);
   });
 
   it('follows only one of two open stories, the one the player has chosen', () => {
@@ -43,7 +43,7 @@ describe('visibleSigns', () => {
   it('tells the time of day to change to', () => {
     const state: GameState = { ...newGame(), time: 'night' };
     expect(missingTime(state, catalog, 'nilo')).toBe('day');
-    expect(signOf('nilo', state)).toMatchObject({ needs: 'day', spot: nearNilo });
+    expect(signOf('nilo', state)).toMatchObject({ needs: 'day', spot: overNilo });
   });
 
   it('stands at `signAt` for a chapter to begin and when the leader waits, but not for another resident', () => {
@@ -70,7 +70,7 @@ describe('visibleSigns', () => {
     const { spot } = signOf('story-talk-nilo', home.state, home.catalog)!;
     expect(spot).toMatchObject({ area: 'town', x: house.x });
     expect(spot.z).toBeGreaterThan(house.z);
-    expect(signOf('story-talk-nilo', moved.state, moved.catalog)!.spot).toEqual(frontOfPerson(at));
+    expect(signOf('story-talk-nilo', moved.state, moved.catalog)!.spot).toEqual(at);
   });
 
   it.each(['home', 'home-balcony'])('stands at a resident who is inside their own home, in the area "%s"', (area) => {
@@ -78,7 +78,7 @@ describe('visibleSigns', () => {
     const at = { area, x: 0, z: -1 };
     const residents = { ...source.residents, nilo: { ...source.residents.nilo, home: 'home', at, atNight: undefined } };
 
-    expect(signOf('story-talk-nilo', state, { ...source, residents })!.spot).toEqual(frontOfPerson(at));
+    expect(signOf('story-talk-nilo', state, { ...source, residents })!.spot).toEqual(at);
   });
 
   it('has a sign in front of a roll that is ready, in the coordinates of the city, until it is open', () => {
