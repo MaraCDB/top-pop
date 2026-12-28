@@ -17,7 +17,7 @@ const page = exportTexts(catalog);
 describe('exportTexts', () => {
   it('writes every line of the first chapter of Nilo, in the order of the steps', () => {
     const lines = textsIn(catalog.stories.nilo.chapters[0]);
-    const chapter = page.slice(page.indexOf('### 1. Il barattolo viola'), page.indexOf('### 2.'));
+    const [chapter] = page.slice(page.indexOf('### 1. Il barattolo viola')).split(/\n#{2,3} /);
 
     expect(lines.length).toBeGreaterThan(20);
     expect(lines.filter((line) => !chapter.includes(line))).toEqual([]);
