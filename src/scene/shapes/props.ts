@@ -74,8 +74,6 @@ export const square: ShapeBuilder = ({ color = 'sand' }) => [
   part(mat(5.4, 3.4, 0.4), color, [0, 0.08, 0], { flat: true }),
 ];
 
-export const footpath: ShapeBuilder = ({ color = 'sand' }) => [part(mat(2.2, 4.4, 0.6), color, [0, 0.02, 0], { flat: true })];
-
 export const carPark: ShapeBuilder = ({ color = 'asphalt' }) => [
   part(mat(13, 5.2, 0.8), color, [0, 0.04, 0], { flat: true }),
   ...Array.from({ length: PARKING_LINES }, (_, index) =>

@@ -147,16 +147,18 @@ describe('the story of Teo', () => {
     expect(teoCase.lines!.some(({ text, when }) => !when && /\bA\b/.test(text))).toBe(true);
     expect(listVisitables(catalog, almost, variantsOf(almost)).map(({ id }) => id)).not.toContain('tower-case');
     expect(listVisitables(catalog, finished, variantsOf(finished)).map(({ id }) => id)).toContain('tower-case');
-    expect(outdoorNodes.find(({ id }) => id === 'house-3')).toMatchObject({ label: 'Teo', lines: [{}, { when: { storyDone: 'teo' } }] });
+    expect(outdoorNodes.find(({ id }) => id === 'house-3')).toMatchObject({ label: 'Teo', lines: [{}, { when: { storyDone: 'teo', time: 'day' } }] });
   });
 
   it('never speaks of an empty house once Teo lives there, nor of Teo or the wood before', () => {
     const lines = outdoorNodes.find(({ id }) => id === 'house-3')!.lines!;
     const saidIn = (state: GameState) => Array.from({ length: 14 }, (_, day) => pickLine(lines, state, catalog, new Date(2026, 11, 28 + day, 12)));
     const before = [newGame(), afterNilo, inWood, playedTo('teo-3', 'lamp-teo-goodbye')].flatMap(saidIn);
-    const after = saidIn(finished);
+    const after = saidIn({ ...finished, time: 'day' });
+    const atNight = saidIn({ ...finished, time: 'night' });
 
     expect(new Set(after)).toEqual(new Set(lines.map(({ text }) => text)));
+    expect(new Set(atNight)).toEqual(new Set([lines[0].text]));
     expect(after.filter((text) => /chius|vuot|chissà|verrà|arriverà|nessuno/i.test(text))).toEqual([]);
     expect(new Set(before)).toEqual(new Set([lines[0].text]));
     expect(before.filter((text) => /Teo|bosco/i.test(text))).toEqual([]);

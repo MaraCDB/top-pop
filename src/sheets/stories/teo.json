@@ -13,7 +13,7 @@
         {
           "id": "light-teo",
           "kind": "talk",
-          "goal": "Vai nel bosco di notte: tra gli alberi c’è una luce che lampeggia.",
+          "goal": "Vai nel bosco di notte: tra gli alberi c’è una luce che lampeggia. Parla con chi le sta vicino.",
           "hints": ["Il bosco è a destra della città, in fondo alla strada.", "Cerca Teo, il guardiano: è vicino al sentiero della torretta."],
           "guide": { "area": "wood", "x": 10.2, "z": -4.8 },
           "resident": "teo",

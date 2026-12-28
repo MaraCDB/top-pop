@@ -6,7 +6,7 @@ import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
 import { cityPoster, flavourPoster, iceCreamLamp, leafRug, miniKiosk, smallLantern, tapeStack, towerModel } from './prizes';
-import { basketballCourt, buntingBox, carPark, footpath, noticeBoard, purpleJar, purpleSpoon, roll, square, windmill } from './props';
+import { basketballCourt, buntingBox, carPark, noticeBoard, purpleJar, purpleSpoon, roll, square, windmill } from './props';
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
 import { cinemaCorner, photoWall, shopCounter, tapePiece, tapePieceHanging, tapeShelf, videoRecorder } from './video-shop';
@@ -42,7 +42,6 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   freezer,
   fountain,
   blackboard,
-  footpath,
   wardrobe,
   'tv-set': tvSet,
   'house-door': houseDoor,

@@ -282,7 +282,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 #### `light-teo`
 
-- Obiettivo: Vai nel bosco di notte: tra gli alberi c’è una luce che lampeggia.
+- Obiettivo: Vai nel bosco di notte: tra gli alberi c’è una luce che lampeggia. Parla con chi le sta vicino.
 - Aiuto: Il bosco è a destra della città, in fondo alla strada.
 - Aiuto: Cerca Teo, il guardiano: è vicino al sentiero della torretta.
 - Teo: Ciao! Io sono Teo, il guardiano del bosco. Di notte gli alberi dormono e io resto sveglio.
@@ -585,7 +585,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `house-2`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
 - `house-3`, scritta: Teo
 - `house-3`, frase: È la casetta rossa con un albero alle spalle. Lui gioca a nascondino, ma spunta sempre da dietro il tetto.
-- `house-3`, frase (dopo la storia teo): Adesso qui abita Teo. Di giorno dorme: si sente russare piano piano.
+- `house-3`, frase (di giorno, dopo la storia teo): Adesso qui abita Teo. Di giorno dorme: si sente russare piano piano.
 - `house-4`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
 - `house-5`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
 - `house-6`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.

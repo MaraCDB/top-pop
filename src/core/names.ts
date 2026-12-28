@@ -26,7 +26,6 @@ export const SHAPE_NAMES = [
   'freezer',
   'fountain',
   'blackboard',
-  'footpath',
   'wardrobe',
   'tv-set',
   'house-door',
