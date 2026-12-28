@@ -6,12 +6,19 @@ export interface BuiltFile {
 
 const MAX_TOTAL_BYTES = 5 * 1024 * 1024;
 const FORBIDDEN_WORDS = ['top-pop:preview', 'ZodError'];
+const QUOTE = '["\'`]';
+const NOT_QUOTE = '[^"\'`>]';
+const OTHER_SITE = String.raw`(?:(?:https?|wss?):|//[\w-]+\.[\w-])[^\s<>);\\` + '"\'`]*';
+const ASSIGNED = String.raw`${QUOTE}?\s*[=:,]\s*\\?`;
 const EXTERNAL_LOADS = [
-  /\bsrc\s*=\s*["'`]?https?:[^"'`\s>]*/,
-  /<link\b[^>]*?\shref\s*=\s*["']?https?:[^"'\s>]*/,
-  /(?:url\(|@import)\s*["']?https?:[^"')\s;]*/,
-  /\b(?:fetch|import)\(\s*["'`]https?:[^"'`)]*/,
-];
+  String.raw`\b(?:src|srcset|poster)${ASSIGNED}${QUOTE}?${OTHER_SITE}`,
+  String.raw`\bsrcset${ASSIGNED}${QUOTE}${NOT_QUOTE}*?[\s,]${OTHER_SITE}`,
+  String.raw`<link\b[^>]*?\shref\s*=\s*${QUOTE}?${OTHER_SITE}`,
+  String.raw`(?:url\(|@import)\s*\\?${QUOTE}?${OTHER_SITE}`,
+  String.raw`\b(?:fetch|import|importScripts|sendBeacon|Worker|SharedWorker|EventSource|WebSocket)\(\s*${QUOTE}${OTHER_SITE}`,
+  String.raw`\b(?:import|export)\b[^;()=]*?\bfrom\s*${QUOTE}${OTHER_SITE}`,
+  String.raw`(?<!@)\bimport\s*${QUOTE}${OTHER_SITE}`,
+].map((source) => new RegExp(source));
 
 /**
  * Returns what the published files must not hold, one message in Italian for each problem: the preview of the author, the library of the sheet check, a file that the page would load from another site, or more than 5 MB in all. A link that the player has to press is not a load.

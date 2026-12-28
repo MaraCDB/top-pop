@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog, Spot, Step } from '../core/sheets';
 import { listVisitables, visitPlace } from '../core/spots';
 import { newGame } from '../core/state';
+import { previewStorage } from '../preview/session';
 import { createWorld, type World, type WorldEvent } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
 import { findStep, talkStep } from '../test/with-steps';
@@ -107,8 +108,8 @@ describe('App', () => {
     localStorage.clear();
   });
 
-  async function play() {
-    const page = render(<App game={game} />);
+  async function play(frameStorage?: Storage | null) {
+    const page = render(<App game={game} storage={frameStorage} />);
     await finish();
     act(() => {
       vi.advanceTimersByTime(SETTLED);
@@ -474,6 +475,18 @@ describe('App', () => {
     expect(screen.getByRole('img')).toBe(canvas);
     expect(createWorld).not.toHaveBeenCalled();
     expect(world.dispose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the frame chosen in the preview away from the real one', async () => {
+    vi.mocked(hasRoomForFrames).mockReturnValue(true);
+    localStorage.setItem('top-pop:frame', 'phone');
+    await play(previewStorage(localStorage));
+    expect(screen.getByRole('main').className).toBe('device');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Telefono' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Console' }));
+    expect(localStorage.getItem('top-pop:preview:top-pop:frame')).toBe('console');
+    expect(localStorage.getItem('top-pop:frame')).toBe('phone');
   });
 
   it('uses the chosen frame only while the page has room for it', async () => {

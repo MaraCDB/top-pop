@@ -3,6 +3,7 @@ import { describeVisit } from '../core/lines';
 import type { Point } from '../core/sheets';
 import type { Sign } from '../core/signs';
 import type { Visitable } from '../core/spots';
+import { openStorage } from '../save/storage';
 import { BackToLab } from '../ui/BackToLab';
 import { ClockButton } from '../ui/ClockButton';
 import { ConsoleFrame } from '../ui/ConsoleFrame';
@@ -32,11 +33,11 @@ import { useWorld } from './use-world';
 
 type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story';
 
-export function App({ game }: { game: Game }) {
+export function App({ game, storage = openStorage() }: { game: Game; storage?: Storage | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [controls] = useState(createControls);
   const [isTouch] = useState(hasTouch);
-  const { frame, chooseFrame } = useFrame();
+  const { frame, chooseFrame } = useFrame(storage);
   const { world, progress, failure } = useWorld(canvas, game, !isTouch);
   const [isLoopBroken, setIsLoopBroken] = useState(false);
   const isRiding = useGameValue(game, ({ state }) => state.riding);

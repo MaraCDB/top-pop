@@ -112,5 +112,5 @@ export function setPieceChoice(game: Game, piece: string, choice: PieceChoice): 
  */
 export function restart(game: Game): void {
   restoreSheetConditions(game.catalog);
-  apply(game, { ...beginAgain(game.state), where: newGame().where });
+  apply(game, { ...beginAgain(game.state), where: newGame().where, albumDay: null });
 }

@@ -156,6 +156,7 @@ function Panel({ game, takesFocus, onClose }: { game: Game; takesFocus: boolean;
     <section
       class="preview-panel"
       aria-label="Anteprima"
+      tabIndex={-1}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.key === 'Escape') onClose();

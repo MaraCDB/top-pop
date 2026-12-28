@@ -10,7 +10,7 @@ import { openStorage } from './save/storage';
 
 function startGame(storage: Storage | null, now: () => Date): Game {
   const game = createGame(loadCatalog(), storage, now, prefersLessMotion());
-  render(<App game={game} />, document.getElementById('app')!);
+  render(<App game={game} storage={storage} />, document.getElementById('app')!);
   return game;
 }
 
