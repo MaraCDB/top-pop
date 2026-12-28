@@ -18,11 +18,15 @@ const VARIANTS: Partial<Record<ShapeName, string[]>> = {
   windmill: ['mast', 'blades'],
   'roundabout-star': ['base', 'star'],
   roll: ['carpet', 'ribbon', 'lock'],
+  'tv-set': ['giant', 'city-view'],
+  'photo-wall': ['with-photos'],
+  'cinema-corner': ['covered'],
 };
 const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower', 'blackboard'];
 const MAX_TRIANGLES = 6000;
 const MAX_DEPTH_UNDER_GROUND = 0.35;
 const WALKER_HEIGHT = 1.7;
+const TAP_HEIGHT = 1.8;
 
 const cases = SHAPE_NAMES.flatMap((name) =>
   [undefined, ...(VARIANTS[name] ?? [])].flatMap((variant) => CROWNS.map((crown) => ({ name, variant, crown }))),
@@ -125,6 +129,27 @@ describe('shapes', () => {
     expect(lock.max.y).toBeGreaterThan(ribbon.max.y);
     expect(lock.min.z).toBeGreaterThan(1.7);
     expect(keyhole.max.z).toBe(lock.max.z);
+  });
+
+  it('makes the television of the shop much bigger than the one at home, whatever it shows', () => {
+    const widthOf = (variant?: string) => {
+      const { min, max } = boundsOf(shapes['tv-set']({ crown: 'green', variant }));
+      return max.x - min.x;
+    };
+
+    expect(widthOf('giant')).toBeGreaterThan(widthOf() * 1.5);
+    expect(widthOf('city-view')).toBeCloseTo(widthOf('giant'), 1);
+  });
+
+  it.each(['tape-piece', 'tape-piece-hanging'] as const)('keeps the whole %s within reach of a tap, or the tap opens the furniture behind', (name) => {
+    expect(boundsOf(shapes[name]({ crown: 'green' })).max.y).toBeLessThan(TAP_HEIGHT);
+  });
+
+  it('shows the city and the photos in the same colours all year round', () => {
+    const seasonal: SlotName[] = ['grass', 'leaves', 'leaves-dark', 'leaves-light'];
+    const pictures = [shapes['tv-set']({ crown: 'snow', variant: 'city-view' }), shapes['photo-wall']({ crown: 'snow', variant: 'with-photos' }), shapes['city-poster']({ crown: 'snow' })];
+
+    expect(pictures.flatMap((parts) => seasonal.filter((slot) => slotsOf(parts).has(slot)))).toEqual([]);
   });
 
   it('draws the roll as long as the side it opens on', () => {

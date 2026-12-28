@@ -5,10 +5,11 @@ import { friendHouse, house, tower } from './buildings';
 import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
-import { flavourPoster, iceCreamLamp, miniKiosk } from './prizes';
+import { cityPoster, flavourPoster, iceCreamLamp, miniKiosk, tapeStack } from './prizes';
 import { basketballCourt, buntingBox, carPark, footpath, noticeBoard, purpleJar, purpleSpoon, roll, square, windmill } from './props';
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
+import { cinemaCorner, photoWall, shopCounter, tapePiece, tapePieceHanging, tapeShelf, videoRecorder } from './video-shop';
 
 export type { Part, ShapeBuilder } from '../kit';
 
@@ -52,6 +53,15 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'ice-cream-lamp': iceCreamLamp,
   'flavour-poster': flavourPoster,
   'mini-kiosk': miniKiosk,
+  'tape-shelf': tapeShelf,
+  'shop-counter': shopCounter,
+  'video-recorder': videoRecorder,
+  'cinema-corner': cinemaCorner,
+  'photo-wall': photoWall,
+  'tape-piece': tapePiece,
+  'tape-piece-hanging': tapePieceHanging,
+  'tape-stack': tapeStack,
+  'city-poster': cityPoster,
 };
 
 const hideable =

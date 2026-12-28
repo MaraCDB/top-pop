@@ -1,0 +1,8 @@
+{
+  "id": "tape-stack",
+  "name": "Pila di videocassette",
+  "shape": "tape-stack",
+  "footprint": { "width": 1.2, "depth": 1.2 },
+  "surface": "floor",
+  "earnedBy": { "chapter": "ines-1" }
+}

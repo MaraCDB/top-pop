@@ -4,8 +4,17 @@
   "look": { "skin": "#f0c19c", "hairStyle": "bob", "hairColor": "#c39bff", "top": "#6a48b8", "bottom": "#16918d", "accessory": "glasses" },
   "presence": "always",
   "home": "video-shop",
-  "at": { "area": "town", "x": 8.4, "z": 15.6 },
-  "onlyInStory": true,
-  "lines": [],
+  "at": { "area": "video-shop", "x": 3.2, "z": 4.9 },
+  "lines": [
+    { "text": "Prima di riportare una cassetta bisogna riavvolgerla. È come rifare il letto." },
+    { "text": "Il mio film preferito dura novanta minuti. Io ci metto tre ore, perché mi fermo a salutare tutti." },
+    { "text": "I film belli si guardano due volte: una per la storia e una per i cappelli." },
+    { "text": "Di notte la videoteca è silenziosa. Si sente solo il televisore che fa «bzzz».", "when": { "time": "night" } },
+    { "text": "Ho riguardato la cassetta anche oggi. Vedere la città dall’alto mi fa il solletico alla pancia.", "when": { "stars": { "resident": "ines", "atLeast": 1 } } },
+    { "text": "In primavera presto tanti film di avventura. Fuori c’è aria di partenza.", "when": { "season": "spring" } },
+    { "text": "D’estate qui dentro fa fresco. Vengono tutti a scegliere un film, piano piano.", "when": { "season": "summer" } },
+    { "text": "In autunno i film più richiesti sono quelli con la coperta. La coperta la metti tu.", "when": { "season": "autumn" } },
+    { "text": "D’inverno un film e una tazza calda fanno una serata intera.", "when": { "season": "winter" } }
+  ],
   "boardNotes": []
 }

@@ -38,6 +38,15 @@ export const SHAPE_NAMES = [
   'ice-cream-lamp',
   'flavour-poster',
   'mini-kiosk',
+  'tape-shelf',
+  'shop-counter',
+  'video-recorder',
+  'cinema-corner',
+  'photo-wall',
+  'tape-piece',
+  'tape-piece-hanging',
+  'tape-stack',
+  'city-poster',
 ] as const;
 
 export const SLOT_NAMES = [
@@ -94,6 +103,9 @@ export const VARIANT_NAMES: Partial<Record<ShapeName, readonly string[]>> = {
   'friend-house': ['closed', 'lived-in'],
   kiosk: ['with-jar', 'festive'],
   blackboard: ['pyjamas', 'sofa', 'saturday'],
+  'tv-set': ['giant', 'city-view'],
+  'photo-wall': ['with-photos'],
+  'cinema-corner': ['covered'],
 };
 
 export type ShapeName = (typeof SHAPE_NAMES)[number];

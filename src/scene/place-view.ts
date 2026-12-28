@@ -14,6 +14,7 @@ import { shapes } from './shapes';
 import { createSignTexture } from './sign-texture';
 import { disposeMaterial } from './stage';
 import { BALCONY_HEIGHT, type ToyStyle } from './toy-style';
+import { videoShopStyle } from './video-shop-case';
 
 export interface PlaceView {
   root: Group;
@@ -98,6 +99,7 @@ const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
     nightLight: {},
   },
   television: homeStyle,
+  videotape: videoShopStyle,
 };
 
 const isDark = ({ glow }: Look) => glow.lamp > 0;

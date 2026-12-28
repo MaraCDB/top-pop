@@ -1,0 +1,163 @@
+{
+  "id": "ines",
+  "kind": "resident",
+  "leader": "ines",
+  "signObject": "videotape",
+  "isUnfinished": true,
+  "chapters": [
+    {
+      "id": "ines-1",
+      "title": "Il nastro a pezzi",
+      "condition": { "cityLevel": 1 },
+      "steps": [
+        {
+          "id": "tape-ines",
+          "kind": "talk",
+          "goal": "Vai alla videoteca e parla con Ines: ha un nastro da aggiustare.",
+          "hints": ["La videoteca è vicino alla piazza, a destra della bacheca.", "Entra nella videocassetta viola gigante. Ines è accanto al banco."],
+          "guide": { "area": "video-shop", "x": 1.5, "z": 6.3 },
+          "resident": "ines",
+          "lines": [
+            "Ciao, sono Ines! Qui presto videocassette: sono film che si riavvolgono.",
+            "È tornata una cassetta senza etichetta. Per un attimo ho visto la città dall’alto…",
+            "Poi: crac! Il nastro si è rotto in tre pezzi.",
+            "Un pezzo è qui nel negozio. Gli altri due sono rotolati fuori. Li cerchi tu?"
+          ]
+        },
+        {
+          "id": "tape-shelf-piece",
+          "kind": "find",
+          "goal": "Cerca il primo pezzo di nastro qui, nella videoteca di Ines.",
+          "hints": ["Guarda lo scaffale delle cassette, in fondo a sinistra.", "Guarda il ripiano più basso: un nastro scuro esce e arriva fino a terra."],
+          "guide": { "area": "video-shop", "x": -2.7, "z": 3.6 },
+          "object": "tape-piece-shelf",
+          "shape": "tape-piece-hanging",
+          "at": { "area": "video-shop", "x": -4.9, "z": 0.7 },
+          "line": "Ecco il primo pezzo! Si era nascosto in mezzo alle cassette."
+        },
+        {
+          "id": "tape-newsstand-piece",
+          "kind": "find",
+          "goal": "Esci e vai all’edicola: un pezzo di nastro è rotolato là dietro.",
+          "hints": ["L’edicola è vicino al parco, sulla sinistra.", "Passa a sinistra dell’edicola e guarda dietro, vicino all’angolo."],
+          "guide": { "area": "town", "x": 1.8, "z": -10.4 },
+          "object": "tape-piece-newsstand",
+          "shape": "tape-piece",
+          "at": { "area": "town", "x": 2.7, "z": -14.9 },
+          "line": "Ecco il secondo pezzo! Dietro l’edicola faceva finta di essere una liquirizia."
+        },
+        {
+          "id": "tape-roundabout-piece",
+          "kind": "find",
+          "goal": "L’ultimo pezzo è rotolato verso la rotonda con la stella gialla: cercalo lì vicino.",
+          "hints": ["La rotonda è a sinistra della piazza, un po’ più su.", "Guarda sul prato sotto la rotonda, a sinistra, vicino a un lampione."],
+          "guide": { "area": "town", "x": -18.9, "z": 8.1 },
+          "object": "tape-piece-roundabout",
+          "shape": "tape-piece",
+          "at": { "area": "town", "x": -17.6, "z": 5.2 },
+          "line": "Ecco il terzo pezzo! Adesso il nastro c’è tutto. Ma qual è l’ordine giusto?"
+        },
+        {
+          "id": "tape-order",
+          "kind": "order",
+          "goal": "Resta vicino alla rotonda e rimetti in ordine i tre pezzi di nastro.",
+          "hints": ["Pensa a una giornata intera: che cosa fa il sole?", "Il nastro comincia al mattino e finisce quando diventa buio."],
+          "guide": { "area": "town", "x": -17.6, "z": 5.2 },
+          "prompt": "Su ogni pezzo c’è un momento della giornata. Tocca i pezzi dal mattino alla sera.",
+          "pieces": [
+            { "id": "sunrise", "text": "Il sole spunta dietro i tetti." },
+            { "id": "noon", "text": "Il sole è alto: le case quasi non fanno ombra." },
+            { "id": "evening", "text": "Si accendono i lampioni e il nastro finisce." }
+          ]
+        },
+        {
+          "id": "tape-recorder",
+          "kind": "use",
+          "goal": "Torna alla videoteca e metti il nastro nel videoregistratore.",
+          "hints": ["La videoteca è la videocassetta viola gigante, vicino alla piazza.", "Il videoregistratore è a sinistra, davanti allo scaffale."],
+          "guide": { "area": "video-shop", "x": -4.8, "z": 6.6 },
+          "node": "video-recorder",
+          "line": "Clac! Il nastro gira. Guarda il televisore: è la nostra città, vista dall’alto!"
+        }
+      ],
+      "changes": [{ "node": "video-shop-television", "variant": "city-view" }],
+      "rewards": ["tape-stack"]
+    },
+    {
+      "id": "ines-2",
+      "title": "I posti della cassetta",
+      "condition": { "stars": { "ines": 1 } },
+      "steps": [
+        {
+          "id": "places-ines",
+          "kind": "talk",
+          "goal": "Torna da Ines alla videoteca: ha guardato bene la cassetta.",
+          "hints": ["La videoteca è la videocassetta viola gigante, vicino alla piazza.", "Ines è dentro il negozio, accanto al banco."],
+          "guide": { "area": "video-shop", "x": 1.5, "z": 6.3 },
+          "resident": "ines",
+          "lines": [
+            "Ho guardato la cassetta sette volte. È proprio la nostra città!",
+            "Non so chi l’ha filmata, e nemmeno da dove. Però riconosco qualche posto.",
+            "Ci sono una stella gialla, un campo arancione e un mulino. Saranno ancora lì?",
+            "Vai a vedere e fai una foto a tutti e tre. Poi torna qui da me."
+          ]
+        },
+        {
+          "id": "places-star",
+          "kind": "use",
+          "goal": "Vai alla rotonda e fai una foto alla stella gialla.",
+          "hints": ["La rotonda è a sinistra della piazza, un po’ più su.", "La stella è al centro della rotonda, in mezzo alla strada."],
+          "guide": { "area": "town", "x": -10, "z": 4.1 },
+          "node": "roundabout-star",
+          "line": "Clic! La stella c’è ancora. È gialla come nella cassetta."
+        },
+        {
+          "id": "places-court",
+          "kind": "use",
+          "goal": "Vai al campo da basket e fai una foto anche lì.",
+          "hints": ["Il campo è a destra della videoteca, oltre le case.", "Cerca un campo arancione con due canestri."],
+          "guide": { "area": "town", "x": 28.5, "z": 8.2 },
+          "node": "basketball-court",
+          "line": "Clic! Il campo arancione c’è, con tutti e due i canestri."
+        },
+        {
+          "id": "places-windmill",
+          "kind": "use",
+          "goal": "Vai al mulino e fai l’ultima foto.",
+          "hints": ["Il mulino è dalla parte destra della città, in alto.", "Dal campo da basket vai a destra e poi su, finché vedi le pale che girano."],
+          "guide": { "area": "town", "x": 44, "z": -9.6 },
+          "node": "windmill",
+          "line": "Clic! Il mulino gira ancora. Tre posti su tre!"
+        },
+        {
+          "id": "places-missing",
+          "kind": "choose",
+          "goal": "Porta le tre foto a Ines, alla videoteca.",
+          "hints": ["La videoteca è la videocassetta viola gigante, vicino alla piazza.", "Ines è dentro il negozio, accanto al banco."],
+          "guide": { "area": "video-shop", "x": 1.5, "z": 6.3 },
+          "resident": "ines",
+          "question": "Che belle foto! Ora guarda il televisore: che cosa c’è nella cassetta, ma non in città?",
+          "options": [
+            {
+              "id": "blue",
+              "text": "Tutto quel blu",
+              "reply": "Tanto blu… ma è il mare! E in città il mare non c’è. Che mistero! Appendo le tue foto. Il poster è per te."
+            },
+            {
+              "id": "sand",
+              "text": "La spiaggia",
+              "reply": "Una spiaggia! Allora quel blu è il mare. E in città il mare non c’è! Appendo le tue foto. Il poster è per te."
+            },
+            {
+              "id": "waves",
+              "text": "Le onde",
+              "reply": "Le onde! Allora quello è il mare. E in città il mare non c’è! Appendo le tue foto. Il poster è per te."
+            }
+          ]
+        }
+      ],
+      "changes": [{ "node": "photo-wall", "variant": "with-photos" }],
+      "rewards": ["city-poster"]
+    }
+  ]
+}

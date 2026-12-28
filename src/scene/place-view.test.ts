@@ -18,7 +18,12 @@ beforeEach(() => {
   vi.mocked(createSignTexture).mockReset().mockImplementation(async () => new Texture() as SignTexture);
 });
 
-const { park, home } = loadCatalog().places;
+const { park, home, 'video-shop': videoShop } = loadCatalog().places;
+const night = resolveLook(layersFor({ ...newGame(), time: 'night' }, loadCatalog(), new Date(2026, 5, 1)));
+const warmth = (sunColor: string) => {
+  const { r, b } = new Color(sunColor);
+  return r - b;
+};
 const lookWith = (variants: Record<string, string>) => ({ ...BASE_LOOK, variants });
 
 function build(place: PlaceSheet = park) {
@@ -148,7 +153,6 @@ describe('createPlaceView', () => {
   });
 
   describe('the home', () => {
-    const night = resolveLook(layersFor({ ...newGame(), time: 'night' }, loadCatalog(), new Date(2026, 5, 1)));
     const boxOf = (view: ReturnType<typeof build>['view'], id: string) => new Box3().setFromObject(view.bodies.find((body) => body.id === id)!.mesh);
 
     it('has a solid to tap for the things of the room and of the balcony, each on its floor', () => {
@@ -164,10 +168,6 @@ describe('createPlaceView', () => {
       const { view, inside } = build(home);
       const [before] = inside.children;
       const dark = view.lightFor(night);
-      const warmth = (sunColor: string) => {
-        const { r, b } = new Color(sunColor);
-        return r - b;
-      };
 
       expect(view.lightFor(BASE_LOOK)).toBe(BASE_LOOK.light);
       expect(warmth(dark.sunColor)).toBeGreaterThan(warmth(night.light.sunColor));
@@ -194,6 +194,33 @@ describe('createPlaceView', () => {
 
     it('keeps in the park the light of the city also at night', () => {
       expect(build().view.lightFor(night)).toEqual(night.light);
+    });
+  });
+
+  describe('the video shop', () => {
+    it('has a solid to tap for each of its things, all on the floor', () => {
+      const { view } = build(videoShop);
+
+      expect(view.bodies.map(({ id }) => id)).toEqual(videoShop.interior!.nodes.map(({ id }) => id));
+      for (const { id, mesh } of view.bodies) expect(new Box3().setFromObject(mesh).min.y, id).toBeLessThan(0.4);
+    });
+
+    it('draws the furniture again when the television shows the city and when the photos are up', () => {
+      const { view, inside } = build(videoShop);
+      const [before] = inside.children;
+      view.setLook(lookWith({ 'video-shop-television': 'city-view' }));
+      const [withCity] = inside.children;
+      view.setLook(lookWith({ 'video-shop-television': 'city-view', 'photo-wall': 'with-photos' }));
+
+      expect(withCity).not.toBe(before);
+      expect(inside.children[0]).not.toBe(withCity);
+    });
+
+    it('has a warmer light than the city at night, and the same one by day', () => {
+      const { view } = build(videoShop);
+
+      expect(view.lightFor(BASE_LOOK)).toBe(BASE_LOOK.light);
+      expect(warmth(view.lightFor(night).sunColor)).toBeGreaterThan(warmth(night.light.sunColor));
     });
   });
 

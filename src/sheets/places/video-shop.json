@@ -1,12 +1,90 @@
 {
   "id": "video-shop",
   "name": "Videoteca",
-  "kind": "closed",
+  "kind": "room",
   "at": { "area": "town", "x": 6.5, "z": 12 },
   "door": { "x": 6.5, "z": 16 },
   "shape": "videotape",
   "block": { "halfWidth": 3, "halfDepth": 2.4 },
-  "opens": {},
+  "opens": { "cityLevel": 1 },
   "lockedLine": "Una cassetta è tornata senza etichetta. La signora Ines giura che dentro c’è la città vista dall’alto.",
-  "lines": []
+  "lines": [],
+  "interior": {
+    "size": { "width": 20, "depth": 14 },
+    "entry": { "x": 0, "z": 8.3 },
+    "nodes": [
+      {
+        "id": "tape-shelf",
+        "name": "Scaffale delle cassette",
+        "shape": "tape-shelf",
+        "x": -6.4,
+        "z": -0.9,
+        "lines": [
+          { "text": "Ci sono film di pirati, di astronauti e uno che si chiama «Vacanze in salotto»." },
+          { "text": "Le cassette sono in ordine di colore. Ines dice che così fanno pace tra loro." }
+        ]
+      },
+      {
+        "id": "video-shop-television",
+        "name": "Televisore gigante",
+        "shape": "tv-set",
+        "variant": "giant",
+        "x": -1.2,
+        "z": -0.9,
+        "lines": [
+          { "text": "È il televisore più grande della città. Per vederlo tutto devi fare tre passi indietro." },
+          { "text": "Fa «bzzz» piano piano. Ines dice che sta canticchiando." },
+          { "text": "Ecco la città vista dall’alto! La stella gialla sembra una caramella.", "when": { "stars": { "resident": "ines", "atLeast": 1 } } }
+        ]
+      },
+      {
+        "id": "photo-wall",
+        "name": "Pellicola delle foto",
+        "shape": "photo-wall",
+        "x": 2.95,
+        "z": -0.9,
+        "lines": [
+          { "text": "È un pezzo di pellicola gigante. Dentro ci stanno tre foto grandi." },
+          { "text": "La stella, il campo e il mulino. Le tue tre foto stanno proprio bene!", "when": { "stars": { "resident": "ines", "atLeast": 2 } } }
+        ]
+      },
+      {
+        "id": "cinema-corner",
+        "name": "Angolo coperto",
+        "shape": "cinema-corner",
+        "variant": "covered",
+        "x": 6.6,
+        "z": -0.4,
+        "block": { "radius": 2.3 },
+        "lines": [
+          { "text": "Sotto il telo c’è qualcosa di morbido. Ines dice: «Non è ancora pronto!»" },
+          { "text": "Il telo ha i pallini bianchi. Da sotto non spunta niente, nemmeno un indizio." }
+        ]
+      },
+      {
+        "id": "shop-counter",
+        "name": "Banco",
+        "shape": "shop-counter",
+        "x": 6.5,
+        "z": 6,
+        "block": { "radius": 2.4 },
+        "lines": [
+          { "text": "Il campanello fa «din!». Ines arriva sempre al secondo din." },
+          { "text": "Regola della videoteca: chi riporta una cassetta la riporta riavvolta." }
+        ]
+      },
+      {
+        "id": "video-recorder",
+        "name": "Videoregistratore",
+        "shape": "video-recorder",
+        "x": -6,
+        "z": 4.8,
+        "block": { "radius": 1.3 },
+        "lines": [
+          { "text": "Il videoregistratore mangia le cassette. Poi, per fortuna, le ridà." },
+          { "text": "L’orologio lampeggia. Nessuno sa come si regola, nemmeno Ines." }
+        ]
+      }
+    ]
+  }
 }

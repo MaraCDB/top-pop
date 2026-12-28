@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { listZones } from '../core/areas';
+import { playUntil } from '../core/playthrough';
 import type { Step } from '../core/sheets';
+import { newGame } from '../core/state';
 import { sceneOf } from '../core/story';
 import type { World } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
@@ -26,11 +29,11 @@ const MOST_TURNS = 20;
 const SCREEN = { width: 1440, height: 900 };
 const catalog = loadCatalog();
 const { texts } = catalog;
-const steps = catalog.stories.nilo.chapters.flatMap((chapter) => chapter.steps);
+const areas = [...Object.values(catalog.pieces), ...Object.values(catalog.places).flatMap(listZones)];
 
 let game: Game;
 const world = () => (window as unknown as { topPop: { world: World } }).topPop.world;
-const stepNow = () => sceneOf(game.state, catalog, 'nilo')?.step;
+const stepNow = (story: string) => sceneOf(game.state, catalog, story)?.step;
 const panel = () => screen.queryByRole('dialog');
 const pass = (time: number) => act(async () => void (await vi.advanceTimersByTimeAsync(time)));
 
@@ -65,9 +68,10 @@ async function arrive() {
   await pass(SETTLED);
 }
 
-async function takeMeThere() {
+async function takeMeThere(heading: string) {
   await press(screen.getByRole('button', { name: texts.missions }));
-  await press(screen.getAllByRole('button', { name: texts['take-me-there'] })[0]);
+  const note = screen.getByRole('heading', { name: (name) => name.startsWith(heading) }).closest('li')!;
+  await press(within(note).getByRole('button', { name: texts['take-me-there'] }));
   await arrive();
 }
 
@@ -86,13 +90,19 @@ async function touchObject({ area, x, z }: { area: string; x: number; z: number 
   await arrive();
 }
 
-async function play(step: Step) {
+function spotOfNode(id: string) {
+  const area = areas.find(({ nodes }) => nodes.some((node) => node.id === id))!;
+  const { x, z } = area.nodes.find((node) => node.id === id)!;
+  return { area: area.id, x, z };
+}
+
+async function play(story: string, step: Step) {
   const dialog = panel();
   if (dialog) return answerPanel(dialog, step);
-  await takeMeThere();
-  if (panel() || stepNow()?.id !== step.id) return;
+  await takeMeThere(catalog.residents[catalog.stories[story].leader].name);
+  if (panel() || stepNow(story)?.id !== step.id) return;
   if (step.kind === 'find') await touchObject(step.at);
-  if (step.kind === 'use') await touchObject({ area: 'park', ...catalog.places.park.interior!.nodes.find(({ id }) => id === step.node)! });
+  if (step.kind === 'use') await touchObject(spotOfNode(step.node));
 }
 
 async function closeAndRetryPuzzle(step: Extract<Step, { kind: 'order' }>) {
@@ -101,6 +111,29 @@ async function closeAndRetryPuzzle(step: Extract<Step, { kind: 'order' }>) {
   expect(panel(), `the puzzle "${step.id}" is closed`).toBeNull();
   await press(screen.getByRole('button', { name: /^Riprova: / }));
   expect(screen.queryByText(step.prompt), `the puzzle "${step.id}" is open again`).not.toBeNull();
+}
+
+async function openGame(storage: FakeStorage) {
+  game = createGame(catalog, storage, () => new Date());
+  render(<App game={game} storage={storage} />);
+  await repeatWhile(() => screen.queryByRole('progressbar'), () => pass(SETTLED));
+  await pass(SETTLED);
+}
+
+async function playStory(story: string) {
+  const steps = catalog.stories[story].chapters.flatMap((chapter) => chapter.steps);
+
+  expect(stepNow(story)?.id, 'the first step').toBe(steps[0].id);
+  for (const [index, step] of steps.entries()) {
+    try {
+      if (step.kind === 'order') await closeAndRetryPuzzle(step);
+      await repeatWhile(() => stepNow(story)?.id === step.id, () => play(story, step));
+    } catch (cause) {
+      throw new Error(`The step "${step.id}" cannot be played`, { cause });
+    }
+    expect(stepNow(story)?.id, `the step after "${step.id}"`).toBe(steps[index + 1]?.id);
+  }
+  await repeatWhile(panel, () => answerPanel(panel()!));
 }
 
 beforeEach(() => {
@@ -127,32 +160,30 @@ afterEach(() => {
 });
 
 it("plays the story of Nilo from the first talk to the open wood, with the real city", { timeout: STORY_TIMEOUT_MS }, async () => {
-  const storage = new FakeStorage();
-  game = createGame(catalog, storage, () => new Date());
-  render(<App game={game} storage={storage} />);
-  await repeatWhile(() => screen.queryByRole('progressbar'), () => pass(SETTLED));
-  await pass(SETTLED);
-
-  expect(stepNow()?.id, 'the first step').toBe(steps[0].id);
-  for (const [index, step] of steps.entries()) {
-    try {
-      if (step.kind === 'order') await closeAndRetryPuzzle(step);
-      await repeatWhile(() => stepNow()?.id === step.id, () => play(step));
-    } catch (cause) {
-      throw new Error(`The step "${step.id}" cannot be played`, { cause });
-    }
-    expect(stepNow()?.id, `the step after "${step.id}"`).toBe(steps[index + 1]?.id);
-  }
-
-  await repeatWhile(panel, () => answerPanel(panel()!));
+  await openGame(new FakeStorage());
+  await playStory('nilo');
   expect(game.state.stories.nilo.done).toEqual(['nilo-1', 'nilo-2', 'nilo-3']);
   expect([...game.state.items].sort()).toEqual(['flavour-poster', 'ice-cream-lamp', 'mini-kiosk']);
   expect(game.state.unrolled).toEqual([]);
 
-  await takeMeThere();
+  await takeMeThere(texts['rolled-zone']);
   await press(screen.getByRole('button', { name: texts.unroll }));
   await repeatWhile(() => world().status.view === 'show', () => pass(1000));
   expect(game.state.unrolled).toEqual(['wood']);
   expect(world().status.view).toBe('city');
+  expect(console.error).not.toHaveBeenCalled();
+});
+
+it('plays the two chapters of Ines while the story of Nilo waits, with the real city', { timeout: STORY_TIMEOUT_MS }, async () => {
+  const storage = new FakeStorage();
+  const niloHalfway = playUntil(catalog, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'taste-order' });
+  createGame(catalog, storage, () => new Date()).change(() => ({ ...niloHalfway, followed: 'ines' }));
+  await openGame(storage);
+  await playStory('ines');
+
+  expect(game.state.stories.ines.done).toEqual(['ines-1', 'ines-2']);
+  expect([...game.state.items].sort()).toEqual(['city-poster', 'ice-cream-lamp', 'tape-stack']);
+  expect(stepNow('nilo')?.id).toBe('taste-order');
+  expect(world().status.where.area).toBe('video-shop');
   expect(console.error).not.toHaveBeenCalled();
 });

@@ -2,6 +2,104 @@
 
 Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheets`, non qui.
 
+## Storia di Ines (`stories/ines`)
+
+### 1. Il nastro a pezzi
+
+#### `tape-ines`
+
+- Obiettivo: Vai alla videoteca e parla con Ines: ha un nastro da aggiustare.
+- Aiuto: La videoteca è vicino alla piazza, a destra della bacheca.
+- Aiuto: Entra nella videocassetta viola gigante. Ines è accanto al banco.
+- Ines: Ciao, sono Ines! Qui presto videocassette: sono film che si riavvolgono.
+- Ines: È tornata una cassetta senza etichetta. Per un attimo ho visto la città dall’alto…
+- Ines: Poi: crac! Il nastro si è rotto in tre pezzi.
+- Ines: Un pezzo è qui nel negozio. Gli altri due sono rotolati fuori. Li cerchi tu?
+
+#### `tape-shelf-piece`
+
+- Obiettivo: Cerca il primo pezzo di nastro qui, nella videoteca di Ines.
+- Aiuto: Guarda lo scaffale delle cassette, in fondo a sinistra.
+- Aiuto: Guarda il ripiano più basso: un nastro scuro esce e arriva fino a terra.
+- Frase: Ecco il primo pezzo! Si era nascosto in mezzo alle cassette.
+
+#### `tape-newsstand-piece`
+
+- Obiettivo: Esci e vai all’edicola: un pezzo di nastro è rotolato là dietro.
+- Aiuto: L’edicola è vicino al parco, sulla sinistra.
+- Aiuto: Passa a sinistra dell’edicola e guarda dietro, vicino all’angolo.
+- Frase: Ecco il secondo pezzo! Dietro l’edicola faceva finta di essere una liquirizia.
+
+#### `tape-roundabout-piece`
+
+- Obiettivo: L’ultimo pezzo è rotolato verso la rotonda con la stella gialla: cercalo lì vicino.
+- Aiuto: La rotonda è a sinistra della piazza, un po’ più su.
+- Aiuto: Guarda sul prato sotto la rotonda, a sinistra, vicino a un lampione.
+- Frase: Ecco il terzo pezzo! Adesso il nastro c’è tutto. Ma qual è l’ordine giusto?
+
+#### `tape-order`
+
+- Obiettivo: Resta vicino alla rotonda e rimetti in ordine i tre pezzi di nastro.
+- Aiuto: Pensa a una giornata intera: che cosa fa il sole?
+- Aiuto: Il nastro comincia al mattino e finisce quando diventa buio.
+- Richiesta: Su ogni pezzo c’è un momento della giornata. Tocca i pezzi dal mattino alla sera.
+- Pezzo 1: Il sole spunta dietro i tetti.
+- Pezzo 2: Il sole è alto: le case quasi non fanno ombra.
+- Pezzo 3: Si accendono i lampioni e il nastro finisce.
+
+#### `tape-recorder`
+
+- Obiettivo: Torna alla videoteca e metti il nastro nel videoregistratore.
+- Aiuto: La videoteca è la videocassetta viola gigante, vicino alla piazza.
+- Aiuto: Il videoregistratore è a sinistra, davanti allo scaffale.
+- Frase: Clac! Il nastro gira. Guarda il televisore: è la nostra città, vista dall’alto!
+
+### 2. I posti della cassetta
+
+#### `places-ines`
+
+- Obiettivo: Torna da Ines alla videoteca: ha guardato bene la cassetta.
+- Aiuto: La videoteca è la videocassetta viola gigante, vicino alla piazza.
+- Aiuto: Ines è dentro il negozio, accanto al banco.
+- Ines: Ho guardato la cassetta sette volte. È proprio la nostra città!
+- Ines: Non so chi l’ha filmata, e nemmeno da dove. Però riconosco qualche posto.
+- Ines: Ci sono una stella gialla, un campo arancione e un mulino. Saranno ancora lì?
+- Ines: Vai a vedere e fai una foto a tutti e tre. Poi torna qui da me.
+
+#### `places-star`
+
+- Obiettivo: Vai alla rotonda e fai una foto alla stella gialla.
+- Aiuto: La rotonda è a sinistra della piazza, un po’ più su.
+- Aiuto: La stella è al centro della rotonda, in mezzo alla strada.
+- Frase: Clic! La stella c’è ancora. È gialla come nella cassetta.
+
+#### `places-court`
+
+- Obiettivo: Vai al campo da basket e fai una foto anche lì.
+- Aiuto: Il campo è a destra della videoteca, oltre le case.
+- Aiuto: Cerca un campo arancione con due canestri.
+- Frase: Clic! Il campo arancione c’è, con tutti e due i canestri.
+
+#### `places-windmill`
+
+- Obiettivo: Vai al mulino e fai l’ultima foto.
+- Aiuto: Il mulino è dalla parte destra della città, in alto.
+- Aiuto: Dal campo da basket vai a destra e poi su, finché vedi le pale che girano.
+- Frase: Clic! Il mulino gira ancora. Tre posti su tre!
+
+#### `places-missing`
+
+- Obiettivo: Porta le tre foto a Ines, alla videoteca.
+- Aiuto: La videoteca è la videocassetta viola gigante, vicino alla piazza.
+- Aiuto: Ines è dentro il negozio, accanto al banco.
+- Ines: Che belle foto! Ora guarda il televisore: che cosa c’è nella cassetta, ma non in città?
+- Risposta `blue`: Tutto quel blu
+- Ines: Tanto blu… ma è il mare! E in città il mare non c’è. Che mistero! Appendo le tue foto. Il poster è per te.
+- Risposta `sand`: La spiaggia
+- Ines: Una spiaggia! Allora quel blu è il mare. E in città il mare non c’è! Appendo le tue foto. Il poster è per te.
+- Risposta `waves`: Le onde
+- Ines: Le onde! Allora quello è il mare. E in città il mare non c’è! Appendo le tue foto. Il poster è per te.
+
 ## Storia di Nilo (`stories/nilo`)
 
 ### 1. Il barattolo viola
@@ -186,6 +284,18 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 - Frase: Parla piano, per favore: le violette stanno facendo il riposino.
 
+## Ines (`residents/ines`)
+
+- Frase: Prima di riportare una cassetta bisogna riavvolgerla. È come rifare il letto.
+- Frase: Il mio film preferito dura novanta minuti. Io ci metto tre ore, perché mi fermo a salutare tutti.
+- Frase: I film belli si guardano due volte: una per la storia e una per i cappelli.
+- Frase (di notte): Di notte la videoteca è silenziosa. Si sente solo il televisore che fa «bzzz».
+- Frase (da 1 stelle con ines): Ho riguardato la cassetta anche oggi. Vedere la città dall’alto mi fa il solletico alla pancia.
+- Frase (primavera): In primavera presto tanti film di avventura. Fuori c’è aria di partenza.
+- Frase (estate): D’estate qui dentro fa fresco. Vengono tutti a scegliere un film, piano piano.
+- Frase (autunno): In autunno i film più richiesti sono quelli con la coperta. La coperta la metti tu.
+- Frase (inverno): D’inverno un film e una tazza calda fanno una serata intera.
+
 ## Pia (`residents/newsagent`)
 
 - Frase: Le notizie di oggi sono fresche. Quelle di ieri le uso per incartare le figurine.
@@ -276,6 +386,25 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 ## Videoteca (`places/video-shop`)
 
 - Quando è chiuso: Una cassetta è tornata senza etichetta. La signora Ines giura che dentro c’è la città vista dall’alto.
+- `tape-shelf`, nome: Scaffale delle cassette
+- `tape-shelf`, frase: Ci sono film di pirati, di astronauti e uno che si chiama «Vacanze in salotto».
+- `tape-shelf`, frase: Le cassette sono in ordine di colore. Ines dice che così fanno pace tra loro.
+- `video-shop-television`, nome: Televisore gigante
+- `video-shop-television`, frase: È il televisore più grande della città. Per vederlo tutto devi fare tre passi indietro.
+- `video-shop-television`, frase: Fa «bzzz» piano piano. Ines dice che sta canticchiando.
+- `video-shop-television`, frase (da 1 stelle con ines): Ecco la città vista dall’alto! La stella gialla sembra una caramella.
+- `photo-wall`, nome: Pellicola delle foto
+- `photo-wall`, frase: È un pezzo di pellicola gigante. Dentro ci stanno tre foto grandi.
+- `photo-wall`, frase (da 2 stelle con ines): La stella, il campo e il mulino. Le tue tre foto stanno proprio bene!
+- `cinema-corner`, nome: Angolo coperto
+- `cinema-corner`, frase: Sotto il telo c’è qualcosa di morbido. Ines dice: «Non è ancora pronto!»
+- `cinema-corner`, frase: Il telo ha i pallini bianchi. Da sotto non spunta niente, nemmeno un indizio.
+- `shop-counter`, nome: Banco
+- `shop-counter`, frase: Il campanello fa «din!». Ines arriva sempre al secondo din.
+- `shop-counter`, frase: Regola della videoteca: chi riporta una cassetta la riporta riavvolta.
+- `video-recorder`, nome: Videoregistratore
+- `video-recorder`, frase: Il videoregistratore mangia le cassette. Poi, per fortuna, le ridà.
+- `video-recorder`, frase: L’orologio lampeggia. Nessuno sa come si regola, nemmeno Ines.
 
 ## Spiaggia (`pieces/beach`)
 
@@ -301,9 +430,11 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 ## Premi
 
+- `city-poster`: Poster della città
 - `flavour-poster`: Poster del gusto nuovo
 - `ice-cream-lamp`: Lampada gelato
 - `mini-kiosk`: Chiosco in miniatura
+- `tape-stack`: Pila di videocassette
 
 ## Scritte dello schermo
 

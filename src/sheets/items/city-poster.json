@@ -1,0 +1,8 @@
+{
+  "id": "city-poster",
+  "name": "Poster della città",
+  "shape": "city-poster",
+  "footprint": { "width": 2, "depth": 0.2 },
+  "surface": "wall",
+  "earnedBy": { "chapter": "ines-2" }
+}

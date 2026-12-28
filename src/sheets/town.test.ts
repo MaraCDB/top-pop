@@ -62,7 +62,7 @@ describe('the town', () => {
       home: ['room', 'town', -25, -7.5],
       park: ['room', 'town', 12.7, -6.1],
       school: ['soon', 'town', -13.5, -13.5],
-      'video-shop': ['closed', 'town', 6.5, 12],
+      'video-shop': ['room', 'town', 6.5, 12],
       pizzeria: ['shop', 'town', 25, -12],
       newsstand: ['shop', 'town', 6.4, -13.75],
       bakery: ['shop', 'town', -29.25, 8.5],
@@ -256,6 +256,13 @@ describe('the rooms', () => {
     expect(places.home).toMatchObject({ opens: {}, shape: 'television' });
     expect(room.nodes.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-door', 'home-stairs']);
     expect(balcony).toMatchObject({ id: 'home-balcony', nodes: [{ id: 'home-stairs-down', leadsTo: 'home' }] });
+  });
+
+  it('has the video shop, with a corner still covered for a story to come', () => {
+    const { nodes } = places['video-shop'].interior!;
+
+    expect(nodes.map(({ id }) => id)).toEqual(expect.arrayContaining(['video-shop-television', 'video-recorder', 'photo-wall', 'cinema-corner']));
+    expect(nodes.find(({ id }) => id === 'cinema-corner')).toMatchObject({ shape: 'cinema-corner', variant: 'covered' });
   });
 
   it.each(rooms.map((place) => ({ id: place.id, nodes: place.interior!.nodes, walls: buildRoomArea(place).bounds })))(

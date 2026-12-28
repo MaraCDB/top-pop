@@ -1,6 +1,7 @@
 import { Shape, Vector2, type BufferGeometry } from 'three';
 import type { SlotName } from '../../core/sheets';
 import { ball, blob, box, extrude, mat, part, placement, placeParts, SIDES, slab, star, tube, TURNED_TO_FRONT, type Part, type ShapeBuilder } from '../kit';
+import { shopTelevision } from './video-shop';
 
 const STEPS = 10;
 const STAIRS = { width: 1.7, height: 5, front: 1.9, back: -2.5 };
@@ -53,7 +54,7 @@ export const wardrobe: ShapeBuilder = () => [
   ...placeParts(wardrobeDoor(), placement([-1.42, 2.32, 0.66], [0, -1.9, 0])),
 ];
 
-export const tvSet: ShapeBuilder = () => [
+const homeTelevision = (): Part[] => [
   ...SIDES.map((side) => part(tube(0.09, 0.06, 0.36, 8), 'ink', [side * 1.05, 0.18, 0.25], { flat: true })),
   part(box(2.7, 0.85, 1.15, 0.12), 'wood', [0, 0.76, 0]),
   ...SIDES.flatMap((side) => [
@@ -77,6 +78,8 @@ export const tvSet: ShapeBuilder = () => [
     part(knob(0.09), 'coral', [side * 0.72, 3.76, 0]),
   ]),
 ];
+
+export const tvSet: ShapeBuilder = ({ variant }) => (variant ? shopTelevision(variant) : homeTelevision());
 
 export const houseDoor: ShapeBuilder = () =>
   placeParts(

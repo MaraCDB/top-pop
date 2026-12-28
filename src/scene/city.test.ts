@@ -75,11 +75,15 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     expect(max.z - min.z).toBeGreaterThan(50);
   });
 
-  it('has a solid to tap for every place and every house of a friend, near its front', async () => {
+  it('has a solid to tap for every place, every house of a friend and every node of a story, and the doors near their front', async () => {
     const { bodies } = await build();
     const visitables = listVisitables(catalog, newGame()).filter(({ kind, front }) => kind !== 'resident' && kind !== 'roll' && front.area === 'town');
 
-    expect(bodies.map(({ id }) => id).sort()).toEqual(visitables.map(({ id }) => id).sort());
+    const usedInTown = Object.values(catalog.stories)
+      .flatMap(({ chapters }) => chapters.flatMap(({ steps }) => steps))
+      .flatMap((step) => (step.kind === 'use' && catalog.pieces.town.nodes.some(({ id }) => id === step.node) ? [step.node] : []));
+
+    expect(bodies.map(({ id }) => id).sort()).toEqual([...visitables.map(({ id }) => id), ...usedInTown].sort());
     expect(bodies.map(({ id }) => id)).toEqual(expect.arrayContaining(['school', 'house-7']));
     for (const { id, front } of visitables) {
       const door = toWorld(catalog.pieces[front.area].anchor, front);

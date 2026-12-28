@@ -1,5 +1,6 @@
-import { ball, box, mat, part, placeParts, placement, slab, star, tube, type ShapeBuilder } from '../kit';
+import { ball, box, mat, part, placeParts, placement, SIDES, slab, star, tube, type ShapeBuilder } from '../kit';
 import { iceCream, kiosk } from './park';
+import { cityFromAbove } from './video-shop';
 
 export const iceCreamLamp: ShapeBuilder = () => [
   part(tube(0.5, 0.58, 0.16, 24), 'purple', [0, 0.08, 0]),
@@ -20,4 +21,26 @@ export const miniKiosk: ShapeBuilder = ({ crown }) => [
   part(box(2, 0.14, 1.3, 0.06), 'wood', [0, 0.07, 0]),
   part(mat(1.8, 1.1, 0.1), 'grass', [0, 0.15, 0], { flat: true }),
   ...placeParts(kiosk({ variant: 'festive', crown }), placement([0, 0.14, 0], [0, 0, 0], [0.4, 0.4, 0.4])),
+];
+
+export const tapeStack: ShapeBuilder = () =>
+  (['purple', 'yellow', 'teal', 'coral'] as const).flatMap((slot, index) =>
+    placeParts(
+      [
+        part(box(1.15, 0.32, 0.72, 0.06), slot, [0, 0.16, 0]),
+        part(box(0.84, 0.18, 0.05, 0.02, 1), 'cream', [0, 0.17, 0.35], { flat: true }),
+        ...(index === 3
+          ? [
+              part(slab(0.86, 0.46, 0.04, 0.04).rotateX(-Math.PI / 2), 'ink', [0, 0.33, 0], { flat: true }),
+              ...SIDES.map((side) => part(tube(0.15, 0.15, 0.05, 14), 'white', [side * 0.22, 0.36, 0], { flat: true })),
+            ]
+          : []),
+      ],
+      placement([0, index * 0.32, 0], [0, [0.1, -0.16, 0.08, -0.06][index], 0]),
+    ),
+  );
+
+export const cityPoster: ShapeBuilder = () => [
+  part(slab(2, 1.42, 0.1, 0.08), 'wood', [0, 0.71, 0]),
+  ...placeParts(cityFromAbove(), placement([0, 0.71, 0.06], [0, 0, 0], [0.46, 0.46, 0.46])),
 ];
