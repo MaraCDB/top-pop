@@ -151,7 +151,9 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
       game.change((before) => ({ ...before, time: panel.needs }));
       playStory(panel.story);
     },
-    order: (pieces) => game.story({ type: 'order', pieces }),
+    order(pieces) {
+      if (panel?.kind === 'order') game.story({ type: 'order', story: panel.story, pieces });
+    },
     follow: (story) => game.story({ type: 'follow', story }),
     openPuzzle(story) {
       if (replacePanel()) playStory(story);

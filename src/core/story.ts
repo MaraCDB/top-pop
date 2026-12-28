@@ -8,7 +8,7 @@ export type StoryAction =
   | { type: 'take'; object: string }
   | { type: 'use'; node: string }
   | { type: 'choose'; story: string; option: string }
-  | { type: 'order'; pieces: string[] };
+  | { type: 'order'; story: string; pieces: string[] };
 
 export type GameEvent =
   | { type: 'chapterStarted' | 'stepDone' | 'chapterDone' | 'storyDone'; story: string; id: string }
@@ -202,7 +202,7 @@ function playStepAction(state: GameState, catalog: Catalog, action: StepAction):
 
 /**
  * Applies what the player does to the stories and returns the new state with the events to show, in the order in which they happen.
- * An action that no open story needs returns the same state and no events. Talking, giving and choosing name the story they are for, and only that one moves on; when several stories need the same object, node or order, the followed one takes it. The story that moves on becomes the followed one.
+ * An action that no open story needs returns the same state and no events. Talking, giving, choosing and ordering name the story they are for, and only that one moves on; when several stories need the same object or node, the followed one takes it. The story that moves on becomes the followed one.
  * Entering a step sets the time of day it needs. Talking, giving and choosing need the resident to be around; taking, using and ordering work at any time.
  * In an `order` step the order of `pieces` in the sheet is the solution: the interface must show them mixed. A wrong order returns the same state and `wrongOrder`, and the player tries again.
  */

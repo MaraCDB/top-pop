@@ -35,7 +35,7 @@ export function solvingAction(story: string, step: Step): StoryAction {
     case 'choose':
       return { type: 'choose', story, option: step.options[0].id };
     case 'order':
-      return { type: 'order', pieces: step.pieces.map(({ id }) => id) };
+      return { type: 'order', story, pieces: step.pieces.map(({ id }) => id) };
   }
 }
 

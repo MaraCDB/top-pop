@@ -856,7 +856,7 @@ describe('App', () => {
       fireEvent.click(screen.getByRole('button', { name }));
     };
     const refresh = () => {
-      world.visitables = listVisitables(withStories, game.state);
+      world.visitables = listVisitables(game.catalog, game.state);
       sendWorldEvent({ type: 'changed' });
     };
 
@@ -870,6 +870,31 @@ describe('App', () => {
       click('Parla con Nilo');
       await act(async () => {});
     }
+
+    it('answers the puzzle that is open, also when the followed story has one with the same pieces', async () => {
+      const twin: Step = { ...steps[1], id: 'sort-bread', guide: WHERE };
+      const stories = { ...withStories.stories, baker: storyOf('baker', [twin, talkStep('baker')]) };
+      const progressAt = (step: string) => ({ done: [], step, hint: 1 as const, choices: {} });
+      const stepsNow = () => [stepNow(), game.state.stories.baker.step];
+      game = createGame({ ...withStories, stories }, storage, () => new Date());
+      game.change((state) => ({ ...state, followed: 'baker', stories: { nilo: progressAt('sort'), baker: progressAt('sort-bread') } }));
+      await play();
+      refresh();
+      moveTo(PUZZLE_GUIDE);
+      click('Riprova: Il gelato');
+
+      click(/Parco/);
+      click(/Latte/);
+      await act(async () => {});
+      expect(screen.getByText(texts['wrong-order'])).toBeTruthy();
+      expect(stepsNow()).toEqual(['sort', 'sort-bread']);
+
+      click(/Latte/);
+      click(/Parco/);
+      await act(async () => {});
+      expect(panel()!.textContent).toContain(texts['right-order']);
+      expect(stepsNow()).toEqual(['find-spoon', 'sort-bread']);
+    });
 
     it('starts the chapter and opens the first talk with one tap, and moves on only after the last line', async () => {
       await startNilo();

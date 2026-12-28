@@ -169,7 +169,7 @@ describe('playing a step', () => {
       { type: 'take', object: 'lost-flower' },
       { type: 'use', node: 'bench-1' },
       { type: 'choose', story: 'nilo', option: 'saturday' },
-      { type: 'order', pieces: [] },
+      { type: 'order', story: 'nilo', pieces: [] },
     ];
     for (const action of others) expectNothing(inProgress, tinyCatalog(), action);
     expectNothing(start, tinyCatalog(), { type: 'talk', story: 'nilo', resident: 'nilo' });
@@ -199,7 +199,7 @@ describe('playing a step', () => {
     expect(canPlayAtNight(steps.choose, { type: 'choose', story: 'nilo', option: 'sunday' })).toBe(false);
     expect(canPlayAtNight(steps.take, { type: 'take', object: 'jar' })).toBe(true);
     expect(canPlayAtNight(steps.use, { type: 'use', node: 'bench-1' })).toBe(true);
-    expect(canPlayAtNight(steps.order, { type: 'order', pieces: ['milk'] })).toBe(true);
+    expect(canPlayAtNight(steps.order, { type: 'order', story: 'nilo', pieces: ['milk'] })).toBe(true);
     expect(canPlayAtNight({ ...steps.talk, cast: [{ resident: 'nilo', at: guide }] }, { type: 'talk', story: 'nilo', resident: 'nilo' })).toBe(true);
   });
 
@@ -231,6 +231,24 @@ describe('playing a step', () => {
     }
   });
 
+  it('moves on, or tells of the mistake in, only the story named by the answer to a puzzle, when another one has the same pieces', () => {
+    const pieces = [
+      { id: 'milk', text: 'Latte' },
+      { id: 'park', text: 'Parco' },
+    ];
+    const { sheets, both } = bothAt(buildStep('sort', guide, { kind: 'order', prompt: 'In ordine!', pieces }));
+    for (const followed of ['nilo', 'ines', 'teo', null]) {
+      const state = { ...both, followed };
+      for (const story of ['nilo', 'ines']) {
+        expect(advanceStory(state, sheets, { type: 'order', story, pieces: ['park', 'milk'] })).toEqual({ state, events: [{ type: 'wrongOrder', story }] });
+
+        const right = advanceStory(state, sheets, { type: 'order', story, pieces: ['milk', 'park'] });
+        expect(stepsNow(right.state)).toEqual({ ines: 'sort', nilo: 'sort', [story]: 'ask-teo' });
+        expect(right.events).toEqual([{ type: 'stepDone', story, id: 'sort' }]);
+      }
+    }
+  });
+
   it('gives an object or a node to the followed story when more than one needs it, otherwise to the first', () => {
     const { sheets, both } = bothAt(buildStep('look', guide, { kind: 'use', node: 'bench-1', line: 'Fatto.' }));
     const use: StoryAction = { type: 'use', node: 'bench-1' };
@@ -247,13 +265,13 @@ describe('playing a step', () => {
 describe('an order step', () => {
   it('answers a wrong order without changing anything, and takes the right one after it', () => {
     for (const pieces of [['cartoon', 'milk', 'park'], ['milk', 'cartoon'], ['milk', 'cartoon', 'park', 'park'], []]) {
-      const wrong = advanceStory(atOrder, catalog, { type: 'order', pieces });
+      const wrong = advanceStory(atOrder, catalog, { type: 'order', story: 'nilo', pieces });
       expect(wrong.state).toBe(atOrder);
       expect(wrong.events).toEqual([{ type: 'wrongOrder', story: 'nilo' }]);
     }
-    expectNothing(atOrder, catalog, { type: 'order', pieces: ['lens', 'glass'] });
+    expectNothing(atOrder, catalog, { type: 'order', story: 'nilo', pieces: ['lens', 'glass'] });
 
-    const right = advanceStory(atOrder, catalog, { type: 'order', pieces: ['milk', 'cartoon', 'park'] });
+    const right = advanceStory(atOrder, catalog, { type: 'order', story: 'nilo', pieces: ['milk', 'cartoon', 'park'] });
     expect(right.state.stories.nilo.done).toEqual(['nilo-1', 'nilo-2']);
   });
 });
