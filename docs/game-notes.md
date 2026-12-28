@@ -1,6 +1,6 @@
 # Appunti di progetto
 
-Aggiornati al 28 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1. Alla chiusura della F1 sono cambiati di nuovo: le aggiunte, segnate **[P nuova]** nel design doc, aspettano ancora la revisione di Mara. La sera stessa Mara ha dato il sì alla F2.
+Aggiornati al 28 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1. Alla chiusura della F1 sono cambiati di nuovo: Mara ha approvato quelle aggiunte il 28 dicembre 2026. La sera del 27 Mara ha dato il sì alla F2, il 28 dicembre alla F3.
 
 ## Deciso
 
@@ -27,9 +27,9 @@ Aggiornati al 28 dicembre 2026. Il design doc è stato approvato da Mara il 26 d
 - Niente quartieri a tema: in città le cose sono mescolate, soprattutto i mezzi. La città allarga i confini srotolandosi sui quattro lati e svela i mezzi. Fuori dal centro: luna park, zoo, cantiere, aeroporto, bosco. Mappa approvata, in `docs/content/world-ideas.md` (27 dicembre 2026).
 - Case degli amici: si vedono dall'inizio, chiuse, e si sbloccano una alla volta, così la città si popola. Nella prima versione solo l'esterno, con persiane, nome e luci di notte; gli interni dal primo aggiornamento. Sono sette: Nilo, Teo e Ines si sistemano alla fine della loro storia, le altre quattro restano vuote. Un tocco mostra una frase (27 dicembre 2026).
 - Filo di Adele approvato. Nella prima versione c'è un solo indizio: una "A" cucita sulla custodia vuota nella torretta, che nessuno spiega (27 dicembre 2026).
-- Sul telefono ci si muove con un joystick virtuale classico: il personaggio segue la direzione del dito. Il movimento per puntamento, come sul PC, sul telefono non va bene. Il joystick sta in basso a destra e il pulsante monopattino/a piedi in basso a sinistra: a sinistra Mara trovava scomodo il joystick, e dopo la prova sul telefono ha confermato il lato destro. Il posto del pulsante è da confermare. Toccare un luogo, una persona o un segno porta ancora lì il personaggio, toccare la strada no; le frecce sullo schermo ci sono solo nella console su PC (27 dicembre 2026).
+- Sul telefono ci si muove con un joystick virtuale classico: il personaggio segue la direzione del dito. Il movimento per puntamento, come sul PC, sul telefono non va bene. Il joystick sta in basso a destra e il pulsante monopattino/a piedi in basso a sinistra: a sinistra Mara trovava scomodo il joystick, e dopo la prova sul telefono ha confermato il lato destro. Il posto del pulsante è approvato (28 dicembre 2026). Toccare un luogo, una persona o un segno porta ancora lì il personaggio, toccare la strada no; le frecce sullo schermo ci sono solo nella console su PC (27 dicembre 2026).
 - Su PC due pulsanti, "Telefono" e "Console", cambiano la vista come in Top-Pet. All'inizio c'è la console viola, uguale al mockup (27 dicembre 2026).
-- Un pulsante "Torna al Lab" riporta a https://lab.maramelchiori.it/. In Top-Pet c'è già (`1630cfa`), va ancora messo nella Scatola dei giochi; KoKiWord Learn e Studio Magico restano come sono (27 dicembre 2026).
+- Un pulsante "Torna al Lab" riporta a https://lab.maramelchiori.it/. In Top-Pet c'è già (`1630cfa`); nella Scatola dei giochi lo mette il suo agente (SCG-34); KoKiWord Learn e Studio Magico restano come sono (27 dicembre 2026).
 - Fino all'uscita la pagina resta visibile ai motori di ricerca, con la fascia "gioco in sviluppo" in alto e il link a www.maramelchiori.it (27 dicembre 2026).
 - Casa nella prima versione: armadio per cambiare il personaggio e balconata. Il pappagallino passa per un momento nel bosco di Teo. Top-Pet si integra dopo la F1. Tutte le decisioni sui pet sono in `docs/content/world-ideas.md` (27 dicembre 2026).
 - Schermata di caricamento: la città si costruisce a pezzi dietro una barra che avanza, così il telefono non resta fermo (27 dicembre 2026).
@@ -37,6 +37,7 @@ Aggiornati al 28 dicembre 2026. Il design doc è stato approvato da Mara il 26 d
 - Prossimi mezzi: la bici nel primo aggiornamento dopo l'uscita, poi i pattini (28 dicembre 2026).
 - Stanze: vista più lontana e più spazio per muoversi, soprattutto nel parco. Mara, dopo la prova sul telefono: "c'è davvero poco posto sullo schermo negli edifici". È il Task 14b, prima della videoteca (28 dicembre 2026).
 - Sì di Mara alla fase F3 (28 dicembre 2026).
+- Approvati da Mara i testi del gioco (`docs/content/texts.md`, al commit `e68cf48`), i nomi Duilio, Rocco, Pia e Fiorenza e i cinque dettagli del design doc scritti alla chiusura della F1. Lo srotolamento con gli uccelli che volano resta com'è: a Mara piace molto (28 dicembre 2026).
 - Stile visivo: cartone animato.
 - La città cresce nel tempo: il gioco esce piccolo e poi si aggiungono pezzi di tappeto, abitanti e storie. Cambia anche con le stagioni e gli eventi (26 dicembre 2026).
 - Tecnologia: Three.js. Ogni pezzo di città è una scheda (file di dati). Un editor visuale può arrivare dopo e leggerà le stesse schede. Scartati Godot e Unity (26 dicembre 2026).
@@ -62,8 +63,8 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 - Fase F2 costruita e controllata al computer: la storia di Nilo intera, dal barattolo viola alla festa, con segni, hint, biglietto della missione e "Portami lì"; il rotolo del bosco si scioglie e il bosco si apre; giorno e notte con l'orologio; colori delle stagioni; parco e negozi con le loro frasi; anteprima per Mara (`npm run dev`, poi `?preview`), assente dal gioco pubblicato.
 - Casa del personaggio anticipata su richiesta di Mara: stanza, armadio, televisore, scala e balconata. Per ora si visita soltanto. Si arreda con il Task 23, l'armadio cambia il personaggio dal Task 20.
 - I tre premi di Nilo si salvano subito, ma in casa si vedranno solo con il Task 23. Per questo il messaggio dice "Hai vinto" e non "Ti aspetta a casa".
-- Tutti i testi del gioco sono in `docs/content/texts.md`, scritto da `npm run texts`: Mara li deve ancora approvare. Sono provvisori anche i nomi Duilio, Rocco, Pia e Fiorenza.
-- Manca la prova di Mara sul Pocophone di casa, storia e bosco, e quella con un bambino di 7 anni che non ha mai visto il gioco.
+- Tutti i testi del gioco sono in `docs/content/texts.md`, scritto da `npm run texts`. Mara li ha approvati il 28 dicembre 2026, con i nomi Duilio, Rocco, Pia e Fiorenza. I testi nuovi della F3 li vede alla chiusura della fase.
+- Mara ha provato la F2 sul telefono: il gioco piace, ma nelle stanze c'è poco posto e dal parco si esce subito (Task 14b). Non ha detto nulla sulla velocità di notte e nel bosco. Manca la prova con un bambino di 7 anni che non ha mai visto il gioco.
 - Da guardare sul telefono: la scala di casa con il joystick (spingendo in su ai suoi piedi il personaggio scivola verso la porta), la scala quasi fuori vista entrando, la folla alla festa di Nilo, la velocità con i lampioni accesi e con il bosco aperto, mai misurata.
 - Non provato: Safari, Firefox, iPhone, un vero lettore di schermo.
 
@@ -109,5 +110,5 @@ Il piano è approvato e le storie sono su Workspace sotto TOP-1, una per fase: T
 
 1. TOP-6, fase F0: chiusa il 27 dicembre 2026 con il sì di Mara.
 2. TOP-7, fase F1: Task 2-7 fatti e pubblicati il 27 dicembre 2026. Mara l'ha provata sul telefono la sera stessa.
-3. TOP-8, fase F2: costruita il 27 e 28 dicembre 2026. Si chiude con la prova di Mara e quella con il bambino. La F3 (TOP-9, Ines e Teo) parte solo con un altro sì, e così ogni fase dopo.
-4. Dopo la F2, in un ordine che decide Mara: integrare Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) e mettere "Torna al Lab" nella Scatola dei giochi. In Top-Pet c'è già (`1630cfa`).
+3. TOP-8, fase F2: costruita il 27 e 28 dicembre 2026. Mara l'ha provata sul telefono; si chiude con la prova del bambino. La F3 (TOP-9, Ines e Teo) ha il sì di Mara dal 28 dicembre 2026 e comincia dalle stanze più grandi (TOP-15). Ogni fase dopo parte solo con un altro sì.
+4. Dopo la F2, in un ordine che decide Mara: integrare Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) e portare in città il gioco dei fiori (`../fiori`). "Torna al Lab" nella Scatola dei giochi è lavoro del suo agente (SCG-34).
