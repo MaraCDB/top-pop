@@ -451,7 +451,7 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     const world = await open();
     const withGuest = countMeshes();
 
-    game.story({ type: 'talk', resident: 'nilo' });
+    game.story({ type: 'talk', story: 'story-talk-nilo', resident: 'nilo' });
     world.holdCast(true);
     world.frame(FRAME);
     expect(countMeshes()).toBe(withGuest);

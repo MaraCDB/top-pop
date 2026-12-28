@@ -34,12 +34,13 @@ function helpText({ residents, texts }: Catalog, help: NonNullable<StoryNote['wa
 }
 
 /**
- * The mission note: the open stories with their goal and hint, whom to help for the ones that wait, and the pieces ready to unroll. From here the player follows another story, opens a puzzle again and is taken where the story goes on. A screen reader says at once the text of the first one, whose button has the focus.
+ * The mission note: the open stories with their goal and hint, whom to help for the ones that wait, and the pieces ready to unroll. From here the player follows another story, opens a puzzle again and is taken where the story goes on. A screen reader says at once the text of the first one that can go on now, whose button has the focus; when all of them wait, the text of the first.
  */
 export function MissionNote({ catalog, controls, notes, onTakeThere, onFollow, onOpenPuzzle, onClose }: MissionNoteProps) {
   const { texts, residents } = catalog;
   const settle = useTapSettle('');
   const canChoose = notes.filter((note) => note.kind === 'story' && !note.waitsFor).length > 1;
+  const describingIndex = Math.max(0, notes.findIndex((note) => note.kind === 'roll' || !note.waitsFor));
   const takeThere = (note: Note) => (
     <PanelButton look="btn main" onTap={settle(() => onTakeThere(note))}>
       {texts['take-me-there']}
@@ -51,7 +52,7 @@ export function MissionNote({ catalog, controls, notes, onTakeThere, onFollow, o
       {notes.length === 0 && <p id={PANEL_TEXT}>{texts['no-missions']}</p>}
       <ul class="notes">
         {notes.map((note, index) => {
-          const textId = index === 0 ? PANEL_TEXT : undefined;
+          const textId = index === describingIndex ? PANEL_TEXT : undefined;
           if (note.kind === 'roll') {
             return (
               <li key={`roll ${note.piece}`}>

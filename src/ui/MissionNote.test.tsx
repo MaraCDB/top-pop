@@ -60,6 +60,19 @@ describe('MissionNote', () => {
     expect(screen.getByRole('dialog', { description: texts['no-missions'] })).toBeTruthy();
   });
 
+  it('is described by the first note that can go on now, or by the first one when all of them wait', () => {
+    const descriptions: [Note[], string][] = [
+      [[waiting, nilo], 'Trova il cucchiaio. Guarda al parco.'],
+      [[waiting, roll], texts['roll-ready']],
+      [[waiting, { ...waiting, story: 'other', waitsFor: { roll: 'wood' } }], 'Per andare avanti, aiuta prima Nilo.'],
+    ];
+    for (const [notes, description] of descriptions) {
+      const { unmount } = open(notes);
+      expect(screen.getByRole('dialog', { description })).toBeTruthy();
+      unmount();
+    }
+  });
+
   it('chooses which of two stories to follow, says which one is followed, and opens the puzzle again', () => {
     open([nilo, baker]);
     expect(entry('Nilo: Il gelato').getByRole('button', { name: texts.followed }).getAttribute('aria-pressed')).toBe('true');

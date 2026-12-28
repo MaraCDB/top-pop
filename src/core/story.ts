@@ -4,10 +4,10 @@ import type { GameState, StoryProgress } from './state';
 
 export type StoryAction =
   | { type: 'start' | 'follow' | 'moreHelp'; story: string }
-  | { type: 'talk' | 'give'; resident: string }
+  | { type: 'talk' | 'give'; story: string; resident: string }
   | { type: 'take'; object: string }
   | { type: 'use'; node: string }
-  | { type: 'choose'; option: string }
+  | { type: 'choose'; story: string; option: string }
   | { type: 'order'; pieces: string[] };
 
 export type GameEvent =
@@ -16,7 +16,7 @@ export type GameEvent =
   | { type: 'wrongOrder'; story: string }
   | { type: 'rollReady'; piece: string };
 
-type StepAction = Exclude<StoryAction, { story: string }>;
+type StepAction = Exclude<StoryAction, { type: 'start' | 'follow' | 'moreHelp' }>;
 
 interface StoryResult {
   state: GameState;
@@ -192,7 +192,8 @@ function finishStep(state: GameState, catalog: Catalog, scene: StoryScene, actio
 }
 
 function playStepAction(state: GameState, catalog: Catalog, action: StepAction): StoryResult {
-  const scene = scenesInProgress(state, catalog).find(({ step }) => isServedBy(state, catalog, step, action));
+  const isMeantFor = (story: string) => !('story' in action) || action.story === story;
+  const scene = scenesInProgress(state, catalog).find(({ story, step }) => isMeantFor(story) && isServedBy(state, catalog, step, action));
   if (!scene) return { state, events: [] };
   return isWrongOrder(scene.step, action)
     ? { state, events: [{ type: 'wrongOrder', story: scene.story }] }
@@ -201,7 +202,7 @@ function playStepAction(state: GameState, catalog: Catalog, action: StepAction):
 
 /**
  * Applies what the player does to the stories and returns the new state with the events to show, in the order in which they happen.
- * An action that no open story needs returns the same state and no events; when several stories need it, the followed one takes it. The story that moves on becomes the followed one.
+ * An action that no open story needs returns the same state and no events. Talking, giving and choosing name the story they are for, and only that one moves on; when several stories need the same object, node or order, the followed one takes it. The story that moves on becomes the followed one.
  * Entering a step sets the time of day it needs. Talking, giving and choosing need the resident to be around; taking, using and ordering work at any time.
  * In an `order` step the order of `pieces` in the sheet is the solution: the interface must show them mixed. A wrong order returns the same state and `wrongOrder`, and the player tries again.
  */

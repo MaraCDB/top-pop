@@ -39,15 +39,15 @@ describe('interact', () => {
   it('opens the talk, the question and the delivery of the resident who waits, with nothing sent yet', () => {
     const talk = reach('nilo', 'nilo-1', 'talk-to-nilo');
     expect(visit('resident', 'nilo', talk, catalog)).toEqual({
-      panel: { kind: 'talk', title: 'Nilo', lines: ['Ciao.'], action: { type: 'talk', resident: 'nilo' } },
+      panel: { kind: 'talk', title: 'Nilo', lines: ['Ciao.'], action: { type: 'talk', story: 'nilo', resident: 'nilo' } },
       action: null,
     });
     expect(visit('resident', 'nilo', reach('nilo', 'nilo-3', 'pick-name'), catalog)).toMatchObject({
-      panel: { kind: 'choice', question: 'Come si chiama?' },
+      panel: { kind: 'choice', story: 'nilo', question: 'Come si chiama?' },
       action: null,
     });
     const bring = { ...reach('teo', 'teo-2', 'bring-glass'), time: 'night' as const };
-    expect(visit('resident', 'teo', bring, catalog)).toMatchObject({ panel: { kind: 'talk', action: { type: 'give', resident: 'teo' } }, action: null });
+    expect(visit('resident', 'teo', bring, catalog)).toMatchObject({ panel: { kind: 'talk', action: { type: 'give', story: 'teo', resident: 'teo' } }, action: null });
   });
 
   it('shows the sentence of an object and of a node, and moves the story at once', () => {
@@ -69,12 +69,21 @@ describe('interact', () => {
     expect(visit('place', 'bakery', newGame(), loadCatalog())).toBeNull();
   });
 
-  it.each(['first', 'second'])('gives at the door the talk of the followed story when the shopkeeper is awaited by two, here the %s', (followed) => {
+  it.each(['first', 'second'])('gives the talk of the followed story when the shopkeeper is awaited by two, at the door and in person, and moves on that one, here the %s', (followed) => {
     const talks = ['first', 'second'].map((id): Step => ({ ...talkStep('baker'), id, lines: [id] }) as Step);
     const { catalog: busy, state } = withSteps(loadCatalog(), talks);
     const following = { ...state, followed: `story-${followed}` };
-    expect(visit('place', 'bakery', following, busy)).toMatchObject({ panel: { lines: [followed] } });
-    expect(visit('resident', 'baker', following, busy)).toMatchObject({ panel: { lines: [followed] } });
+    const talk = { panel: { lines: [followed], action: { type: 'talk', story: `story-${followed}`, resident: 'baker' } } };
+    expect(visit('place', 'bakery', following, busy)).toMatchObject(talk);
+    expect(visit('resident', 'baker', following, busy)).toMatchObject(talk);
+  });
+
+  it('starts the chapter of the followed story before the talk of another one with the same resident, and the other way round', () => {
+    const { catalog: busy, state } = withSteps(loadCatalog(), [talkStep('nilo')]);
+    expect(visit('resident', 'nilo', { ...state, followed: 'nilo' }, busy)).toEqual({ panel: null, action: { type: 'start', story: 'nilo' } });
+    for (const followed of ['story-talk-nilo', null]) {
+      expect(visit('resident', 'nilo', { ...state, followed }, busy)).toMatchObject({ panel: { action: { type: 'talk', story: 'story-talk-nilo' } } });
+    }
   });
 
   it('offers to change the time at the door of a shopkeeper who is not there now', () => {

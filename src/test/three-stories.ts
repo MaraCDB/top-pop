@@ -69,7 +69,7 @@ export function threeStoriesCatalog(): Catalog {
         'ines',
         'videotape',
         [
-          chapter('finale-1', { unrolled: 'beach' }, buildStep('watch', onBeach, { kind: 'talk', resident: 'nilo', lines: ['Il mare!'] }), {
+          chapter('finale-1', { unrolled: 'beach' }, { ...buildStep('watch', onBeach, { kind: 'talk', resident: 'nilo', lines: ['Il mare!'] }), cast: [{ resident: 'nilo', at: onBeach }] }, {
             time: 'night',
             cast: ['nilo', 'ines', 'teo'],
           }),

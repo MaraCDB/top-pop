@@ -220,10 +220,11 @@
           "kind": "find",
           "goal": "Cerca la scatola delle bandierine: senza, la festa di Nilo non ha colori.",
           "hints": ["Il laghetto è a sinistra della piazza, sotto la rotonda.", "Cerca una scatola arancione vicino all’acqua."],
-          "guide": { "area": "town", "x": -8, "z": 8.6 },
+          "guide": { "area": "town", "x": -8.4, "z": 10.7 },
           "object": "bunting-box",
           "shape": "bunting-box",
           "at": { "area": "town", "x": -8.8, "z": 12.4 },
+          "isInSight": true,
           "line": "Ecco la scatola! Dentro ci sono bandierine di tutti i colori."
         },
         {

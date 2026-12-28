@@ -142,9 +142,9 @@ export function useStory(game: Game, world: World | null, controls: Controls, sc
     },
     choose(option) {
       if (panel?.kind !== 'choice') return;
-      const { title, options } = panel;
+      const { story, title, options } = panel;
       const reply = options.find(({ id }) => id === option)?.reply ?? '';
-      if (replacePanel({ kind: 'talk', title, lines: [reply], action: null })) game.story({ type: 'choose', option });
+      if (replacePanel({ kind: 'talk', title, lines: [reply], action: null })) game.story({ type: 'choose', story, option });
     },
     changeTime() {
       if (panel?.kind !== 'time' || !replacePanel()) return;

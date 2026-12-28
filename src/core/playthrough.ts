@@ -20,20 +20,20 @@ interface Milestone {
 }
 
 /**
- * Returns the action that completes a step; for a choice it is the first answer.
+ * Returns the action that completes a step of a story; for a choice it is the first answer.
  */
-export function solvingAction(step: Step): StoryAction {
+export function solvingAction(story: string, step: Step): StoryAction {
   switch (step.kind) {
     case 'talk':
-      return { type: 'talk', resident: step.resident };
+      return { type: 'talk', story, resident: step.resident };
     case 'deliver':
-      return { type: 'give', resident: step.resident };
+      return { type: 'give', story, resident: step.resident };
     case 'find':
       return { type: 'take', object: step.object };
     case 'use':
       return { type: 'use', node: step.node };
     case 'choose':
-      return { type: 'choose', option: step.options[0].id };
+      return { type: 'choose', story, option: step.options[0].id };
     case 'order':
       return { type: 'order', pieces: step.pieces.map(({ id }) => id) };
   }
@@ -69,7 +69,7 @@ function playStep(state: GameState, catalog: Catalog, story: string): GameState 
   if (!areas.every((area) => isAreaOpen(state, catalog, area))) return state;
   const time = helpTarget(state, catalog, story)?.time ?? state.time;
   const ready = { ...advanceStory(state, catalog, { type: 'follow', story }).state, time };
-  const played = advanceStory(ready, catalog, solvingAction(step)).state;
+  const played = advanceStory(ready, catalog, solvingAction(story, step)).state;
   return played === ready ? state : played;
 }
 

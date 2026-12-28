@@ -118,7 +118,7 @@ describe('checkCatalog', () => {
   });
 
   it('rejects a story that can never finish', () => {
-    const base = { goal: 'Scegli', hints: ['Uno.', 'Due.'] as [string, string], guide: { area: 'town', x: 0, z: 0 } };
+    const base = { goal: 'Scegli', hints: ['Uno.', 'Due.'] as [string, string], guide: { area: 'town', x: 0, z: 3 } };
     const errorsOf = (change: (catalog: Catalog) => void) => checkCatalog(changed(change));
 
     expect(errorsOf((catalog) => (catalog.stories.nilo.chapters = []))).toEqual([
@@ -137,7 +137,7 @@ describe('checkCatalog', () => {
 
   it('checks the references, texts and local ids of every sheet type', () => {
     const long = 'a'.repeat(141);
-    const guide = { area: 'town', x: 0, z: 0 };
+    const guide = { area: 'town', x: 0, z: 3 };
     const hints: [string, string] = ['Uno.', 'Due.'];
     const layer = {
       palette: { ['gold' as SlotName]: '#ffffff' },
@@ -154,7 +154,7 @@ describe('checkCatalog', () => {
         catalog.places.home.shape = 'ufo' as ShapeName;
         catalog.places.home.color = 'silver' as SlotName;
         catalog.places.tower = { ...catalog.places.home, id: 'tower', kind: 'lookout', shape: 'tower', color: undefined, interior: undefined };
-        catalog.residents.nilo.lines = [{ text: 'Ciao!', when: { day: 'feast', storyDone: 'saga', stars: { resident: 'ada', atLeast: 1 } } }];
+        catalog.residents.nilo.lines = [{ text: 'Ciao!' }, { text: 'Ciao!', when: { day: 'feast', storyDone: 'saga', stars: { resident: 'ada', atLeast: 1 } } }];
 
         const { nilo } = catalog.stories;
         nilo.leader = 'boss';
@@ -221,9 +221,9 @@ describe('checkCatalog', () => {
         'places/home.json, campo shape',
         'places/home.json, campo color',
         'places/tower.json, campo interior',
-        'residents/nilo.json, campo lines.0.when.day',
-        'residents/nilo.json, campo lines.0.when.storyDone',
-        'residents/nilo.json, campo lines.0.when.stars.resident',
+        'residents/nilo.json, campo lines.1.when.day',
+        'residents/nilo.json, campo lines.1.when.storyDone',
+        'residents/nilo.json, campo lines.1.when.stars.resident',
         'stories/nilo.json, campo chapters.1.id',
         'stories/nilo.json, campo leader',
         'stories/nilo.json, campo signAt.area',
@@ -299,6 +299,26 @@ describe('checkCatalog', () => {
     expect(errorsWith('friend-house', 'castle')).toEqual([expect.stringMatching(/pieces\/town\.json, campo nodes\.1\.variant.*castle/)]);
   });
 
+  it('reports a variant that the shape does not have also in what a chapter or an answer changes', () => {
+    const errorsWith = (variant: string) =>
+      checkCatalog(
+        changed((catalog) => {
+          const { goal, hints, guide } = talkStep(catalog);
+          const change = { node: 'hut', variant };
+          catalog.pieces.town.nodes.push({ id: 'hut', shape: 'friend-house', x: 5, z: -6 });
+          catalog.stories.nilo.chapters[0].changes = [change];
+          stepsOf(catalog).push({ id: 'pick', goal, hints, guide, kind: 'choose', resident: 'nilo', question: 'Quale?', options: [{ id: 'red', text: 'Rosso', reply: 'Bene.', change }] });
+        }),
+      );
+
+    expect(errorsWith('lived-in')).toEqual([]);
+    expect(errorsWith('hidden')).toEqual([]);
+    expect(errorsWith('castle').toSorted()).toEqual([
+      'stories/nilo.json, campo chapters.0.changes.0.variant: l\'aspetto di friend-house "castle" non esiste',
+      'stories/nilo.json, campo chapters.0.steps.2.options.0.change.variant: l\'aspetto di friend-house "castle" non esiste',
+    ]);
+  });
+
   it('reads the sentence of a ready roll as every other text', () => {
     const errors = checkCatalog(changed((catalog) => void (catalog.pieces.town.readyLine = 'a'.repeat(141))));
 
@@ -320,6 +340,17 @@ describe('checkCatalog', () => {
   it('keeps the guide of a find step at least 3 units from the object', () => {
     expect(checkCatalog(withGuideAt(3))).toEqual([]);
     expect(checkCatalog(withGuideAt(2.9))[0]).toContain('guide');
+  });
+
+  it('wants the guide of an object in sight where the object can be picked up', () => {
+    const inSightAt = (distance: number) => {
+      const catalog = withGuideAt(distance);
+      findStep(catalog).isInSight = true;
+      return checkCatalog(catalog);
+    };
+
+    expect(inSightAt(1.9)).toEqual([]);
+    expect(inSightAt(2.1)).toEqual(["stories/nilo.json, campo chapters.0.steps.1.guide: dalla guida non si raccoglie l'oggetto, che è in vista"]);
   });
 
   it('accepts a reward only from the chapter the item declares', () => {
@@ -476,6 +507,7 @@ describe('checkCatalog', () => {
     );
 
     expect(errors).toEqual([
+      'stories/nilo.json, campo chapters.0.steps.0.guide: la guida è troppo lontana da "nilo"',
       'places/park.json, campo door: porta irraggiungibile',
       'residents/nilo.json, campo at: abitante irraggiungibile',
       'stories/nilo.json, campo chapters.0.steps.0.guide: guida irraggiungibile',
@@ -493,6 +525,7 @@ describe('checkCatalog', () => {
     );
 
     expect(errors).toEqual([
+      'stories/nilo.json, campo chapters.0.steps.0.guide: la guida è troppo lontana da "nilo"',
       'residents/nilo.json, campo at: abitante irraggiungibile',
       'stories/nilo.json, campo chapters.0.steps.1.guide: guida irraggiungibile',
       'stories/nilo.json, campo chapters.0.steps.1.at: oggetto irraggiungibile',
@@ -504,6 +537,7 @@ describe('checkCatalog', () => {
       changed((catalog) => {
         catalog.places.home.block = { halfWidth: 2, halfDepth: 2 };
         catalog.residents.nilo.at = { area: 'town', x: -10, z: -11.5 };
+        talkStep(catalog).guide = { area: 'town', x: -10, z: -11.5 };
       }),
     );
 
@@ -529,12 +563,77 @@ describe('checkCatalog', () => {
     const errorsWithCast = (resident: string, area: string, x: number) =>
       checkCatalog(changed((catalog) => void (talkStep(catalog).cast = [{ resident, at: { area, x, z: 3 } }])));
 
-    expect(errorsWithCast('nilo', 'town', 5)).toEqual([]);
+    expect(errorsWithCast('nilo', 'town', 4)).toEqual([]);
     expect(errorsWithCast('nobody', 'moon', 5)).toEqual([
       'stories/nilo.json, campo chapters.0.steps.0.cast.0.resident: l\'abitante "nobody" non esiste',
       'stories/nilo.json, campo chapters.0.steps.0.cast.0.at.area: l\'area "moon" non esiste',
     ]);
-    expect(errorsWithCast('nilo', 'town', 40)).toEqual(['stories/nilo.json, campo chapters.0.steps.0.cast.0.at: abitante irraggiungibile']);
+    expect(errorsWithCast('nilo', 'town', 40)).toEqual([
+      'stories/nilo.json, campo chapters.0.steps.0.guide: la guida è troppo lontana da "nilo"',
+      'stories/nilo.json, campo chapters.0.steps.0.cast.0.at: abitante irraggiungibile',
+    ]);
+  });
+
+  describe('the guide of a step with a resident', () => {
+    const tooFar = 'stories/nilo.json, campo chapters.0.steps.0.guide: la guida è troppo lontana da "nilo"';
+    const meetings: [string, (step: Step) => Step][] = [
+      ['talk', (step) => step],
+      ['deliver', ({ id, goal, hints, guide }) => ({ id, goal, hints, guide, kind: 'deliver', object: 'jar', resident: 'nilo', lines: ['Grazie.'] })],
+      ['choose', ({ id, goal, hints, guide }) => ({ id, goal, hints, guide, kind: 'choose', resident: 'nilo', question: 'Quale?', options: [{ id: 'red', text: 'Rosso', reply: 'Bene.' }] })],
+    ];
+    const errorsAt = (toKind: (step: Step) => Step, change: Partial<Step>) =>
+      checkCatalog(changed((catalog) => void (stepsOf(catalog)[0] = { ...toKind(stepsOf(catalog)[0]), ...change } as Step)));
+
+    it.each(meetings)('is near them in a %s, in their usual place and where the cast moves them', (_, toKind) => {
+      const moved = [{ resident: 'nilo', at: { area: 'town', x: 12, z: 3 } }];
+
+      expect(errorsAt(toKind, {})).toEqual([]);
+      expect(errorsAt(toKind, { guide: { area: 'town', x: 10, z: 4 } })).toEqual([tooFar]);
+      expect(errorsAt(toKind, { cast: moved })).toEqual([tooFar]);
+      expect(errorsAt(toKind, { cast: moved, guide: { area: 'town', x: 10, z: 4 } })).toEqual([]);
+      expect(errorsAt(toKind, { cast: [{ resident: 'nilo', at: { area: 'home', x: 0, z: 3 } }] })).toEqual([tooFar]);
+    });
+  });
+
+  describe('the usual lines', () => {
+    const onlyAtNight = [{ text: 'Buonanotte.', when: { time: 'night' as const } }];
+    const missing = (file: string, field: string) => [`${file}, campo ${field}: serve almeno una frase senza "when"`];
+    const placeWith = (change: Partial<PlaceSheet>) =>
+      checkCatalog(changed(({ places }) => void (places.home = { ...places.home, lines: onlyAtNight, ...change })));
+
+    it('are wanted by every resident, except who is only in the stories', () => {
+      const residentWith = (change: Partial<Catalog['residents'][string]>) =>
+        checkCatalog(changed(({ residents }) => void Object.assign(residents.nilo, change)));
+
+      expect(residentWith({ lines: onlyAtNight })).toEqual(missing('residents/nilo.json', 'lines'));
+      expect(residentWith({ lines: [] })).toEqual(missing('residents/nilo.json', 'lines'));
+      expect(residentWith({ lines: [...onlyAtNight, { text: 'Ciao!' }] })).toEqual([]);
+      expect(residentWith({ lines: [], onlyInStory: true })).toEqual([]);
+    });
+
+    it('are wanted by the things to look at in the city, in a room and on a balcony', () => {
+      const block = { radius: 1 };
+      expect(checkCatalog(changed(({ pieces }) => void pieces.town.nodes.push({ id: 'hut', shape: 'friend-house', x: 5, z: -6, block, lines: onlyAtNight })))).toEqual(
+        missing('pieces/town.json', 'nodes.1.lines'),
+      );
+      expect(checkCatalog(changed(({ places }) => void Object.assign(places.home.interior!.nodes[0], { name: 'Pianta', lines: onlyAtNight })))).toEqual(
+        missing('places/home.json', 'interior.nodes.0.lines'),
+      );
+      expect(checkCatalog(changed(({ places }) => void Object.assign(places.home.interior!.nodes[0], { name: 'Pianta', lines: [] })))).toEqual(
+        missing('places/home.json', 'interior.nodes.0.lines'),
+      );
+      expect(checkCatalog(changed(({ places }) => void (places.home.interior!.balcony = { entry: { x: 0, z: -1 }, nodes: [{ id: 'chair', name: 'Sedia', shape: 'bench', x: 0, z: -2, lines: onlyAtNight }] })))).toEqual(
+        expect.arrayContaining(missing('places/home.json', 'interior.balcony.nodes.0.lines')),
+      );
+    });
+
+    it('are wanted by a place whose lines can be read, not by one that says why it is closed or that is always open', () => {
+      expect(placeWith({ kind: 'soon', interior: undefined })).toEqual(missing('places/home.json', 'lines'));
+      expect(placeWith({ opens: { cityLevel: 1 } })).toEqual(missing('places/home.json', 'lines'));
+      expect(placeWith({ opens: { cityLevel: 1 }, lockedLine: 'Apre presto.' })).toEqual([]);
+      expect(placeWith({ kind: 'closed', interior: undefined, lockedLine: 'Chiuso.' })).toEqual([]);
+      expect(placeWith({})).toEqual([]);
+    });
   });
 
   it('names the story and the step where an order stops', () => {
@@ -553,6 +652,7 @@ describe('checkCatalog', () => {
     const catalog = changed((changedCatalog) => {
       changedCatalog.places = {};
       changedCatalog.residents.nilo.at.x = 500;
+      talkStep(changedCatalog).guide.x = 500;
     });
 
     expect(checkCatalog(catalog)).toEqual([]);

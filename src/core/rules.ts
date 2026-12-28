@@ -73,10 +73,10 @@ export function nextChapter(state: GameState, catalog: Catalog, story: string): 
 }
 
 /**
- * Tells whether every chapter of a story is finished.
+ * Tells whether every chapter of a story is finished. A story with chapters still to write, marked with `isUnfinished`, is never over.
  */
 export function isStoryOver(state: GameState, catalog: Catalog, story: string): boolean {
-  return Object.hasOwn(catalog.stories, story) && nextChapter(state, catalog, story) === undefined;
+  return Object.hasOwn(catalog.stories, story) && !catalog.stories[story].isUnfinished && nextChapter(state, catalog, story) === undefined;
 }
 
 /**

@@ -21,9 +21,9 @@ function playChapterAtWrongTime(state: GameState, { story, chapter }: ChapterRef
     const helped = { ...played, time: time ?? wrongTime };
     if (time !== null && 'resident' in step) {
       const late = { ...played, time: wrongTime };
-      expect(advanceStory(late, catalog, solvingAction(step)).state).toBe(late);
+      expect(advanceStory(late, catalog, solvingAction(story, step)).state).toBe(late);
     }
-    played = advanceStory(helped, catalog, solvingAction(step)).state;
+    played = advanceStory(helped, catalog, solvingAction(story, step)).state;
   }
   return unrollReady(played);
 }

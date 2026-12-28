@@ -142,6 +142,7 @@ export const stepSchema = z.discriminatedUnion('kind', [
     object: z.string(),
     shape: shapeName,
     at: spot,
+    isInSight: z.literal(true).optional(),
     line: z.string(),
   }),
   z.strictObject({
@@ -184,6 +185,7 @@ export const storySchema = z.strictObject({
   leader: z.string(),
   signObject: requiredSignObject,
   signAt: spot.optional(),
+  isUnfinished: z.literal(true).optional(),
   chapters: z.array(chapterSchema),
 });
 

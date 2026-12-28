@@ -10,7 +10,7 @@ export interface Piece {
 
 export type Panel =
   | { kind: 'talk'; title: string; lines: string[]; action: StoryAction | null }
-  | { kind: 'choice'; title: string; question: string; options: { id: string; text: string; reply: string }[] }
+  | { kind: 'choice'; story: string; title: string; question: string; options: { id: string; text: string; reply: string }[] }
   | { kind: 'time'; story: string; needs: Time }
   | { kind: 'order'; story: string; title: string; prompt: string; pieces: Piece[]; wrongAnswers: number }
   | { kind: 'closing'; title: string; lines: string[] }
@@ -41,10 +41,10 @@ export function stepPanel(catalog: Catalog, { story, chapter, step }: StoryScene
     case 'talk':
     case 'deliver': {
       const { kind, resident, lines } = step;
-      return { kind: 'talk', title: catalog.residents[resident].name, lines, action: { type: kind === 'talk' ? 'talk' : 'give', resident } };
+      return { kind: 'talk', title: catalog.residents[resident].name, lines, action: { type: kind === 'talk' ? 'talk' : 'give', story, resident } };
     }
     case 'choose':
-      return { kind: 'choice', title: catalog.residents[step.resident].name, question: step.question, options: step.options };
+      return { kind: 'choice', story, title: catalog.residents[step.resident].name, question: step.question, options: step.options };
     case 'order':
       return { kind: 'order', story, title: chapter.title, prompt: step.prompt, pieces: mixPieces(step.id, step.pieces), wrongAnswers: 0 };
     default:

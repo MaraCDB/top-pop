@@ -63,6 +63,16 @@ describe('pickLine', () => {
     }
   });
 
+  it('keeps the sentences for the end of a story away while the story has chapters still to write', () => {
+    const tiny = tinyCatalog();
+    const state = { ...newGame(), stories: { nilo: { done: ['nilo-1'], step: null, hint: 1 as const, choices: {} } } };
+    const lines: Line[] = [{ text: 'Dopo.', when: { storyDone: 'nilo' } }];
+    expect(pickLine(lines, state, tiny, today)).toBe('Dopo.');
+
+    tiny.stories.nilo.isUnfinished = true;
+    expect(pickLine(lines, state, tiny, today)).toBe('');
+  });
+
   it('always says the sentence of a special day on that day, whatever else fits', () => {
     const dayOn = (id: string, date: string) => ({ id, name: id, date, firstDate: `2026-${date}`, layer: {}, story: 'nilo', boardNote: 'Oggi si balla!' });
     const festive = { ...tinyCatalog(), days: { party: dayOn('party', '06-10'), dance: dayOn('dance', '06-11') } };

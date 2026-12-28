@@ -24,7 +24,7 @@ const variantsOf = (state: GameState): Record<string, string> => Object.fromEntr
 const playedTo = (chapter: string, step?: string) => playUntil(catalog, newGame(), { story: 'nilo', chapter, step });
 
 function finishedWith(option: string): GameState {
-  const chosen = advanceStory(playedTo('nilo-2', nameChoice.id), catalog, { type: 'choose', option });
+  const chosen = advanceStory(playedTo('nilo-2', nameChoice.id), catalog, { type: 'choose', story: 'nilo', option });
   return playUntil(catalog, chosen.state, { story: 'nilo', chapter: 'nilo-3' });
 }
 
@@ -150,7 +150,7 @@ describe('the story of Nilo', () => {
 
   it('goes on in the same way after every answer', () => {
     for (const option of optionIds) expect(finishedWith(option).items, option).toEqual(finished.items);
-    expect(advanceStory(playedTo('nilo-1', steps[0].id), catalog, solvingAction(steps[0])).state.stories.nilo.step).toBe(steps[1].id);
+    expect(advanceStory(playedTo('nilo-1', steps[0].id), catalog, solvingAction('nilo', steps[0])).state.stories.nilo.step).toBe(steps[1].id);
   });
 });
 
@@ -199,6 +199,20 @@ describe('the trips of the story of Nilo', () => {
     );
 
     expect(legs.length).toBeGreaterThan(3);
+    expect(missed).toEqual([]);
+  });
+
+  it('stop beside the box of the party, which is in full view, near enough to pick it up', () => {
+    const area = buildCityArea(catalog, [], {});
+    const graph = buildStreetGraph([catalog.pieces.town]);
+    const { guide } = steps.find(({ id }) => id === 'party-box')!;
+    const visitables = listVisitables(catalog, playedTo('nilo-3', 'party-box'));
+    const missed = [park.door, catalog.places.home.door].flatMap((from) =>
+      paces(SPEEDS.city)
+        .map(({ rate, speed }) => simulateTrip(from, findRoute(graph, from, guide, area), area, speed, 1 / rate).at)
+        .filter((at) => nearestVisitable({ area: 'town', ...at }, visitables, catalog)?.id !== 'bunting-box'),
+    );
+
     expect(missed).toEqual([]);
   });
 

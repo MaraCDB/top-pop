@@ -28,9 +28,11 @@ export function interactWithStory(story: string, state: GameState, catalog: Cata
 }
 
 function storyOfResident(resident: string, state: GameState, catalog: Catalog): string | undefined {
-  const awaited = scenesInProgress(state, catalog).find(({ step }) => 'resident' in step && step.resident === resident);
-  const toStart = openScenes(state, catalog).find(({ story, isStarted }) => !isStarted && catalog.stories[story].leader === resident);
-  return (awaited ?? toStart)?.story;
+  const scenes = openScenes(state, catalog).filter(({ story, step, isStarted }) =>
+    isStarted ? 'resident' in step && step.resident === resident : catalog.stories[story].leader === resident,
+  );
+  const scene = scenes.find(({ story }) => story === state.followed) ?? scenes.find(({ isStarted }) => isStarted) ?? scenes[0];
+  return scene?.story;
 }
 
 function storyAtDoor({ front }: Visitable, state: GameState, catalog: Catalog): string | undefined {

@@ -3,8 +3,8 @@ import { distanceBetween, toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, isUncovered, SPEEDS } from './movement';
 import { SHAPE_NAMES, SLOT_NAMES, VARIANT_NAMES } from './names';
 import { findBlockedSteps } from './playthrough';
-import type { Catalog, Condition, Line, LookLayer, PlaceSheet, Point, SceneNode, ShapeName, SheetFolder, Spot, Step, StorySheet } from './sheets';
-import { EXIT_REACH, exitOf, nearestVisitable, visitUsableNode } from './spots';
+import type { Catalog, Change, Condition, Line, LookLayer, PlaceSheet, Point, SceneNode, ShapeName, SheetFolder, Spot, Step, StorySheet } from './sheets';
+import { EXIT_REACH, exitOf, frontOfPerson, nearestVisitable, visitUsableNode, type Visitable } from './spots';
 import { buildStreetGraph, findDetachedStreets, findRoute } from './streets';
 import { simulateTrip, type Trip } from './trips';
 
@@ -55,6 +55,7 @@ function createReachCheck(catalog: Catalog): (spot: Spot) => boolean {
 export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): string[] {
   const errors: string[] = [];
   const nodeFiles = new Map<string, string>();
+  const nodeShapes = new Map<string, ShapeName>();
   const chapterFiles = new Map<string, string>();
 
   const report = (file: string, field: string, message: string) => errors.push(`${file}, campo ${field}: ${message}`);
@@ -88,6 +89,11 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     const known = VARIANT_NAMES[shape];
     if (known && variant !== undefined && variant !== HIDDEN) checkReference(file, field, `l'aspetto di ${shape}`, known.includes(variant), variant);
   }
+  function checkChange(file: string, field: string, { node, variant }: Change) {
+    checkNodeReference(file, `${field}.node`, node);
+    const shape = nodeShapes.get(node);
+    if (shape) checkVariant(file, `${field}.variant`, shape, variant);
+  }
   const checkSlot = (file: string, field: string, slot: string) =>
     checkReference(file, field, 'il colore', (SLOT_NAMES as readonly string[]).includes(slot), slot);
 
@@ -116,6 +122,10 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     });
   }
 
+  function checkUsualLine(file: string, field: string, lines: Line[]) {
+    if (lines.every(({ when }) => when)) report(file, field, 'serve almeno una frase senza "when"');
+  }
+
   function checkCondition(file: string, field: string, condition: Condition) {
     if (condition.unrolled !== undefined) checkSheetReference(file, `${field}.unrolled`, 'il pezzo', 'pieces', condition.unrolled);
     for (const resident of Object.keys(condition.stars ?? {})) {
@@ -123,9 +133,24 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     }
   }
 
-  function checkSpot(file: string, field: string, spot: Spot) {
-    const exists = Object.hasOwn(catalog.pieces, spot.area) || findZone(spot.area, catalog) !== undefined;
-    checkReference(file, `${field}.area`, "l'area", exists, spot.area);
+  const isKnownArea = (area: string) => Object.hasOwn(catalog.pieces, area) || findZone(area, catalog) !== undefined;
+  const checkSpot = (file: string, field: string, { area }: Spot) => checkReference(file, `${field}.area`, "l'area", isKnownArea(area), area);
+  const isInReach = (spot: Spot, visitable: Visitable) => nearestVisitable(spot, [visitable], catalog) !== null;
+
+  function checkMeeting(file: string, field: string, { guide, cast }: Step, resident: string) {
+    const at = cast?.find((actor) => actor.resident === resident)?.at ?? catalog.residents[resident]?.at;
+    if (!at || !isKnownArea(at.area) || !isKnownArea(guide.area)) return;
+    if (!isInReach(guide, { kind: 'resident', id: resident, front: frontOfPerson(at) })) {
+      report(file, `${field}.guide`, `la guida è troppo lontana da "${resident}"`);
+    }
+  }
+
+  function checkSearch(file: string, field: string, { guide, at, object, isInSight }: Extract<Step, { kind: 'find' }>) {
+    if (isInSight) {
+      if (!isInReach(guide, { kind: 'object', id: object, front: at })) report(file, `${field}.guide`, "dalla guida non si raccoglie l'oggetto, che è in vista");
+    } else if (guide.area === at.area && distanceBetween(guide, at) < MIN_GUIDE_DISTANCE) {
+      report(file, `${field}.guide`, `la guida è a meno di ${MIN_GUIDE_DISTANCE} unità dall'oggetto da trovare`);
+    }
   }
 
   function checkNode(file: string, field: string, node: SceneNode) {
@@ -135,6 +160,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     if (node.label !== undefined) checkText(file, `${field}.label`, node.label);
     if (node.name !== undefined) checkText(file, `${field}.name`, node.name);
     checkLines(file, `${field}.lines`, node.lines ?? []);
+    if (node.lines && node.leadsTo === undefined) checkUsualLine(file, `${field}.lines`, node.lines);
   }
 
   function checkInterior(file: string, place: PlaceSheet) {
@@ -186,17 +212,14 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
       case 'deliver':
         checkSheetReference(file, `${field}.resident`, "l'abitante", 'residents', step.resident);
         checkTextList(file, `${field}.lines`, step.lines);
+        checkMeeting(file, field, step, step.resident);
         break;
-      case 'find': {
+      case 'find':
         checkShape(file, `${field}.shape`, step.shape);
         checkSpot(file, `${field}.at`, step.at);
         checkText(file, `${field}.line`, step.line);
-        const distance = Math.hypot(step.guide.x - step.at.x, step.guide.z - step.at.z);
-        if (step.guide.area === step.at.area && distance < MIN_GUIDE_DISTANCE) {
-          report(file, `${field}.guide`, `la guida è a meno di ${MIN_GUIDE_DISTANCE} unità dall'oggetto da trovare`);
-        }
+        checkSearch(file, field, step);
         break;
-      }
       case 'choose':
         checkSheetReference(file, `${field}.resident`, "l'abitante", 'residents', step.resident);
         checkText(file, `${field}.question`, step.question);
@@ -205,8 +228,9 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
         step.options.forEach(({ text, reply, change }, index) => {
           checkText(file, `${field}.options.${index}.text`, text);
           checkText(file, `${field}.options.${index}.reply`, reply);
-          if (change) checkNodeReference(file, `${field}.options.${index}.change.node`, change.node);
+          if (change) checkChange(file, `${field}.options.${index}.change`, change);
         });
+        checkMeeting(file, field, step, step.resident);
         break;
       case 'use':
         checkNodeReference(file, `${field}.node`, step.node);
@@ -245,7 +269,10 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     ...sheetsOf('surprises').map(({ file, sheet }) => ({ file, field: 'node', nodes: [sheet.node] })),
   ];
   for (const { file, field, nodes } of nodeLists) {
-    nodes.forEach((node, index) => claimId(nodeFiles, 'nodo', node.id, file, `${field}.${index}.id`));
+    nodes.forEach((node, index) => {
+      claimId(nodeFiles, 'nodo', node.id, file, `${field}.${index}.id`);
+      nodeShapes.set(node.id, node.shape);
+    });
   }
   for (const { file, sheet } of sheetsOf('stories')) {
     sheet.chapters.forEach((chapter, index) => claimId(chapterFiles, 'capitolo', chapter.id, file, `chapters.${index}.id`));
@@ -283,6 +310,8 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     checkLines(file, 'lines', sheet.lines);
     if (sheet.lockedLine !== undefined) checkText(file, 'lockedLine', sheet.lockedLine);
     else if (sheet.kind === 'closed') report(file, 'lockedLine', 'un luogo chiuso vuole la sua frase');
+    const isAlwaysOpen = sheet.interior !== undefined && Object.keys(sheet.opens).length === 0;
+    if (sheet.lockedLine === undefined && !isAlwaysOpen) checkUsualLine(file, 'lines', sheet.lines);
     if (sheet.boardNote !== undefined) checkText(file, 'boardNote', sheet.boardNote);
     if ((sheet.kind === 'room' || sheet.kind === 'lookout') && !sheet.interior) {
       report(file, 'interior', `un luogo di tipo ${sheet.kind} vuole un interno`);
@@ -297,6 +326,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
       checkReference(file, 'home', 'la casa', nodeFiles.has(sheet.home) || Object.hasOwn(catalog.places, sheet.home), sheet.home);
     }
     checkLines(file, 'lines', sheet.lines);
+    if (!sheet.onlyInStory) checkUsualLine(file, 'lines', sheet.lines);
     checkLines(file, 'boardNotes', sheet.boardNotes);
   }
 
@@ -317,7 +347,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
         claimId(stepFiles, 'passo', step.id, file, `${field}.steps.${index}.id`);
         checkStep(file, `${field}.steps.${index}`, step);
       });
-      chapter.changes.forEach(({ node }, index) => checkNodeReference(file, `${field}.changes.${index}.node`, node));
+      chapter.changes.forEach((change, index) => checkChange(file, `${field}.changes.${index}`, change));
       chapter.rewards.forEach((item, index) => checkReward(file, `${field}.rewards.${index}`, sheet, chapter.id, item));
     });
   }

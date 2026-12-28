@@ -93,7 +93,7 @@ describe('createGame', () => {
     const unsubscribe = game.onEvent(listener);
 
     game.story({ type: 'start', story: 'nilo' });
-    game.story({ type: 'talk', resident: 'nilo' });
+    game.story({ type: 'talk', story: 'nilo', resident: 'nilo' });
 
     expect(listener.mock.calls).toEqual([
       [{ type: 'chapterStarted', story: 'nilo', id: 'nilo-1' }],
@@ -110,7 +110,7 @@ describe('createGame', () => {
   it('tells every listener the events in order, even when one plays on while they are sent', () => {
     const game = startGame(new FakeStorage());
     const playOn = vi.fn((event: GameEvent) => {
-      if (event.type === 'chapterStarted') game.story({ type: 'talk', resident: 'nilo' });
+      if (event.type === 'chapterStarted') game.story({ type: 'talk', story: 'nilo', resident: 'nilo' });
       if (event.type === 'stepDone' && event.id === 'ask') game.story({ type: 'take', object: 'lost-flower' });
     });
     const heard: string[] = [];
@@ -127,7 +127,7 @@ describe('createGame', () => {
     const game = startGame(new FakeStorage());
     const heard: string[] = [];
     game.onEvent(({ type }) => void heard.push(type));
-    game.subscribe(() => game.story({ type: 'talk', resident: 'nilo' }));
+    game.subscribe(() => game.story({ type: 'talk', story: 'nilo', resident: 'nilo' }));
 
     game.story({ type: 'start', story: 'nilo' });
 
@@ -152,7 +152,7 @@ describe('createGame', () => {
     const failing = game.onEvent(() => {
       throw new Error('broken listener');
     });
-    expect(() => game.story({ type: 'talk', resident: 'nilo' })).toThrow('broken listener');
+    expect(() => game.story({ type: 'talk', story: 'nilo', resident: 'nilo' })).toThrow('broken listener');
     failing();
     returning.mockClear();
     game.story({ type: 'take', object: 'lost-flower' });
