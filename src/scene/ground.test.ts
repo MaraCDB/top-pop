@@ -1,8 +1,8 @@
-import { Box3, BoxGeometry, Vector3 } from 'three';
+import { Box3, BoxGeometry, Mesh, Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
-import { distanceBetween, isInside, smoothOutline } from '../core/geometry';
-import type { SlotName } from '../core/sheets';
+import { distanceBetween, isInside, smoothOutline, toWorld } from '../core/geometry';
+import type { Point, SlotName } from '../core/sheets';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
 import { groundWork, isRolledAtFirst, openJoint } from './ground';
@@ -17,6 +17,12 @@ function boundsOf(parts: ReturnType<typeof partsOf>, slot: SlotName): Box3 {
     bounds.union(geometry.boundingBox!);
   }
   return bounds;
+}
+
+function heightAt(parts: ReturnType<typeof partsOf>, slot: SlotName, { x, z }: Point): number {
+  const fromAbove = new Raycaster(new Vector3(x, 10, z), new Vector3(0, -1, 0));
+  const meshes = parts.filter((part) => part.slot === slot).map(({ geometry }) => new Mesh(geometry));
+  return fromAbove.intersectObjects(meshes)[0]?.point.y ?? -Infinity;
 }
 
 describe('groundWork', () => {
@@ -91,6 +97,29 @@ describe('the ground of the beach', () => {
     const strip = new Box3(new Vector3(0, -1, -1.99), new Vector3(32.99, 1, 1.99));
 
     expect(pools.map((pool) => boundsOf([pool], 'water').intersectsBox(strip))).toEqual([false, false, false]);
+  });
+
+  it('covers the grass of the town where the two meet, and stays under its street', () => {
+    const townParts = partsOf(town, []);
+    const [beachEdge, townEdge] = [beach, town].map(({ outline }) => smoothOutline(outline));
+    const shared = Array.from({ length: 27 }, (_, row) => row - 13)
+      .flatMap((z) => Array.from({ length: 31 }, (_, column) => ({ x: column * 0.05 - 1, z })))
+      .map((point) => ({ point, inTown: toWorld(beach.anchor, point) }))
+      .filter(({ point, inTown }) => isInside(beachEdge, point) && isInside(townEdge, inTown));
+    const heights = shared.map(({ point, inTown }) => ({
+      z: point.z,
+      sand: heightAt(parts, 'beach-sand', point),
+      grass: heightAt(townParts, 'grass', inTown),
+      kerb: heightAt(townParts, 'kerb', inTown),
+      asphalt: heightAt(townParts, 'asphalt', inTown),
+    }));
+    const onStreet = heights.filter(({ kerb }) => kerb > -Infinity);
+
+    expect(new Set(heights.map(({ z }) => z)).size).toBe(27);
+    expect(Math.min(...heights.map(({ sand, grass }) => sand - grass))).toBeGreaterThan(0.005);
+    expect(new Set(onStreet.map(({ z }) => z))).toEqual(new Set([-3, -2, -1, 0, 1, 2, 3]));
+    expect(Math.min(...onStreet.map(({ sand, kerb }) => kerb - sand))).toBeGreaterThan(0.005);
+    expect(Math.min(...onStreet.filter(({ z }) => Math.abs(z) < 2.5).map(({ sand, asphalt }) => asphalt - sand))).toBeGreaterThan(0.005);
   });
 });
 

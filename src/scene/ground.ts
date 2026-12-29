@@ -11,7 +11,7 @@ const KERB_WIDTH = STREET_WIDTH + 0.9;
 export const CARPET_THICKNESS = 2;
 const CARPET_BEVEL = 0.5;
 const STREET_SPACING = 0.5;
-const HEIGHTS = { path: 0.02, water: 0.03, kerb: 0.03, asphalt: 0.07, marking: 0.11 };
+const HEIGHTS = { sand: 0.01, path: 0.02, water: 0.03, kerb: 0.03, asphalt: 0.07, marking: 0.11 };
 const DASH = { every: 6, length: 3, width: 0.28 };
 const JUNCTION_REACH = 1.6;
 const JUNCTION_CLEARANCE = 4;
@@ -39,6 +39,7 @@ const nearestOf = (points: StreetPoint[], spot: Point) =>
 function carpet(edge: Vector2[], slot: SlotName, isJoined: boolean): Part {
   const ground = part(extrude(new Shape(edge), CARPET_THICKNESS, CARPET_BEVEL), slot, [0, -CARPET_THICKNESS / 2, 0], { rotation: LYING });
   if (isJoined) flattenJoint(ground.geometry);
+  if (slot !== 'grass') ground.geometry.translate(0, HEIGHTS.sand, 0);
   return ground;
 }
 
@@ -141,7 +142,7 @@ function layPath(place: PlaceSheet, streetPoints: StreetPoint[]): Part {
 }
 
 /**
- * Returns the pieces of work that build the ground of a carpet: the carpet itself with its water, one street at a time, then crossings and paths to the doors. A place that is not a shop has a path as long as the way to the street, and a crossing there. A piece that opens later is flat on the side of its anchor, where it goes under the city.
+ * Returns the pieces of work that build the ground of a carpet: the carpet itself with its water, one street at a time, then crossings and paths to the doors. A place that is not a shop has a path as long as the way to the street, and a crossing there. A piece that opens later is flat on the side of its anchor, where it meets the city, and one that is not grass lies just above the grass of the city, under its streets.
  */
 export function groundWork({ outline, streets, opens, ground = 'grass', water = [] }: PieceSheet, places: PlaceSheet[]): (() => Part[])[] {
   const samples = streets.map((street) => sampleStreet(street, STREET_SPACING));
