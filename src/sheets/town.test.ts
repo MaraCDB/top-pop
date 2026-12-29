@@ -68,7 +68,7 @@ describe('the town', () => {
       pizzeria: ['shop', 'town', 25, -12],
       newsstand: ['shop', 'town', 6.4, -13.75],
       bakery: ['shop', 'town', -29.25, 8.5],
-      'flower-shop': ['shop', 'town', -44, 8.5],
+      'flower-shop': ['room', 'town', -44, 8.5],
       tower: ['room', 'wood', 10, -10.2],
     });
   });
@@ -137,7 +137,7 @@ describe('the town', () => {
 
   it('has a sentence for everything the player can visit', () => {
     const state = { ...newGame(), unrolled: Object.keys(pieces) };
-    const things = listVisitables(catalog, state).filter(({ kind }) => kind !== 'resident');
+    const things = listVisitables(catalog, state).filter(({ kind, playsGame }) => kind !== 'resident' && !playsGame);
     const visits = things.map((visitable) => ({ ...visitable, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
     const isPassage = ({ id, leadsTo }: (typeof visits)[number]) => leadsTo !== undefined || findZone(id, catalog) !== undefined;
 
@@ -234,7 +234,7 @@ describe('the shopkeepers', () => {
   const keepers = Object.values(catalog.residents).filter(({ home, onlyInStory }) => onlyInStory && places[home!].kind === 'shop');
 
   it('stand beside the door of their shop, not on it, and only in a story', () => {
-    expect(keepers.map(({ home }) => home).sort()).toEqual(['bakery', 'flower-shop', 'newsstand', 'pizzeria']);
+    expect(keepers.map(({ home }) => home).sort()).toEqual(['bakery', 'newsstand', 'pizzeria']);
     for (const { home, at } of keepers) {
       const { door } = places[home!];
       expect(at.area).toBe(places[home!].at.area);

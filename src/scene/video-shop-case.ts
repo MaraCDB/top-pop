@@ -1,6 +1,6 @@
 import type { SlotName } from '../core/sheets';
 import { ball, box, mat, part, placement, placeParts, SIDES, slab, star, tube, TURNED_TO_FRONT, type Part } from './kit';
-import type { ToyStyle } from './toy-style';
+import { WARM_NIGHT_LIGHT, type ToyStyle } from './toy-style';
 
 const INNER_WIDTH = 18.4;
 const WALL = { front: -1.6, height: 6.9 };
@@ -74,5 +74,5 @@ export const videoShopStyle: ToyStyle = {
   backstage,
   scenery: () => [...tiles(), ...rug()],
   lamps: LANTERNS.map((x) => ({ x, z: 1.4 })),
-  nightLight: { hemisphere: 1.15, sun: 0.95, sunColor: '#ffc98a' },
+  nightLight: WARM_NIGHT_LIGHT,
 };

@@ -3,9 +3,8 @@
   "name": "Fiorenza",
   "look": { "skin": "#f0c19c", "hairStyle": "ponytail", "hairColor": "#f2c14e", "top": "#16918d", "bottom": "#ffc629", "accessory": "none" },
   "presence": "day",
-  "home": "flower-shop",
-  "at": { "area": "town", "x": -42.5, "z": 11.9 },
-  "onlyInStory": true,
+  "home": null,
+  "at": { "area": "town", "x": -45.7, "z": 12.6 },
   "lines": [
     { "text": "Parla piano, per favore: le violette stanno facendo il riposino." }
   ],

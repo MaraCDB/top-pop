@@ -5,6 +5,7 @@ import type { Crown, LightLook, Look, PlaceSheet, Point, RoomSize, SceneNode, Sh
 import { DOORMAT, exitOf } from '../core/spots';
 import { bakeParts } from './bake';
 import { overshoot } from './easing';
+import { flowerShopStyle } from './flower-shop-case';
 import { homeStyle } from './home-case';
 import { ball, box, frame, part, placement, placeParts, ring, SIDES, slab, type Part } from './kit';
 import { createLampHalos } from './lights';
@@ -86,7 +87,9 @@ const PLAIN_STYLE: ToyStyle = {
   nightLight: {},
 };
 
-const STYLES: Partial<Record<ShapeName, ToyStyle>> = {
+const VARIANT_STYLES: Record<string, ToyStyle> = { 'flower-shop': flowerShopStyle };
+
+const SHAPE_STYLES: Partial<Record<ShapeName, ToyStyle>> = {
   'lunch-basket': {
     shell: 'coral-dark',
     front: 'coral',
@@ -140,7 +143,7 @@ function frontParts({ front, floor, radius, facade }: ToyStyle, { width, depth }
  * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true. `lightFor` gives the light of a look as it is inside, where the lamps of the place can make the night warmer. `pieces` tells how the pieces of the city are, for a place from which they can be seen.
  */
 export function createPlaceView(place: PlaceSheet, palette: Palette, pieces: LookoutPiece[] = []): PlaceView {
-  const style = STYLES[place.shape] ?? PLAIN_STYLE;
+  const style = VARIANT_STYLES[place.variant ?? ''] ?? SHAPE_STYLES[place.shape] ?? PLAIN_STYLE;
   const nodes = listZones(place).flatMap((zone) => zone.nodes.map((node) => ({ node, isBalcony: zone.isBalcony })));
   const size = roomSize(place);
   const door = exitOf(place);

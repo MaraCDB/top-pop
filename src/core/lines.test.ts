@@ -91,7 +91,9 @@ describe('pickLine', () => {
 
   describe('with the sentences of the shops', () => {
     const starry = { ...catalog, stories: tinyCatalog().stories };
-    const shops = Object.values(catalog.places).filter(({ kind }) => kind === 'shop');
+    const florist = catalog.places['flower-shop'];
+    const shelf = florist.interior!.nodes.find(({ id }) => id === 'flower-shelf')!;
+    const shops = [...Object.values(catalog.places).filter(({ kind }) => kind === 'shop'), { ...florist, lines: shelf.lines! }];
     const star = { nilo: { done: ['nilo-1'], step: null, hint: 1 as const, choices: {} } };
     const states: [string, GameState][] = [
       ['by day', newGame()],

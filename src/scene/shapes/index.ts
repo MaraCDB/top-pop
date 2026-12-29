@@ -2,6 +2,7 @@ import { SHAPE_NAMES } from '../../core/names';
 import type { ShapeName } from '../../core/sheets';
 import type { ShapeBuilder } from '../kit';
 import { friendHouse, house, tower } from './buildings';
+import { flowerBench, flowerBuckets, flowerShelf, leafyPlant, wateringCan } from './flower-shop';
 import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
@@ -76,6 +77,11 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'leaf-rug': leafRug,
   'small-lantern': smallLantern,
   'tower-model': towerModel,
+  'flower-bench': flowerBench,
+  'flower-shelf': flowerShelf,
+  'flower-buckets': flowerBuckets,
+  'watering-can': wateringCan,
+  'leafy-plant': leafyPlant,
 };
 
 const hideable =

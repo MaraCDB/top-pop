@@ -8,7 +8,7 @@ import { createWorld, type World, type WorldEvent } from '../scene/world';
 import v1 from '../save/fixtures/v1.json';
 import { SAVE_KEY } from '../save/storage';
 import { FakeStorage } from '../test/fake-storage';
-import { findStep, talkStep } from '../test/with-steps';
+import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { App } from './App';
 import { loadCatalog } from './catalog';
 import { hasRoomForFrames, hasTouch, onRoomForFramesChange, reloadPage } from './device';
@@ -1345,7 +1345,7 @@ describe('App', () => {
   });
 
   describe('with a guest game', () => {
-    const POT = { id: 'flower-bench', name: 'Vasco', shape: 'bush', x: 0, z: 0, playsGame: 'flower-shop' } as const;
+    const POT = { id: 'pot-at-home', name: 'Vasco', shape: 'bush', x: 0, z: 0, playsGame: 'flower-shop' } as const;
     const GARDEN = { garden: ['rosa'], potStyles: [null], foundSeeds: [] };
     const { home } = catalog.places;
     const withPot: Catalog = { ...catalog, places: { ...catalog.places, home: { ...home, interior: { ...home.interior!, nodes: [POT] } } } };
@@ -1476,6 +1476,68 @@ describe('App', () => {
       await act(async () => {});
       expect(openGuest).toHaveBeenCalledOnce();
       expect(potButton()).toBeTruthy();
+    });
+
+    it.each<[string, () => unknown]>([
+      ['Esc', () => pressKey('Escape')],
+      ['B', () => fireEvent.pointerDown(document.querySelector('[data-key=Escape]')!, { button: 0 })],
+    ])('closes with %s the notice that Vasco sleeps, and stays in the room', async (_, cancel) => {
+      await playWithVasco();
+      act(() => setup().onError());
+      wait();
+      cancel();
+      await act(async () => {});
+
+      expect(sleeping()).toBeNull();
+      expect(potButton()).toBeTruthy();
+      expect(world.leave).not.toHaveBeenCalled();
+      expect(openGuest).toHaveBeenCalledOnce();
+    });
+
+    describe('opens a thing', () => {
+      const SENTENCE = 'Una frase del parco.';
+      const { park } = catalog.places;
+      const withPassages: Catalog = {
+        ...withPot,
+        places: {
+          ...withPot.places,
+          home: { ...home, interior: { ...home.interior!, nodes: [{ ...POT, leadsTo: 'home-balcony' }] } },
+          park: { ...park, lines: [{ text: SENTENCE }] },
+        },
+      };
+
+      async function playAt(where: Spot, played: Pick<Game, 'catalog' | 'state'>) {
+        game = createGame(played.catalog, storage, () => new Date());
+        game.change(() => ({ ...played.state, where }));
+        world.visitables = listVisitables(played.catalog, played.state);
+        world.status.where = where;
+        await play();
+      }
+
+      it('for the story that needs it, before the game', async () => {
+        await playAt(inFront, withSteps(withPot, [useStep(POT.id)]));
+        fireEvent.click(visitButton(texts.use)!);
+        await act(async () => {});
+
+        expect(panel()!.textContent).toContain('Fatto.');
+        expect(openGuest).not.toHaveBeenCalled();
+      });
+
+      it('for its game, before the way through', async () => {
+        await playAt(inFront, { catalog: withPassages, state: newGame() });
+        fireEvent.click(potButton()!);
+
+        expect(openGuest).toHaveBeenCalledOnce();
+        expect(world.enter).not.toHaveBeenCalled();
+      });
+
+      it('for the way through, before its sentence', async () => {
+        await playAt(visitPlace(park).front, { catalog: withPassages, state: newGame() });
+        fireEvent.click(visitButton('Entra: Parco')!);
+
+        expect(world.enter).toHaveBeenCalledExactlyOnceWith('park');
+        expect(screen.queryByText(SENTENCE)).toBeNull();
+      });
     });
 
     it('is not closed by the late answer of the game opened before', async () => {

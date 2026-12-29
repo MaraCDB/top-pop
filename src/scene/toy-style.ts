@@ -20,6 +20,11 @@ export interface ToyStyle {
 }
 
 /**
+ * The light of a room whose lamps make the night warmer.
+ */
+export const WARM_NIGHT_LIGHT: Partial<LightLook> = { hemisphere: 1.15, sun: 0.95, sunColor: '#ffc98a' };
+
+/**
  * How much higher than the room its balcony is.
  */
 export const BALCONY_HEIGHT = 5;

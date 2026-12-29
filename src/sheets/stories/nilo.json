@@ -255,7 +255,7 @@
           "kind": "deliver",
           "goal": "Porta il cono a Fiorenza, la fioraia: Nilo vuole sapere se è buono.",
           "hints": ["Il negozio dei fiori è a sinistra, oltre il forno, in fondo alla città.", "Cerca la scritta «Fioraio». Fiorenza è accanto alla porta."],
-          "guide": { "area": "town", "x": -44.2, "z": 13.3 },
+          "guide": { "area": "town", "x": -47.4, "z": 14 },
           "object": "first-cone",
           "resident": "florist",
           "lines": [

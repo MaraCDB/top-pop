@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.mocked(createSignTexture).mockReset().mockImplementation(async () => new Texture() as SignTexture);
 });
 
-const { park, home, tower, 'video-shop': videoShop } = loadCatalog().places;
+const { park, home, tower, 'video-shop': videoShop, 'flower-shop': flowerShop } = loadCatalog().places;
 const night = resolveLook(layersFor({ ...newGame(), time: 'night' }, loadCatalog(), new Date(2026, 5, 1)));
 const warmth = (sunColor: string) => {
   const { r, b } = new Color(sunColor);
@@ -221,6 +221,29 @@ describe('createPlaceView', () => {
       const { view } = build(videoShop);
 
       expect(view.lightFor(BASE_LOOK)).toBe(BASE_LOOK.light);
+      expect(warmth(view.lightFor(night).sunColor)).toBeGreaterThan(warmth(night.light.sunColor));
+    });
+  });
+
+  describe('the flower shop', () => {
+    it('has a solid to tap for each of its things, all on the floor', () => {
+      const { view } = build(flowerShop);
+
+      expect(view.bodies.map(({ id }) => id)).toEqual(flowerShop.interior!.nodes.map(({ id }) => id));
+      for (const { id, mesh } of view.bodies) expect(new Box3().setFromObject(mesh).min.y, id).toBeLessThan(0.4);
+    });
+
+    it('has a case of its own, not the one of the other houses', () => {
+      const verticesOf = (place: PlaceSheet) => meshesOf(build(place).view.root).reduce((total, { geometry }) => total + geometry.getAttribute('position').count, 0);
+
+      expect(verticesOf(flowerShop)).toBeGreaterThan(verticesOf({ ...flowerShop, variant: undefined }));
+    });
+
+    it('has at night the same warm light as the video shop, and by day the one of the city', () => {
+      const { view } = build(flowerShop);
+
+      expect(view.lightFor(BASE_LOOK)).toBe(BASE_LOOK.light);
+      expect(view.lightFor(night)).toEqual(build(videoShop).view.lightFor(night));
       expect(warmth(view.lightFor(night).sunColor)).toBeGreaterThan(warmth(night.light.sunColor));
     });
   });

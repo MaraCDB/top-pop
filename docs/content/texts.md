@@ -478,12 +478,14 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 ## Fioraio (`places/flower-shop`)
 
-- Frase: Le margherite si girano sempre verso la pala eolica. Chissà che cosa vedono.
-- Frase: Un cactus ha vinto la gara di abbracci. Nessuno ha voluto arrivare secondo.
-- Frase (di notte): Di notte i girasoli chiudono gli occhi. Domani ricominciano a cercare il sole.
-- Frase (primavera): È primavera: i tulipani sono arrivati tutti insieme e adesso litigano per la vetrina.
-- Frase (da 1 stelle con nilo): Qualcuno ha ordinato un mazzo di margherite per il chiosco dei gelati.
-- Frase (da 3 stelle con nilo): La fioraia ha dedicato un vaso a Nilo. La pianta cresce solo se le racconti una barzelletta.
+- `flower-shelf`, nome: Mensola dei vasi
+- `flower-shelf`, frase: Le margherite si girano sempre verso la pala eolica. Chissà che cosa vedono.
+- `flower-shelf`, frase: Un cactus ha vinto la gara di abbracci. Nessuno ha voluto arrivare secondo.
+- `flower-shelf`, frase (di notte): Di notte i girasoli chiudono gli occhi. Domani ricominciano a cercare il sole.
+- `flower-shelf`, frase (primavera): È primavera: i tulipani sono arrivati tutti insieme e adesso litigano per la vetrina.
+- `flower-shelf`, frase (da 1 stelle con nilo): Qualcuno ha ordinato un mazzo di margherite per il chiosco dei gelati.
+- `flower-shelf`, frase (da 3 stelle con nilo): La fioraia ha dedicato un vaso a Nilo. La pianta cresce solo se le racconti una barzelletta.
+- `flower-bench`, nome: Vasco
 
 ## Casa tua (`places/home`)
 
