@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { canGoFullScreen, goFullScreen, hasRoomForFrames, hasTouch, keepSaves, onFullScreenChange, onPageLeft, onRoomForFramesChange, prefersLessMotion } from './device';
+import { canGoFullScreen, goFullScreen, hasBrowserBars, hasRoomForFrames, hasTouch, keepSaves, onBrowserBarsChange, onFullScreenChange, onPageLeft, onRoomForFramesChange, prefersLessMotion } from './device';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -81,6 +81,39 @@ describe('full screen', () => {
     stop();
     document.dispatchEvent(new Event('fullscreenchange'));
     for (const query of queries.values()) query.dispatchEvent(new Event('change'));
+    expect(listener).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([true, false, undefined])('is the end of the bars of the browser, as the installed game is, also where a page cannot ask for it (%s)', (isEnabled) => {
+    setPage(isEnabled);
+    expect(hasBrowserBars()).toBe(true);
+    matching = [MOUSE];
+    expect(hasBrowserBars()).toBe(true);
+    matching = [WITHOUT_BROWSER_BARS];
+    expect(hasBrowserBars()).toBe(false);
+    matching = [];
+    setPage(isEnabled, document.documentElement);
+    expect(hasBrowserBars()).toBe(false);
+  });
+
+  it.each([true, false, undefined])('tells when the bars of the browser go and come back, until it is stopped (%s)', (isEnabled) => {
+    setPage(isEnabled);
+    const listener = vi.fn();
+    const stop = onBrowserBarsChange(listener);
+    setPage(isEnabled, document.documentElement);
+    document.dispatchEvent(new Event('fullscreenchange'));
+    setPage(isEnabled);
+    document.dispatchEvent(new Event('fullscreenchange'));
+    const query = queries.get(WITHOUT_BROWSER_BARS)!;
+    matching = [WITHOUT_BROWSER_BARS];
+    query.dispatchEvent(new Event('change'));
+    matching = [];
+    query.dispatchEvent(new Event('change'));
+    expect(listener.mock.calls).toEqual([[false], [true], [false], [true]]);
+
+    stop();
+    document.dispatchEvent(new Event('fullscreenchange'));
+    query.dispatchEvent(new Event('change'));
     expect(listener).toHaveBeenCalledTimes(4);
   });
 

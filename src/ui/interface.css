@@ -90,6 +90,7 @@
   touch-action: manipulation;
 }
 
+.page-top,
 .first-row {
   display: contents;
 }
@@ -204,6 +205,12 @@ header {
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.without-ribbon .back,
+.without-ribbon .full-screen,
+.without-ribbon ~ .frame-switch {
+  top: calc(14px + env(safe-area-inset-top));
 }
 
 .btn.main {
@@ -813,6 +820,16 @@ nav button {
     gap: 8px;
     align-self: flex-start;
     margin: 14px 0 -58px max(16px, env(safe-area-inset-left));
+  }
+
+  .without-ribbon .first-row {
+    margin-top: calc(14px + env(safe-area-inset-top));
+    margin-bottom: calc(-58px - env(safe-area-inset-top));
+  }
+
+  .without-ribbon ~ .device,
+  .page-top:empty ~ .device {
+    border-top: env(safe-area-inset-top) solid var(--ink);
   }
 
   .back,

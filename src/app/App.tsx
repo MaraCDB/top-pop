@@ -23,7 +23,7 @@ import { StoryPanels } from '../ui/StoryPanels';
 import { cancelEarlyTap, dropEarlyTap, useTapSettle } from '../ui/use-tap-settle';
 import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
-import { hasTouch, reloadPage } from './device';
+import { hasBrowserBars, hasTouch, onBrowserBarsChange, reloadPage } from './device';
 import type { Game } from './game';
 import type { Installer } from './install';
 import { startLoop } from './loop';
@@ -48,6 +48,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   const canvas = useRef<HTMLCanvasElement>(null);
   const [controls] = useState(createControls);
   const [isTouch] = useState(hasTouch);
+  const [hasBars, setHasBars] = useState(hasBrowserBars);
   const { frame, chooseFrame } = useFrame(storage);
   const { world, progress, failure } = useWorld(canvas, game, !isTouch);
   const [isLoopBroken, setIsLoopBroken] = useState(false);
@@ -100,6 +101,8 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
 
   useEffect(() => controls.listenToKeyboard(), [controls]);
 
+  useEffect(() => onBrowserBarsChange(setHasBars), []);
+
   useLayoutEffect(() => {
     if (screen === 'stale') return controls.connect({ steer() {}, confirm: continueHere, cancel() {} });
     if (screen === 'broken') return controls.connect({ steer() {}, confirm: reload, cancel() {} });
@@ -121,13 +124,15 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
 
   return (
     <>
-      <DevelopmentRibbon texts={texts} />
-      {screen !== 'guest' && (
-        <div class="first-row" onClickCapture={cancelTapOnExit} onTouchEndCapture={cancelTapOnExit}>
-          <BackToLab texts={texts} />
-          <FullScreenButton texts={texts} />
-        </div>
-      )}
+      <div class={hasBars ? 'page-top' : 'page-top without-ribbon'} onClickCapture={cancelTapOnExit} onTouchEndCapture={cancelTapOnExit}>
+        {hasBars && screen !== 'guest' && <DevelopmentRibbon texts={texts} />}
+        {screen !== 'guest' && (
+          <div class="first-row">
+            <BackToLab texts={texts} />
+            <FullScreenButton texts={texts} />
+          </div>
+        )}
+      </div>
       {frame && <FrameSwitch texts={texts} frame={frame} onChoose={chooseFrame} />}
       <ConsoleFrame controls={controls} frame={frame}>
         <canvas ref={canvas} role="img" aria-label={place ? game.catalog.places[place].name : texts['city-view']} onPointerDownCapture={dropEarlyTap(settle)} />

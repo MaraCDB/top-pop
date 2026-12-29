@@ -98,6 +98,7 @@ describe('App', () => {
         fail = () => act(async () => reject(new Error('no WebGL')));
       });
     });
+    vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: false }));
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -1347,6 +1348,80 @@ describe('App', () => {
     });
   });
 
+  describe('the ribbon of the development', () => {
+    const query = Object.assign(new EventTarget(), { matches: false });
+    const ribbon = () => document.querySelector('.ribbon');
+    const hasRowAtTheTop = () => document.querySelector('.without-ribbon .first-row') !== null;
+    const setFullScreen = (element: Element | null) => Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: element });
+    const changeFullScreen = (element: Element | null) => {
+      setFullScreen(element);
+      act(() => void document.dispatchEvent(new Event('fullscreenchange')));
+    };
+    const changeDisplayMode = (isWithoutBars: boolean) => {
+      query.matches = isWithoutBars;
+      act(() => void query.dispatchEvent(new Event('change')));
+    };
+    const showIn = (mode: string) => vi.stubGlobal('matchMedia', (asked: string) => Object.assign(new EventTarget(), { matches: asked.includes(`(display-mode: ${mode})`) }));
+
+    beforeEach(() => {
+      query.matches = false;
+      vi.stubGlobal('matchMedia', () => query);
+    });
+
+    afterEach(() => {
+      for (const name of ['fullscreenEnabled', 'fullscreenElement']) Reflect.deleteProperty(document, name);
+    });
+
+    it.each([
+      ['a computer', false, true],
+      ['an iPhone, which has no full screen', true, undefined],
+    ])('is in the page of a browser on %s', async (_, isTouch, isEnabled) => {
+      Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: isEnabled });
+      showIn('browser');
+      vi.mocked(hasTouch).mockReturnValue(isTouch);
+      await play();
+      expect(ribbon()).toBeTruthy();
+      expect(hasRowAtTheTop()).toBe(false);
+    });
+
+    it.each(['standalone', 'fullscreen'])('is not in the installed game (%s), where the first row takes its place', async (mode) => {
+      showIn(mode);
+      await play();
+      expect(ribbon()).toBeNull();
+      expect(hasRowAtTheTop()).toBe(true);
+      expect(screen.getByRole('link', { name: texts['back-to-lab'] })).toBeTruthy();
+    });
+
+    it('is not there when the game starts in full screen', async () => {
+      setFullScreen(document.documentElement);
+      await play();
+      expect(ribbon()).toBeNull();
+    });
+
+    it('goes and comes back while playing, with full screen and with the bars of the browser', async () => {
+      await play();
+      for (const change of [() => changeFullScreen(document.documentElement), () => changeDisplayMode(true)]) {
+        change();
+        expect(ribbon()).toBeNull();
+        expect(hasRowAtTheTop()).toBe(true);
+        changeFullScreen(null);
+        changeDisplayMode(false);
+        expect(ribbon()).toBeTruthy();
+        expect(hasRowAtTheTop()).toBe(false);
+      }
+    });
+
+    it('stops listening when the page goes away', () => {
+      const listeners = [vi.spyOn(document, 'addEventListener'), vi.spyOn(query, 'addEventListener')];
+      const { unmount } = render(<App game={game} />);
+      const signals = listeners.flatMap(({ mock }) => mock.calls.filter(([type]) => type === 'fullscreenchange' || type === 'change').map(([, , options]) => (options as AddEventListenerOptions).signal!));
+      expect(signals.map(({ aborted }) => aborted)).toEqual([false, false]);
+      act(() => void unmount());
+      expect(signals.map(({ aborted }) => aborted)).toEqual([true, true]);
+      listeners.forEach((listener) => listener.mockRestore());
+    });
+  });
+
   describe('with a guest game', () => {
     const POT = { id: 'pot-at-home', name: 'Vasco', shape: 'bush', x: 0, z: 0, playsGame: 'flower-shop' } as const;
     const GARDEN = { garden: ['rosa'], potStyles: [null], foundSeeds: [] };
@@ -1358,6 +1433,7 @@ describe('App', () => {
     const handle = { key: vi.fn(), pause: vi.fn(), close: vi.fn() };
     const guest = () => screen.queryByText(texts['guest-loading']);
     const sleeping = () => screen.queryByText(texts['guest-failed']);
+    const ribbon = () => document.querySelector('.ribbon');
     const potButton = () => visitButton('Gioca con Vasco');
     const setup = (opening = 0) => openGuest.mock.calls[opening][0];
     const pressA = () => {
@@ -1400,6 +1476,20 @@ describe('App', () => {
       world.frame.mockClear();
       vi.advanceTimersByTime(FRAME * 3);
       expect(world.frame).not.toHaveBeenCalled();
+    });
+
+    it('hides the ribbon of the development while it is open, and only then', async () => {
+      await playWithVasco();
+      expect(ribbon()).toBeNull();
+      act(() => setup().onClose());
+      expect(ribbon()).toBeTruthy();
+
+      wait();
+      fireEvent.click(potButton()!);
+      expect(ribbon()).toBeNull();
+      act(() => setup(1).onError());
+      expect(sleeping()).toBeTruthy();
+      expect(ribbon()).toBeTruthy();
     });
 
     it('opens once with two fast taps, also when the game sends its state', async () => {
@@ -1501,19 +1591,22 @@ describe('App', () => {
       const EXIT_SETTLED = 1000;
       const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
       const fullScreenButton = () => screen.getByRole('button', { name: texts['full-screen'] });
-      const followsLabLink = () => {
-        const link = screen.getByRole('link', { name: texts['back-to-lab'] });
-        link.setAttribute('href', '#');
-        return fireEvent.click(link);
-      };
+      const followsLinks = () =>
+        [texts['back-to-lab'], texts['development-site']].map((name) => {
+          const link = screen.getByRole('link', { name });
+          link.setAttribute('href', '#');
+          link.removeAttribute('target');
+          return fireEvent.click(link);
+        });
 
       beforeEach(() => {
         vi.mocked(canGoFullScreen).mockReturnValue(true);
       });
 
-      it('has a link and a button that work at once before any game', () => {
+      it('has links and a button that work at once before any game', () => {
         render(<App game={game} />);
-        expect(followsLabLink()).toBe(true);
+        expect(ribbon()).toBeTruthy();
+        expect(followsLinks()).toEqual([true, true]);
         fireEvent.click(fullScreenButton());
         expect(goFullScreen).toHaveBeenCalledOnce();
       });
@@ -1529,13 +1622,13 @@ describe('App', () => {
         const pressWithSecondFinger = () => fireEvent.touchEnd(fullScreenButton(), { touches: [{}] });
 
         advance(EXIT_SETTLED - 1);
-        expect(followsLabLink()).toBe(false);
+        expect(followsLinks()).toEqual([false, false]);
         fireEvent.click(fullScreenButton());
         pressWithSecondFinger();
         expect(goFullScreen).not.toHaveBeenCalled();
 
         advance(1);
-        expect(followsLabLink()).toBe(true);
+        expect(followsLinks()).toEqual([true, true]);
         fireEvent.click(fullScreenButton());
         pressWithSecondFinger();
         expect(goFullScreen).toHaveBeenCalledTimes(2);

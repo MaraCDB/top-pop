@@ -34,11 +34,32 @@ export function onRoomForFramesChange(listener: (hasRoom: boolean) => void): () 
 }
 
 /**
+ * Tells whether the game is played in the page of a browser, with its bars around: false in full screen, however it started, and in the installed game.
+ */
+export function hasBrowserBars(): boolean {
+  return !document.fullscreenElement && !window.matchMedia(WITHOUT_BROWSER_BARS).matches;
+}
+
+function listenToDisplay(listener: () => void, queries: string[]): () => void {
+  const listening = new AbortController();
+  const { signal } = listening;
+  document.addEventListener('fullscreenchange', listener, { signal });
+  for (const query of queries) window.matchMedia(query).addEventListener('change', listener, { signal });
+  return () => listening.abort();
+}
+
+/**
+ * Calls the listener with the answer of `hasBrowserBars` whenever it may have changed, and returns the function that stops it.
+ */
+export function onBrowserBarsChange(listener: (hasBars: boolean) => void): () => void {
+  return listenToDisplay(() => listener(hasBrowserBars()), [WITHOUT_BROWSER_BARS]);
+}
+
+/**
  * Tells whether the page can go to full screen and would gain from it: false in full screen, in the installed game, on a computer with a mouse and on an iPhone, which does not have it.
  */
 export function canGoFullScreen(): boolean {
-  if (document.fullscreenEnabled !== true || document.fullscreenElement) return false;
-  return !window.matchMedia(WITHOUT_BROWSER_BARS).matches && !window.matchMedia(MOUSE).matches;
+  return document.fullscreenEnabled === true && hasBrowserBars() && !window.matchMedia(MOUSE).matches;
 }
 
 /**
@@ -46,12 +67,7 @@ export function canGoFullScreen(): boolean {
  */
 export function onFullScreenChange(listener: (canGo: boolean) => void): () => void {
   if (document.fullscreenEnabled !== true) return () => {};
-  const listening = new AbortController();
-  const { signal } = listening;
-  const tell = () => listener(canGoFullScreen());
-  document.addEventListener('fullscreenchange', tell, { signal });
-  for (const query of [WITHOUT_BROWSER_BARS, MOUSE]) window.matchMedia(query).addEventListener('change', tell, { signal });
-  return () => listening.abort();
+  return listenToDisplay(() => listener(canGoFullScreen()), [WITHOUT_BROWSER_BARS, MOUSE]);
 }
 
 /**
