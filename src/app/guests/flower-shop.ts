@@ -4,6 +4,7 @@ import type { ControlKey } from '../controls';
 import type { GuestHandle, GuestSetup } from './index';
 
 const LAB_KEY = 'fiori.v1';
+const MAX_STATE_LENGTH = 100_000;
 
 const KEYS: Record<ControlKey, FlowerShopKey> = {
   ArrowUp: 'ArrowUp',
@@ -16,7 +17,7 @@ const KEYS: Record<ControlKey, FlowerShopKey> = {
 
 function canBeSaved(state: unknown): state is FlowerShopState {
   try {
-    return isFlowerShopState(state) && JSON.stringify(state) !== undefined;
+    return isFlowerShopState(state) && JSON.stringify(state).length <= MAX_STATE_LENGTH;
   } catch {
     return false;
   }
@@ -31,7 +32,7 @@ function readLabGame(): unknown {
 }
 
 /**
- * Opens "Il vaso di Vasco" in the container with the flowers of the save, and saves every state it sends until it closes or `close` is called. A state that could not be written in the save is ignored.
+ * Opens "Il vaso di Vasco" in the container with the flowers of the save, and saves every state it sends until it closes or `close` is called. A state that could not be written in the save, or that is longer than 100,000 characters, is ignored.
  * The first time, when the save has no flowers yet, the game starts from the ones grown on the Lab in the same browser, which are only read.
  * The sound and the calm setting are the ones in force at the opening.
  */

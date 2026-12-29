@@ -20,7 +20,7 @@ import { NoteButton } from '../ui/MissionNote';
 import { Notice } from '../ui/Notice';
 import { Signs } from '../ui/Signs';
 import { StoryPanels } from '../ui/StoryPanels';
-import { dropEarlyTap, useTapSettle } from '../ui/use-tap-settle';
+import { cancelEarlyTap, dropEarlyTap, useTapSettle } from '../ui/use-tap-settle';
 import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
 import { hasTouch, reloadPage } from './device';
@@ -55,7 +55,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
   const { isUnrolling, hasNews } = useUnrolling(world);
-  const { guest, hasFailed, container, open: openGuest, dismissFailure } = useGuest(game, controls);
+  const { guest, hasFailed, container, open: openGuest, dismissFailure, settleExit } = useGuest(game, controls);
   const { texts } = game.catalog;
 
   let screen: Screen = isUnrolling ? 'unrolling' : 'playing';
@@ -91,6 +91,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
       stop();
       story.goToSign(sign);
     })();
+  const cancelTapOnExit = cancelEarlyTap(settleExit);
   const steer = (direction: Point | null) => {
     if (direction && document.activeElement instanceof HTMLElement) document.activeElement.blur();
     world?.steer(direction);
@@ -122,7 +123,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
     <>
       <DevelopmentRibbon texts={texts} />
       {screen !== 'guest' && (
-        <div class="first-row">
+        <div class="first-row" onClickCapture={cancelTapOnExit} onTouchEndCapture={cancelTapOnExit}>
           <BackToLab texts={texts} />
           <FullScreenButton texts={texts} />
         </div>

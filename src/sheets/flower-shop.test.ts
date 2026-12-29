@@ -59,12 +59,17 @@ describe('Fiorenza', () => {
     expect(floristIn(at('night', awaited))).toBeUndefined();
   });
 
-  it('has the sign of the story that looks for her over herself, not over the door', () => {
-    const state = at('day', awaited);
-    const [sign] = visibleSigns(state, catalog).filter((candidate) => candidate.kind === 'story' && candidate.resident === florist.id);
+  it.each<[Time, Time | null]>([
+    ['day', null],
+    ['night', 'day'],
+  ])('has the sign of the story that looks for her at her place, not over the door: by %s it asks for %s', (time, needs) => {
+    const signs = visibleSigns(at(time, awaited), catalog).filter((candidate) => candidate.kind === 'story' && candidate.resident === florist.id);
 
-    expect(sign.spot).toEqual(florist.at);
-    expect(nearestFrom(besideFlorist, state)).toMatchObject({ kind: 'resident', id: florist.id, isNeeded: true });
+    expect(signs).toEqual([expect.objectContaining({ spot: florist.at, needs })]);
+  });
+
+  it('is needed by the story that looks for her', () => {
+    expect(nearestFrom(besideFlorist, at('day', awaited))).toMatchObject({ kind: 'resident', id: florist.id, isNeeded: true });
   });
 
   it('blocks no story', () => {
@@ -109,7 +114,7 @@ describe('the room of the flower shop', () => {
     expect(missed).toEqual([]);
   });
 
-  it.each(Object.entries(SPEEDS.room))('keeps Vasco within reach of whoever goes on pushing against the bench, %s', (_, speed) => {
+  it.each(Object.entries(SPEEDS.room))('keeps Vasco within reach of whoever walks straight up from the entry and goes on pushing against the bench, %s', (_, speed) => {
     let walker = createWalker(entry);
     for (let frame = 0; frame < 180; frame++) walker = stepWalker(walker, { direction: { x: 0, z: -1 }, speed }, room, 1 / 60).walker;
 

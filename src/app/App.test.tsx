@@ -11,7 +11,7 @@ import { FakeStorage } from '../test/fake-storage';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { App } from './App';
 import { loadCatalog } from './catalog';
-import { hasRoomForFrames, hasTouch, onRoomForFramesChange, reloadPage } from './device';
+import { canGoFullScreen, goFullScreen, hasRoomForFrames, hasTouch, onRoomForFramesChange, reloadPage } from './device';
 import { createGame, type Game } from './game';
 import { GUESTS } from './guests';
 import { createInstaller, type Installer } from './install';
@@ -20,6 +20,8 @@ vi.mock('../scene/world', () => ({ createWorld: vi.fn() }));
 vi.mock('./guests', () => ({ GUESTS: { 'flower-shop': vi.fn() } }));
 vi.mock('./device', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./device')>()),
+  canGoFullScreen: vi.fn(),
+  goFullScreen: vi.fn(),
   hasTouch: vi.fn(),
   hasRoomForFrames: vi.fn(),
   onRoomForFramesChange: vi.fn(),
@@ -79,6 +81,7 @@ describe('App', () => {
     world.status.where = WHERE;
     world.status.isTravelling = false;
     world.visitables = visitables;
+    vi.mocked(canGoFullScreen).mockReturnValue(false);
     vi.mocked(hasTouch).mockReturnValue(false);
     vi.mocked(hasRoomForFrames).mockReturnValue(false);
     vi.mocked(onRoomForFramesChange).mockImplementation((listener) => {
@@ -1492,6 +1495,64 @@ describe('App', () => {
       expect(potButton()).toBeTruthy();
       expect(world.leave).not.toHaveBeenCalled();
       expect(openGuest).toHaveBeenCalledOnce();
+    });
+
+    describe('under its way out', () => {
+      const EXIT_SETTLED = 1000;
+      const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+      const fullScreenButton = () => screen.getByRole('button', { name: texts['full-screen'] });
+      const followsLabLink = () => {
+        const link = screen.getByRole('link', { name: texts['back-to-lab'] });
+        link.setAttribute('href', '#');
+        return fireEvent.click(link);
+      };
+
+      beforeEach(() => {
+        vi.mocked(canGoFullScreen).mockReturnValue(true);
+      });
+
+      it('has a link and a button that work at once before any game', () => {
+        render(<App game={game} />);
+        expect(followsLabLink()).toBe(true);
+        fireEvent.click(fullScreenButton());
+        expect(goFullScreen).toHaveBeenCalledOnce();
+      });
+
+      it.each<[string, () => void]>([
+        ['the player leaves', () => act(() => setup().onClose())],
+        ['an error', () => act(() => setup().onError())],
+        ['another tab has newer progress', saveInAnotherTab],
+      ])('ignores the taps for 1000 ms when it closes because of: %s', async (_, close) => {
+        await playWithVasco();
+        advance(EXIT_SETTLED);
+        close();
+        const pressWithSecondFinger = () => fireEvent.touchEnd(fullScreenButton(), { touches: [{}] });
+
+        advance(EXIT_SETTLED - 1);
+        expect(followsLabLink()).toBe(false);
+        fireEvent.click(fullScreenButton());
+        pressWithSecondFinger();
+        expect(goFullScreen).not.toHaveBeenCalled();
+
+        advance(1);
+        expect(followsLabLink()).toBe(true);
+        fireEvent.click(fullScreenButton());
+        pressWithSecondFinger();
+        expect(goFullScreen).toHaveBeenCalledTimes(2);
+      });
+
+      it('leaves the other buttons of the city at 400 ms', async () => {
+        await playWithVasco();
+        act(() => setup().onClose());
+
+        advance(SETTLED - 1);
+        fireEvent.click(potButton()!);
+        expect(openGuest).toHaveBeenCalledOnce();
+
+        advance(1);
+        fireEvent.click(potButton()!);
+        expect(openGuest).toHaveBeenCalledTimes(2);
+      });
     });
 
     describe('opens a thing', () => {

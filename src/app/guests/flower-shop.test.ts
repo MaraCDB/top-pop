@@ -87,6 +87,18 @@ describe('openFlowerShopGuest', () => {
     expect(game.saveStatus).toBe('saved');
   });
 
+  it('refuses a state longer than 100,000 characters', () => {
+    const emptyNote = JSON.stringify({ ...GARDEN, note: '' }).length;
+    const gardenOf = (length: number) => ({ ...GARDEN, note: 'x'.repeat(length - emptyNote) });
+    const { receive } = openShop();
+    receive('state', { state: gardenOf(100_001) });
+    expect(game.state.flowerShop.state).toBeNull();
+
+    receive('state', { state: gardenOf(100_000) });
+    expect(game.state.flowerShop.state).toEqual(gardenOf(100_000));
+    expect(game.saveStatus).toBe('saved');
+  });
+
   it('gives the game its own names for the keys', () => {
     const { handle, messages } = openShop();
     const keys: ControlKey[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape'];

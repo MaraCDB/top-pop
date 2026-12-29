@@ -4,8 +4,8 @@ import { dropEarlyTap, useTapSettle } from './use-tap-settle';
 
 const onTap = vi.fn();
 
-function View({ view }: { view: string }) {
-  const settle = useTapSettle(view);
+function View({ view, settleMs }: { view: string; settleMs?: number }) {
+  const settle = useTapSettle(view, settleMs);
   return <button onClick={settle(onTap)}>{view}</button>;
 }
 
@@ -31,6 +31,20 @@ describe('useTapSettle', () => {
     rerender(<View view="notice" />);
 
     vi.advanceTimersByTime(399);
+    tap();
+    expect(onTap).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    tap();
+    expect(onTap).toHaveBeenCalledOnce();
+  });
+
+  it('waits as long as it is told', () => {
+    const { rerender } = render(<View view="city" settleMs={1000} />);
+    vi.advanceTimersByTime(1000);
+    rerender(<View view="notice" settleMs={1000} />);
+
+    vi.advanceTimersByTime(999);
     tap();
     expect(onTap).not.toHaveBeenCalled();
 
