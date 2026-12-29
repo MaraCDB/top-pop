@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { canGoFullScreen, goFullScreen, hasBrowserBars, hasRoomForFrames, hasTouch, keepSaves, onBrowserBarsChange, onFullScreenChange, onPageLeft, onRoomForFramesChange, prefersLessMotion } from './device';
+import { canGoFullScreen, goFullScreen, hasBrowserBars, hasRoomForFrames, hasTouch, isInstalledGame, keepSaves, onBrowserBarsChange, onFullScreenChange, onPageLeft, onRoomForFramesChange, prefersLessMotion } from './device';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -17,6 +17,7 @@ function showPage(visibility: DocumentVisibilityState) {
 
 const WITHOUT_BROWSER_BARS = '(display-mode: fullscreen), (display-mode: standalone)';
 const MOUSE = '(hover: hover) and (pointer: fine)';
+const TOUCH = '(pointer: coarse)';
 
 describe('full screen', () => {
   let matching: string[];
@@ -94,6 +95,18 @@ describe('full screen', () => {
     matching = [];
     setPage(isEnabled, document.documentElement);
     expect(hasBrowserBars()).toBe(false);
+  });
+
+  it.each([
+    ['the page of a browser', false, [TOUCH], false],
+    ['an app in its own window', true, ['(display-mode: standalone)'], false],
+    ['an app on the whole screen of a phone', true, ['(display-mode: fullscreen)', TOUCH], false],
+    ['the full screen that the page asked for on a phone', false, ['(display-mode: fullscreen)', TOUCH], true],
+    ['the full screen of F11 on a computer with a mouse', false, ['(display-mode: fullscreen)', MOUSE], false],
+  ])('knows the installed game: %s (%s)', (_, isInstalled, answers, hasElement) => {
+    matching = answers;
+    setPage(true, hasElement ? document.documentElement : null);
+    expect(isInstalledGame()).toBe(isInstalled);
   });
 
   it.each([true, false, undefined])('tells when the bars of the browser go and come back, until it is stopped (%s)', (isEnabled) => {

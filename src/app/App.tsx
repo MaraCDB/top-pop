@@ -23,7 +23,7 @@ import { StoryPanels } from '../ui/StoryPanels';
 import { cancelEarlyTap, dropEarlyTap, useTapSettle } from '../ui/use-tap-settle';
 import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
-import { hasBrowserBars, hasTouch, onBrowserBarsChange, reloadPage } from './device';
+import { hasBrowserBars, hasTouch, isInstalledGame, onBrowserBarsChange, reloadPage } from './device';
 import type { Game } from './game';
 import type { Installer } from './install';
 import { startLoop } from './loop';
@@ -48,6 +48,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   const canvas = useRef<HTMLCanvasElement>(null);
   const [controls] = useState(createControls);
   const [isTouch] = useState(hasTouch);
+  const [isInstalled] = useState(isInstalledGame);
   const [hasBars, setHasBars] = useState(hasBrowserBars);
   const { frame, chooseFrame } = useFrame(storage);
   const { world, progress, failure } = useWorld(canvas, game, !isTouch);
@@ -126,7 +127,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
     <>
       <div class={hasBars ? 'page-top' : 'page-top without-ribbon'} onClickCapture={cancelTapOnExit} onTouchEndCapture={cancelTapOnExit}>
         {hasBars && screen !== 'guest' && <DevelopmentRibbon texts={texts} />}
-        {screen !== 'guest' && (
+        {screen !== 'guest' && !isInstalled && (
           <div class="first-row">
             <BackToLab texts={texts} />
             <FullScreenButton texts={texts} />

@@ -1379,7 +1379,9 @@ describe('App', () => {
       query.matches = isWithoutBars;
       act(() => void query.dispatchEvent(new Event('change')));
     };
-    const showIn = (mode: string) => vi.stubGlobal('matchMedia', (asked: string) => Object.assign(new EventTarget(), { matches: asked.includes(`(display-mode: ${mode})`) }));
+    const showIn = (mode: string, pointer = 'fine') => vi.stubGlobal('matchMedia', (asked: string) => Object.assign(new EventTarget(), { matches: asked.includes(`(display-mode: ${mode})`) || asked === `(pointer: ${pointer})` }));
+    const labLink = () => screen.queryByRole('link', { name: texts['back-to-lab'] });
+    const firstRow = () => document.querySelector('.first-row');
 
     beforeEach(() => {
       query.matches = false;
@@ -1402,12 +1404,52 @@ describe('App', () => {
       expect(hasRowAtTheTop()).toBe(false);
     });
 
-    it.each(['standalone', 'fullscreen'])('is not in the installed game (%s), where the first row takes its place', async (mode) => {
-      showIn(mode);
+    it.each([
+      ['standalone', 'fine'],
+      ['standalone', 'coarse'],
+      ['fullscreen', 'coarse'],
+    ])('is not in the installed game (%s, %s pointer), which has no first row and no way back to the Lab', async (mode, pointer) => {
+      showIn(mode, pointer);
+      render(<App game={game} storage={storage} />);
+      const expectNoRow = () => {
+        expect(ribbon()).toBeNull();
+        expect(labLink()).toBeNull();
+        expect(firstRow()).toBeNull();
+      };
+      expect(loadingBar()).toBeTruthy();
+      expectNoRow();
+
+      await finish();
+      expect(loadingBar()).toBeNull();
+      expectNoRow();
+
+      saveInAnotherTab();
+      expect(screen.getByRole('alertdialog')).toBeTruthy();
+      expectNoRow();
+    });
+
+    it('keeps the way back to the Lab after the full screen button of the game, also while the browser is entering full screen', async () => {
+      showIn('browser', 'coarse');
+      vi.mocked(canGoFullScreen).mockReturnValue(true);
+      await play();
+      fireEvent.click(screen.getByRole('button', { name: texts['full-screen'] }));
+      expect(goFullScreen).toHaveBeenCalledOnce();
+      showIn('fullscreen', 'coarse');
+      changeFullScreen(null);
+      expect(ribbon()).toBeNull();
+      expect(labLink()).toBeTruthy();
+      changeFullScreen(document.documentElement);
+      expect(ribbon()).toBeNull();
+      expect(labLink()).toBeTruthy();
+      expect(firstRow()!.firstElementChild).toBe(labLink());
+    });
+
+    it('keeps the way back to the Lab on a computer in the full screen of F11', async () => {
+      showIn('fullscreen', 'fine');
       await play();
       expect(ribbon()).toBeNull();
+      expect(labLink()).toBeTruthy();
       expect(hasRowAtTheTop()).toBe(true);
-      expect(screen.getByRole('link', { name: texts['back-to-lab'] })).toBeTruthy();
     });
 
     it('is not there when the game starts in full screen', async () => {

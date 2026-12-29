@@ -56,6 +56,14 @@ export function onBrowserBarsChange(listener: (hasBars: boolean) => void): () =>
 }
 
 /**
+ * Tells whether the game runs as an installed web app. A full screen of the browser does not count: neither the one asked for by the page, nor the one a computer with a mouse enters with F11.
+ */
+export function isInstalledGame(): boolean {
+  if (window.matchMedia('(display-mode: standalone)').matches) return true;
+  return window.matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement && hasTouch();
+}
+
+/**
  * Tells whether the page can go to full screen and would gain from it: false in full screen, in the installed game, on a computer with a mouse and on an iPhone, which does not have it.
  */
 export function canGoFullScreen(): boolean {
