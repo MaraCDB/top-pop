@@ -100,6 +100,48 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - Risposta `waves`: Le onde
 - Ines: Le onde! Allora quello è il mare. E in città il mare non c’è! Appendo le tue foto. Il poster è per te.
 
+### 3. Il mare arrotolato
+
+#### `sea-ines`
+
+- Obiettivo: Torna da Ines alla videoteca: ha capito qualcosa della cassetta.
+- Aiuto: La videoteca è la videocassetta viola gigante, vicino alla piazza.
+- Aiuto: Ines è dentro il negozio, accanto al banco.
+- Ines: Ci ho pensato tutta la notte. Per filmare i tetti così, bisogna stare molto in alto.
+- Ines: E qual è il posto più alto di Top Pop Ville? La torretta del bosco!
+- Ines: Teo dice che lassù c’è una custodia vuota. E la mia cassetta è senza custodia…
+- Ines: Porto io la cassetta. Ci vediamo in cima!
+
+#### `sea-case`
+
+- Obiettivo: Sali sulla torretta e prova la cassetta nella custodia vuota.
+- Aiuto: La torretta è nel bosco, in cima al sentiero: toccala per salire.
+- Aiuto: La custodia è a sinistra, vicino alla leva della lampada.
+- Frase: Clic! La cassetta ci sta giusta giusta. Ma la «A» cucita sopra non è di Ines: di chi sarà? Resta un mistero.
+
+#### `sea-telescope`
+
+- Obiettivo: Guarda dal cannocchiale: da quassù si vede dove finisce la città.
+- Aiuto: Il cannocchiale è viola, a destra di Ines.
+- Aiuto: Punta a sinistra, verso il rotolo in fondo alla strada.
+- Frase: Ecco il rotolo a sinistra della città. Un momento… lì sotto spunta una riga tutta azzurra!
+
+#### `sea-ines-tower`
+
+- Obiettivo: Racconta a Ines che cosa hai visto, sulla torretta.
+- Aiuto: La torretta è nel bosco, in cima al sentiero.
+- Aiuto: Ines è al centro della torretta.
+- Ines: Azzurro, sotto il rotolo? Allora il mare non è sparito. È arrotolato!
+- Ines: Chi ha filmato la cassetta era proprio quassù, quando quel pezzo di città era ancora aperto.
+- Ines: Voglio rivedere la fine del nastro. Il televisore di casa tua è perfetto: ti aspetto lì!
+
+#### `sea-television`
+
+- Obiettivo: Vai a casa tua e guarda la cassetta sul televisore, insieme a Ines.
+- Aiuto: Casa tua è il televisore gigante, sulla sinistra della città.
+- Aiuto: Il televisore è in fondo al salotto, al centro.
+- Frase: Eccolo, il mare! È tutto sotto quel rotolo. Ines ti regala un videoregistratore: così lo rivedi quando vuoi.
+
 ## Storia di Nilo (`stories/nilo`)
 
 ### 1. Il barattolo viola
@@ -421,6 +463,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 ## Duilio (`residents/baker`)
 
 - Frase: Buongiorno! Il pane di oggi è di ottimo umore.
+- Frase (dopo la storia ines): Se c’è il mare, ci vuole la focaccia. È una regola del pane.
 
 ## Fiorenza (`residents/florist`)
 
@@ -433,8 +476,10 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - Frase: I film belli si guardano due volte: una per la storia e una per i cappelli.
 - Frase (di notte): Di notte la videoteca è silenziosa. Si sente solo il televisore che fa «bzzz».
 - Frase (da 1 stelle con ines): Ho riguardato la cassetta anche oggi. Vedere la città dall’alto mi fa il solletico alla pancia.
+- Frase (dopo la storia ines): Adesso abito nella casetta blu. Sono tre minuti a piedi, quattro se saluto tutti.
+- Frase (dopo la storia ines): Il mare era arrotolato! Da oggi guardo anche sotto il tappeto del salotto.
 - Frase (primavera): In primavera presto tanti film di avventura. Fuori c’è aria di partenza.
-- Frase (estate): D’estate qui dentro fa fresco. Vengono tutti a scegliere un film, piano piano.
+- Frase (estate): D’estate in videoteca fa fresco. Vengono tutti a scegliere un film, piano piano.
 - Frase (autunno): In autunno i film più richiesti sono quelli con la coperta. La coperta la metti tu.
 - Frase (inverno): D’inverno un film e una tazza calda fanno una serata intera.
 
@@ -478,7 +523,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 ## Barca (`places/boat`)
 
-- Quando è chiuso: La barca è in riparazione: c'è ancora un buco grande come una pizza.
+- Quando è chiuso: La barca è in riparazione: c’è ancora un buco grande come una pizza.
 
 ## Fioraio (`places/flower-shop`)
 
@@ -497,8 +542,9 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `wardrobe`, frase: I vestiti sono ancora da stirare. Il ferro fa «psss» e ci mette tutto il tempo che vuole.
 - `wardrobe`, frase: Qui dentro c’è odore di bucato. Le magliette aspettano il loro turno dal ferro da stiro.
 - `home-television`, nome: Televisore
-- `home-television`, frase: Zzz… oggi danno solo puntini bianchi e neri. A guardarli bene, sembrano formiche che ballano.
-- `home-television`, frase: C’è un programma di cucina, ma il cuoco si è bruciato le frittelle. Meglio cambiare canale!
+- `home-television`, frase: Se ti avvicini troppo, ti fa «zzz» e ti solletica il naso.
+- `home-television`, frase: Il programma più visto è quello di cucina: il cuoco brucia sempre le frittelle.
+- `home-television`, frase (dopo la storia ines): Il nastro arriva fino al mare, poi ricomincia dai tetti. Non ci si stanca mai.
 - `home-television`, frase (di notte): A quest’ora il televisore sbadiglia. Anche la sigla si è messa il pigiama.
 - `home-door`, nome: Esci di casa
 - `home-stairs`, nome: Sali sulla balconata
@@ -568,11 +614,11 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `photo-wall`, nome: Pellicola delle foto
 - `photo-wall`, frase: È un pezzo di pellicola gigante. Dentro ci stanno tre foto grandi.
 - `photo-wall`, frase (da 2 stelle con ines): La stella, il campo e la pala eolica. Le tue tre foto stanno proprio bene!
-- `cinema-corner`, nome: Angolo coperto
-- `cinema-corner`, frase: Sotto il telo c’è qualcosa di morbido. Ines dice: «Non è ancora pronto!»
-- `cinema-corner`, frase: Il telo ha i pallini bianchi. Da sotto non spunta niente, nemmeno un indizio.
+- `cinema-corner`, nome: Angolo di Ines
+- `cinema-corner`, frase: Quest’angolo è il preferito di Ines. Dice che è il più morbido del negozio.
+- `cinema-corner`, frase (da 3 stelle con ines): L’angolo cinema è aperto! Due poltrone, i popcorn e nessuno che si siede davanti.
 - `shop-counter`, nome: Banco
-- `shop-counter`, frase: Il campanello fa «din!». Ines arriva sempre al secondo din.
+- `shop-counter`, frase: Il campanello fa «din!». Ines arriva quasi sempre al secondo din.
 - `shop-counter`, frase: Regola della videoteca: chi riporta una cassetta la riporta riavvolta.
 - `video-recorder`, nome: Videoregistratore
 - `video-recorder`, frase: Il videoregistratore mangia le cassette. Poi, per fortuna, le ridà.
@@ -580,7 +626,8 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 ## Spiaggia (`pieces/beach`)
 
-- Quando è arrotolato: Questo pezzo di città è ancora chiuso.
+- Quando è arrotolato: Questo pezzo di città è ancora chiuso. Si srotola quando aiuti Ines a capire la sua cassetta.
+- Quando è pronto: Ines ti ha lasciato il nastro da sciogliere. Pronti a vedere se sotto c’è davvero il mare?
 
 ## Centro (`pieces/town`)
 
@@ -588,7 +635,9 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `house-1`, scritta: Nilo
 - `house-1`, frase: È la casetta verde dietro il parco. Da qui si sente il plin della fontana.
 - `house-1`, frase (dopo la storia nilo): Adesso qui abita Nilo. Dalla finestra esce un profumo di mandarino.
-- `house-2`, frase: Persiane chiuse. Chissà chi verrà ad abitare qui.
+- `house-2`, scritta: Ines
+- `house-2`, frase: È la casetta blu vicino alla videoteca. Il campanello non fa «din»: fa «clic».
+- `house-2`, frase (dopo la storia ines): Adesso qui abita Ines. Sulla porta c’è scritto: «Riavvolgere prima di uscire».
 - `house-3`, scritta: Teo
 - `house-3`, frase: È la casetta rossa con un albero alle spalle. Lui gioca a nascondino, ma spunta sempre da dietro il tetto.
 - `house-3`, frase (di giorno, dopo la storia teo): Adesso qui abita Teo. Di giorno dorme: si sente russare piano piano.
@@ -612,6 +661,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `small-lantern`: Lanterna piccola
 - `tape-stack`: Pila di videocassette
 - `tower-model`: Torretta in miniatura
+- `video-recorder`: Videoregistratore
 
 ## Scritte dello schermo
 

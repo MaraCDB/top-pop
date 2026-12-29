@@ -3,7 +3,6 @@
   "kind": "resident",
   "leader": "ines",
   "signObject": "videotape",
-  "isUnfinished": true,
   "chapters": [
     {
       "id": "ines-1",
@@ -158,6 +157,77 @@
       ],
       "changes": [{ "node": "photo-wall", "variant": "with-photos" }],
       "rewards": ["city-poster"]
+    },
+    {
+      "id": "ines-3",
+      "title": "Il mare arrotolato",
+      "condition": { "stars": { "ines": 2, "teo": 3 } },
+      "steps": [
+        {
+          "id": "sea-ines",
+          "kind": "talk",
+          "goal": "Torna da Ines alla videoteca: ha capito qualcosa della cassetta.",
+          "hints": ["La videoteca è la videocassetta viola gigante, vicino alla piazza.", "Ines è dentro il negozio, accanto al banco."],
+          "guide": { "area": "video-shop", "x": 1.5, "z": 6.3 },
+          "resident": "ines",
+          "lines": [
+            "Ci ho pensato tutta la notte. Per filmare i tetti così, bisogna stare molto in alto.",
+            "E qual è il posto più alto di Top Pop Ville? La torretta del bosco!",
+            "Teo dice che lassù c’è una custodia vuota. E la mia cassetta è senza custodia…",
+            "Porto io la cassetta. Ci vediamo in cima!"
+          ]
+        },
+        {
+          "id": "sea-case",
+          "kind": "use",
+          "goal": "Sali sulla torretta e prova la cassetta nella custodia vuota.",
+          "hints": ["La torretta è nel bosco, in cima al sentiero: toccala per salire.", "La custodia è a sinistra, vicino alla leva della lampada."],
+          "guide": { "area": "tower", "x": -4.1, "z": 2.2 },
+          "cast": [{ "resident": "ines", "at": { "area": "tower", "x": 0.4, "z": 2 } }],
+          "node": "tower-case",
+          "line": "Clic! La cassetta ci sta giusta giusta. Ma la «A» cucita sopra non è di Ines: di chi sarà? Resta un mistero."
+        },
+        {
+          "id": "sea-telescope",
+          "kind": "use",
+          "goal": "Guarda dal cannocchiale: da quassù si vede dove finisce la città.",
+          "hints": ["Il cannocchiale è viola, a destra di Ines.", "Punta a sinistra, verso il rotolo in fondo alla strada."],
+          "guide": { "area": "tower", "x": 5.9, "z": 2.8 },
+          "cast": [{ "resident": "ines", "at": { "area": "tower", "x": 0.4, "z": 2 } }],
+          "node": "tower-telescope",
+          "line": "Ecco il rotolo a sinistra della città. Un momento… lì sotto spunta una riga tutta azzurra!"
+        },
+        {
+          "id": "sea-ines-tower",
+          "kind": "talk",
+          "goal": "Racconta a Ines che cosa hai visto, sulla torretta.",
+          "hints": ["La torretta è nel bosco, in cima al sentiero.", "Ines è al centro della torretta."],
+          "guide": { "area": "tower", "x": -1.3, "z": 3.4 },
+          "cast": [{ "resident": "ines", "at": { "area": "tower", "x": 0.4, "z": 2 } }],
+          "resident": "ines",
+          "lines": [
+            "Azzurro, sotto il rotolo? Allora il mare non è sparito. È arrotolato!",
+            "Chi ha filmato la cassetta era proprio quassù, quando quel pezzo di città era ancora aperto.",
+            "Voglio rivedere la fine del nastro. Il televisore di casa tua è perfetto: ti aspetto lì!"
+          ]
+        },
+        {
+          "id": "sea-television",
+          "kind": "use",
+          "goal": "Vai a casa tua e guarda la cassetta sul televisore, insieme a Ines.",
+          "hints": ["Casa tua è il televisore gigante, sulla sinistra della città.", "Il televisore è in fondo al salotto, al centro."],
+          "guide": { "area": "home", "x": 0.1, "z": 1.5 },
+          "cast": [{ "resident": "ines", "at": { "area": "home", "x": -2.5, "z": 1.4 } }],
+          "node": "home-television",
+          "line": "Eccolo, il mare! È tutto sotto quel rotolo. Ines ti regala un videoregistratore: così lo rivedi quando vuoi."
+        }
+      ],
+      "changes": [
+        { "node": "cinema-corner", "variant": "open" },
+        { "node": "home-television", "variant": "home-city-view" },
+        { "node": "house-2", "variant": "lived-in" }
+      ],
+      "rewards": ["video-recorder"]
     }
   ]
 }

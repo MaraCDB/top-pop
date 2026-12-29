@@ -121,8 +121,8 @@ async function openGame(storage: FakeStorage) {
   await pass(SETTLED);
 }
 
-async function playStory(story: string) {
-  const steps = catalog.stories[story].chapters.flatMap((chapter) => chapter.steps);
+async function playStory(story: string, chapters = catalog.stories[story].chapters) {
+  const steps = chapters.flatMap((chapter) => chapter.steps);
 
   expect(stepNow(story)?.id, 'the first step').toBe(steps[0].id);
   for (const [index, step] of steps.entries()) {
@@ -160,6 +160,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+async function unrollReadyPiece() {
+  await takeMeThere(texts['rolled-zone']);
+  await press(screen.getByRole('button', { name: texts.unroll }));
+  await repeatWhile(() => world().status.view === 'show', () => pass(1000));
+}
+
 it("plays the story of Nilo from the first talk to the open wood, with the real city", { timeout: STORY_TIMEOUT_MS }, async () => {
   await openGame(new FakeStorage());
   await playStory('nilo');
@@ -167,9 +173,7 @@ it("plays the story of Nilo from the first talk to the open wood, with the real 
   expect([...game.state.items].sort()).toEqual(['flavour-poster', 'ice-cream-lamp', 'mini-kiosk']);
   expect(game.state.unrolled).toEqual([]);
 
-  await takeMeThere(texts['rolled-zone']);
-  await press(screen.getByRole('button', { name: texts.unroll }));
-  await repeatWhile(() => world().status.view === 'show', () => pass(1000));
+  await unrollReadyPiece();
   expect(game.state.unrolled).toEqual(['wood']);
   expect(world().status.view).toBe('city');
   expect(console.error).not.toHaveBeenCalled();
@@ -180,12 +184,31 @@ it.each(['ines', 'nilo'])('plays the two chapters of Ines while the story of Nil
   const niloHalfway = playUntil(catalog, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'taste-order' });
   createGame(catalog, storage, () => new Date()).change(() => ({ ...niloHalfway, followed }));
   await openGame(storage);
-  await playStory('ines');
+  await playStory('ines', catalog.stories.ines.chapters.slice(0, 2));
 
   expect(game.state.stories.ines.done).toEqual(['ines-1', 'ines-2']);
   expect([...game.state.items].sort()).toEqual(['city-poster', 'ice-cream-lamp', 'tape-stack']);
   expect(stepNow('nilo')?.id).toBe('taste-order');
   expect(world().status.where.area).toBe('video-shop');
+  expect(console.error).not.toHaveBeenCalled();
+});
+
+it('plays the last chapter of Ines from her shop to the open beach, with the real city', { timeout: STORY_TIMEOUT_MS }, async () => {
+  const storage = new FakeStorage();
+  const start = playUntil(catalog, playUntil(catalog, newGame(), { story: 'ines', chapter: 'ines-2' }), { story: 'teo', chapter: 'teo-3' });
+  createGame(catalog, storage, () => new Date()).change(() => ({ ...start, time: 'day', followed: null }));
+  await openGame(storage);
+  await playStory('ines', catalog.stories.ines.chapters.slice(2));
+
+  expect(game.state.stories.ines.done).toEqual(['ines-1', 'ines-2', 'ines-3']);
+  expect(game.state.items).toEqual([...start.items, 'video-recorder']);
+  expect(game.state.time).toBe('day');
+  expect(world().status.where.area).toBe('home');
+  expect(game.state.unrolled).toEqual(['wood']);
+
+  await unrollReadyPiece();
+  expect(game.state.unrolled).toEqual(['wood', 'beach']);
+  expect(world().status.view).toBe('city');
   expect(console.error).not.toHaveBeenCalled();
 });
 

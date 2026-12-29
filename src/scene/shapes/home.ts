@@ -1,7 +1,7 @@
 import { Shape, Vector2, type BufferGeometry } from 'three';
 import type { SlotName } from '../../core/sheets';
 import { ball, blob, box, extrude, mat, part, placement, placeParts, SIDES, slab, star, tube, TURNED_TO_FRONT, type Part, type ShapeBuilder } from '../kit';
-import { shopTelevision } from './video-shop';
+import { cityFromAbove, shopTelevision } from './video-shop';
 
 const STEPS = 10;
 const STAIRS = { width: 1.7, height: 5, front: 1.9, back: -2.5 };
@@ -54,22 +54,30 @@ export const wardrobe: ShapeBuilder = () => [
   ...placeParts(wardrobeDoor(), placement([-1.42, 2.32, 0.66], [0, -1.9, 0])),
 ];
 
-const homeTelevision = (): Part[] => [
-  ...SIDES.map((side) => part(tube(0.09, 0.06, 0.36, 8), 'ink', [side * 1.05, 0.18, 0.25], { flat: true })),
-  part(box(2.7, 0.85, 1.15, 0.12), 'wood', [0, 0.76, 0]),
-  ...SIDES.flatMap((side) => [
-    part(slab(1.18, 0.55, 0.1, 0.08), 'orange', [side * 0.63, 0.76, 0.58], { flat: true }),
-    part(knob(0.08), 'ink', [side * 0.63, 0.76, 0.66], { flat: true }),
-  ]),
-  part(box(2.3, 1.7, 1, 0.24), 'coral', [0, 2.05, 0]),
-  part(slab(1.6, 1.32, 0.12, 0.26), 'ink', [-0.24, 2.05, 0.5], { flat: true }),
-  part(slab(1.36, 1.08, 0.12, 0.24), 'screen', [-0.24, 2.05, 0.55], { flat: true }),
-  ...Array.from({ length: 14 }, (_, index) =>
+const SCREEN_DOTS = 14;
+const CITY_ON_SCREEN = placement([-0.24, 2.05, 0.61], [0, 0, 0], [0.32, 0.32, 0.6]);
+
+const dots = (): Part[] =>
+  Array.from({ length: SCREEN_DOTS }, (_, index) =>
     part(tube(0.05, 0.05, 0.03, 6), index % 2 ? 'white' : 'ink', [-0.72 + ((index * 0.37) % 0.98), 1.68 + ((index * 0.23) % 0.76), 0.62], {
       ...TURNED_TO_FRONT,
       flat: true,
     }),
-  ),
+  );
+
+const thinPanel: typeof slab = (width, height, depth, radius) => mat(width, height, radius).rotateX(Math.PI / 2).translate(0, 0, depth / 2);
+
+const homeTelevision = (picture: Part[], panel = slab): Part[] => [
+  ...SIDES.map((side) => part(tube(0.09, 0.06, 0.36, 8), 'ink', [side * 1.05, 0.18, 0.25], { flat: true })),
+  part(box(2.7, 0.85, 1.15, 0.12), 'wood', [0, 0.76, 0]),
+  ...SIDES.flatMap((side) => [
+    part(panel(1.18, 0.55, 0.1, 0.08), 'orange', [side * 0.63, 0.76, 0.58], { flat: true }),
+    part(knob(0.08), 'ink', [side * 0.63, 0.76, 0.66], { flat: true }),
+  ]),
+  part(box(2.3, 1.7, 1, 0.24), 'coral', [0, 2.05, 0]),
+  part(panel(1.6, 1.32, 0.12, 0.26), 'ink', [-0.24, 2.05, 0.5], { flat: true }),
+  part(panel(1.36, 1.08, 0.12, 0.24), 'screen', [-0.24, 2.05, 0.55], { flat: true }),
+  ...picture,
   ...[2.45, 2.05].map((y) => part(tube(0.13, 0.13, 0.14, 14), 'yellow', [0.84, y, 0.54], TURNED_TO_FRONT)),
   ...[0, 1, 2].map((index) => part(box(0.3, 0.05, 0.05, 0.02, 1), 'ink', [0.84, 1.72 - index * 0.13, 0.52], { flat: true })),
   part(ball(0.2), 'ink', [0, 2.95, 0], { flat: true }),
@@ -79,7 +87,10 @@ const homeTelevision = (): Part[] => [
   ]),
 ];
 
-export const tvSet: ShapeBuilder = ({ variant }) => (variant ? shopTelevision(variant) : homeTelevision());
+export const tvSet: ShapeBuilder = ({ variant }) => {
+  if (variant === 'home-city-view') return homeTelevision(placeParts(cityFromAbove(), CITY_ON_SCREEN), thinPanel);
+  return variant ? shopTelevision(variant) : homeTelevision(dots());
+};
 
 export const houseDoor: ShapeBuilder = () =>
   placeParts(

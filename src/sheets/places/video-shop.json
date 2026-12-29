@@ -50,15 +50,15 @@
       },
       {
         "id": "cinema-corner",
-        "name": "Angolo coperto",
+        "name": "Angolo di Ines",
         "shape": "cinema-corner",
         "variant": "covered",
         "x": 6.6,
         "z": -0.4,
         "block": { "radius": 2.3 },
         "lines": [
-          { "text": "Sotto il telo c’è qualcosa di morbido. Ines dice: «Non è ancora pronto!»" },
-          { "text": "Il telo ha i pallini bianchi. Da sotto non spunta niente, nemmeno un indizio." }
+          { "text": "Quest’angolo è il preferito di Ines. Dice che è il più morbido del negozio." },
+          { "text": "L’angolo cinema è aperto! Due poltrone, i popcorn e nessuno che si siede davanti.", "when": { "stars": { "resident": "ines", "atLeast": 3 } } }
         ]
       },
       {
@@ -69,7 +69,7 @@
         "z": 6,
         "block": { "radius": 2.4 },
         "lines": [
-          { "text": "Il campanello fa «din!». Ines arriva sempre al secondo din." },
+          { "text": "Il campanello fa «din!». Ines arriva quasi sempre al secondo din." },
           { "text": "Regola della videoteca: chi riporta una cassetta la riporta riavvolta." }
         ]
       },

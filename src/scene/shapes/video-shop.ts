@@ -134,8 +134,39 @@ const DOTS = [
   [1.5, 1.2],
 ];
 
-/** Something for the cinema that is not ready yet, under a cloth with dots and a scalloped hem. */
-export const cinemaCorner: ShapeBuilder = () => [
+const armchair = (): Part[] => [
+  part(box(1.2, 0.5, 1.05, 0.16), 'teal', [0, 0.35, 0]),
+  part(box(1.2, 1.35, 0.4, 0.18), 'teal', [0, 0.95, -0.4]),
+  part(box(0.76, 0.28, 0.8, 0.13), 'teal-light', [0, 0.7, 0.12]),
+  part(box(0.76, 0.76, 0.2, 0.1), 'teal-light', [0, 1.15, -0.2], { flat: true }),
+  ...SIDES.map((side) => part(box(0.26, 0.5, 0.95, 0.13), 'teal', [side * 0.5, 0.8, 0.05])),
+];
+
+const popcornBox = (): Part[] => [
+  part(tube(0.3, 0.21, 0.56, 4), 'white', [0, 0.28, 0], { rotation: [0, Math.PI / 4, 0] }),
+  ...[-0.1, 0.1].map((x) => part(box(0.09, 0.5, 0.02, 0.01, 1), 'red', [x, 0.29, 0.19], { rotation: [0.11, 0, x * -0.7], flat: true })),
+  ...[[-0.13, 0.58, 0.08], [0.12, 0.6, 0.1], [0, 0.7, 0], [-0.1, 0.62, -0.12], [0.13, 0.62, -0.1], [0, 0.6, 0.16]].map(([x, y, z]) => part(blob(0.13, 1), 'butter', [x, y, z], { flat: true })),
+];
+
+const curtain = (side: number): Part[] =>
+  [0, 1, 2].map((fold) => part(tube(0.13, 0.17, 2.75, 12), fold % 2 ? 'coral-dark' : 'coral', [side * (1.72 - fold * 0.22), 1.42, -0.62 + (fold % 2) * 0.06]));
+
+const openCinema = (): Part[] => [
+  part(mat(3.9, 1.8, 0.3), 'purple-dark', [0, 0.03, 0], { flat: true }),
+  part(box(3.7, 2.7, 0.12, 0.05, 1), 'purple', [0, 1.4, -0.82]),
+  ...SIDES.flatMap(curtain),
+  part(box(3.9, 0.42, 0.42, 0.12), 'yellow', [0, 2.95, -0.62]),
+  part(star(0.34, 0.14), 'coral', [0, 2.98, -0.36]),
+  ...SIDES.flatMap((side) => placeParts(armchair(), placement([side * 0.98, 0, 0.1], [0, side * -0.12, 0]))),
+  part(tube(0.3, 0.3, 0.1, 18), 'butter', [0, 0.55, 0.45]),
+  part(tube(0.08, 0.14, 0.5, 10), 'wood', [0, 0.27, 0.45]),
+  ...placeParts(popcornBox(), placement([0, 0.6, 0.45])),
+];
+
+/** The corner for the cinema: under a cloth with dots and a scalloped hem until it is ready, then open. */
+export const cinemaCorner: ShapeBuilder = ({ variant }) => (variant === 'open' ? openCinema() : coveredCinema());
+
+const coveredCinema = (): Part[] => [
   part(box(3.9, 1.9, 1.7, 0.45, 3), 'teal-light', [0, 1, 0]),
   part(cone(0.95, 1.5, 24), 'teal-light', [-0.95, 2.35, -0.1]),
   part(box(1.3, 0.9, 1, 0.3, 3), 'teal-light', [0.9, 2.05, -0.1]),

@@ -11,8 +11,10 @@
     { "text": "I film belli si guardano due volte: una per la storia e una per i cappelli." },
     { "text": "Di notte la videoteca è silenziosa. Si sente solo il televisore che fa «bzzz».", "when": { "time": "night" } },
     { "text": "Ho riguardato la cassetta anche oggi. Vedere la città dall’alto mi fa il solletico alla pancia.", "when": { "stars": { "resident": "ines", "atLeast": 1 } } },
+    { "text": "Adesso abito nella casetta blu. Sono tre minuti a piedi, quattro se saluto tutti.", "when": { "storyDone": "ines" } },
+    { "text": "Il mare era arrotolato! Da oggi guardo anche sotto il tappeto del salotto.", "when": { "storyDone": "ines" } },
     { "text": "In primavera presto tanti film di avventura. Fuori c’è aria di partenza.", "when": { "season": "spring" } },
-    { "text": "D’estate qui dentro fa fresco. Vengono tutti a scegliere un film, piano piano.", "when": { "season": "summer" } },
+    { "text": "D’estate in videoteca fa fresco. Vengono tutti a scegliere un film, piano piano.", "when": { "season": "summer" } },
     { "text": "In autunno i film più richiesti sono quelli con la coperta. La coperta la metti tu.", "when": { "season": "autumn" } },
     { "text": "D’inverno un film e una tazza calda fanno una serata intera.", "when": { "season": "winter" } }
   ],

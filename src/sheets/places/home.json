@@ -31,8 +31,9 @@
         "z": -0.85,
         "block": { "radius": 1.52 },
         "lines": [
-          { "text": "Zzz… oggi danno solo puntini bianchi e neri. A guardarli bene, sembrano formiche che ballano." },
-          { "text": "C’è un programma di cucina, ma il cuoco si è bruciato le frittelle. Meglio cambiare canale!" },
+          { "text": "Se ti avvicini troppo, ti fa «zzz» e ti solletica il naso." },
+          { "text": "Il programma più visto è quello di cucina: il cuoco brucia sempre le frittelle." },
+          { "text": "Il nastro arriva fino al mare, poi ricomincia dai tetti. Non ci si stanca mai.", "when": { "storyDone": "ines" } },
           { "text": "A quest’ora il televisore sbadiglia. Anche la sigla si è messa il pigiama.", "when": { "time": "night" } }
         ]
       },

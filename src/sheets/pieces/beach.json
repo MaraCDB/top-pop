@@ -41,7 +41,8 @@
     { "x": 35.1, "z": 0, "halfWidth": 2.1, "halfDepth": 2.1 }
   ],
   "opens": { "stars": { "ines": 3 } },
-  "lockedLine": "Questo pezzo di città è ancora chiuso.",
+  "lockedLine": "Questo pezzo di città è ancora chiuso. Si srotola quando aiuti Ines a capire la sua cassetta.",
+  "readyLine": "Ines ti ha lasciato il nastro da sciogliere. Pronti a vedere se sotto c’è davvero il mare?",
   "show": {
     "pop": [
       "beach-umbrella-1", "beach-umbrella-2", "beach-umbrella-3", "beach-umbrella-4",

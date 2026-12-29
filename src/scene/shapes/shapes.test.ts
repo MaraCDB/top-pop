@@ -18,9 +18,9 @@ const VARIANTS: Partial<Record<ShapeName, string[]>> = {
   windmill: ['mast', 'blades'],
   'roundabout-star': ['base', 'star'],
   roll: ['carpet', 'ribbon', 'lock'],
-  'tv-set': ['giant', 'city-view'],
+  'tv-set': ['giant', 'city-view', 'home-city-view'],
   'photo-wall': ['with-photos'],
-  'cinema-corner': ['covered'],
+  'cinema-corner': ['covered', 'open'],
   lantern: ['broken', 'lit'],
   'tower-lamp': ['yellow', 'light-blue', 'white'],
   parrot: ['perched'],
@@ -173,6 +173,22 @@ describe('shapes', () => {
     expect(widthOf('city-view')).toBeCloseTo(widthOf('giant'), 1);
   });
 
+  it('keeps the television at home as it is when it shows the city in place of the dots', () => {
+    const home = shapes['tv-set']({ crown: 'green' });
+    const withCity = shapes['tv-set']({ crown: 'green', variant: 'home-city-view' });
+
+    expect(boundsOf(withCity)).toEqual(boundsOf(home));
+    expect([...slotsOf(withCity)].filter((slot) => !slotsOf(home).has(slot))).toEqual(expect.arrayContaining(['green', 'blue']));
+  });
+
+  it('covers the corner of the cinema until it is open', () => {
+    const slotsIn = (variant?: string) => slotsOf(shapes['cinema-corner']({ crown: 'green', variant }));
+
+    expect(slotsIn('covered')).toEqual(slotsIn());
+    expect(slotsIn('covered')).not.toContain('purple');
+    expect(slotsIn('open')).toContain('purple');
+  });
+
   it.each(['tape-piece', 'tape-piece-hanging'] as const)('keeps the whole %s within reach of a tap, or the tap opens the furniture behind', (name) => {
     expect(boundsOf(shapes[name]({ crown: 'green' })).max.y).toBeLessThan(TAP_HEIGHT);
   });
@@ -203,7 +219,7 @@ describe('shapes', () => {
 
   it('shows the city and the photos in the same colours all year round', () => {
     const seasonal: SlotName[] = ['grass', 'leaves', 'leaves-dark', 'leaves-light'];
-    const pictures = [shapes['tv-set']({ crown: 'snow', variant: 'city-view' }), shapes['photo-wall']({ crown: 'snow', variant: 'with-photos' }), shapes['city-poster']({ crown: 'snow' })];
+    const pictures = [...['city-view', 'home-city-view'].map((variant) => shapes['tv-set']({ crown: 'snow', variant })), shapes['photo-wall']({ crown: 'snow', variant: 'with-photos' }), shapes['city-poster']({ crown: 'snow' })];
 
     expect(pictures.flatMap((parts) => seasonal.filter((slot) => slotsOf(parts).has(slot)))).toEqual([]);
   });
@@ -233,6 +249,8 @@ describe('shapes', () => {
     { name: 'boat', halfWidth: 2.9, halfDepth: 1.95 },
     { name: 'sand-castle', halfWidth: 0.9, halfDepth: 0.9 },
     { name: 'beach-ball', halfWidth: 0.5, halfDepth: 0.5 },
+    { name: 'cinema-corner', variant: 'covered', halfWidth: 2, halfDepth: 1.1 },
+    { name: 'cinema-corner', variant: 'open', halfWidth: 2, halfDepth: 1.1 },
   ] as const)('keeps $name $variant inside its obstacle, below the height of a walker', ({ name, halfWidth, halfDepth, ...rest }) => {
     const variant = 'variant' in rest ? rest.variant : undefined;
     const footprint = footprintOf(shapes[name]({ crown: 'green', variant, label: 'Prova' }));

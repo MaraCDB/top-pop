@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadCatalog } from '../app/catalog';
 import { buildStep, threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { allOrders, findBlockedSteps, playUntil, solvingAction, type ChapterRef } from './playthrough';
@@ -45,6 +46,24 @@ describe('allOrders', () => {
   it('can be finished with the wrong time before each step, thanks to the help', () => {
     for (const order of allOrders(catalog)) {
       expect(cityLevel(order.reduce(playChapterAtWrongTime, newGame()), catalog)).toBe(9);
+    }
+  });
+
+  it('opens the wood and then the beach of the real city in every order, each one right after the chapter that gives it', () => {
+    const city = loadCatalog();
+
+    for (const order of allOrders(city)) {
+      const openings: string[][] = [];
+      order.reduce((state, target) => {
+        const played = playUntil(city, state, target);
+        const ready = Object.keys(city.pieces).filter((piece) => rollStatus(played, city, piece) === 'ready');
+        openings.push(...ready.map((piece) => [target.chapter, piece]));
+        return ready.reduce((open, piece) => unrollPiece(open, city, piece), played);
+      }, newGame());
+      expect(openings, order.map(nameOf).join()).toEqual([
+        ['nilo-3', 'wood'],
+        ['ines-3', 'beach'],
+      ]);
     }
   });
 

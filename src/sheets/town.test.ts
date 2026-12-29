@@ -115,7 +115,7 @@ describe('the town', () => {
       ['beach', 'town', -47, 0],
       ['wood', 'town', 47, 0],
     ]);
-    expect(lineOf('beach')).toEqual(['Questo pezzo di città è ancora chiuso.']);
+    expect(lineOf('beach')).toEqual(['Questo pezzo di città è ancora chiuso. Si srotola quando aiuti Ines a capire la sua cassetta.']);
     expect(lineOf('wood')).toEqual(['Questo pezzo di città è ancora chiuso. Si srotola quando aiuti Nilo a ritrovare il gusto segreto.']);
   });
 

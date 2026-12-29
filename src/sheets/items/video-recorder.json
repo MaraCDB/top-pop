@@ -1,0 +1,8 @@
+{
+  "id": "video-recorder",
+  "name": "Videoregistratore",
+  "shape": "video-recorder",
+  "footprint": { "width": 2.2, "depth": 1.2 },
+  "surface": "floor",
+  "earnedBy": { "chapter": "ines-3" }
+}
