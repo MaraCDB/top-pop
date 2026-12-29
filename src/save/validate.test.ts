@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { NEW_FLOWER_SHOP } from '../core/flower-shop';
 import { newGame } from '../core/state';
-import v1 from './fixtures/v1.json';
+import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
+
+const v1 = { ...v1BeforeFlowers, flowerShop: NEW_FLOWER_SHOP };
 
 const readJson = (value: unknown) => readState(JSON.parse(JSON.stringify(value)));
 
@@ -25,6 +28,24 @@ describe('newGame', () => {
 describe('readState', () => {
   it('reads a full save of version 1 without changing it', () => {
     expect(readJson(v1)).toEqual(v1);
+  });
+
+  it('opens a save from before the flower shop with the same progress', () => {
+    expect(v1BeforeFlowers).not.toHaveProperty('flowerShop');
+    expect(readJson(v1BeforeFlowers)).toEqual(v1);
+  });
+
+  it.each([null, 'flowers', [], 7, { state: 'x', seeds: 3 }, { state: [], seeds: [null] }])('loses no progress when the flower shop is %j', (flowerShop) => {
+    expect(readJson({ ...v1, flowerShop })).toEqual(v1);
+  });
+
+  it('keeps the fields of the flower shop game that the city does not know', () => {
+    const save = {
+      ...v1,
+      flowerShop: { state: { garden: ['sunflower', null], potStyles: [null, 'moon'], foundSeeds: ['pumpkin'], herbarium: { sunflower: { seen: 2 } } }, seeds: ['pumpkin'] },
+    };
+
+    expect(readJson(readJson(save))).toEqual(save);
   });
 
   it('reads a game that has just begun', () => {

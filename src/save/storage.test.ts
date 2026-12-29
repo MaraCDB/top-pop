@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NEW_FLOWER_SHOP, type FlowerShopSave } from '../core/flower-shop';
 import { newGame, type GameState } from '../core/state';
 import { FakeStorage } from '../test/fake-storage';
-import v1 from './fixtures/v1.json';
+import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
-import { BROKEN_KEY_PREFIX, loadGame, openStorage, SAVE_KEY, saveGame } from './storage';
+import { BROKEN_KEY_PREFIX, FLOWER_SHOP_KEY, loadGame, openStorage, SAVE_KEY, saveGame } from './storage';
+
+const v1 = { ...v1BeforeFlowers, flowerShop: NEW_FLOWER_SHOP };
+const FLOWERS: FlowerShopSave = {
+  state: { garden: ['sunflower', null], potStyles: ['forest', null], foundSeeds: ['pumpkin'], herbarium: ['sunflower'] },
+  seeds: ['pumpkin'],
+};
 
 function storageWith(save: unknown): FakeStorage {
   return new FakeStorage({ [SAVE_KEY]: typeof save === 'string' ? save : JSON.stringify(save) });
@@ -149,5 +156,84 @@ describe('saveGame', () => {
 
     expect(storage.writes.every((key) => key.startsWith('top-pop:'))).toBe(true);
     expect(storage.getItem('other-game:data')).toBe('{oops');
+  });
+});
+
+describe('the second copy of the flower shop', () => {
+  const savedWithFlowers = (flowerShop = FLOWERS) => {
+    const storage = new FakeStorage();
+    expect(saveGame(storage, { ...readState(v1)!, flowerShop })).toBe('saved');
+    return storage;
+  };
+
+  it('gives the flowers back after an older city has saved without them', () => {
+    const storage = savedWithFlowers();
+    storage.setItem(SAVE_KEY, JSON.stringify(v1BeforeFlowers));
+
+    expect(loadGame(storage)).toEqual({ status: 'ok', state: { ...v1, flowerShop: FLOWERS }, canOverwrite: true });
+  });
+
+  it('does not count when the save has its own flower shop, even an empty one', () => {
+    const storage = savedWithFlowers();
+    storage.setItem(SAVE_KEY, JSON.stringify(v1));
+
+    expect(loadGame(storage).state.flowerShop).toEqual(NEW_FLOWER_SHOP);
+  });
+
+  it.each(['{oops', 'null', '[]', '7'])('counts as missing when it is %s', (copy) => {
+    const storage = storageWith(v1BeforeFlowers);
+    storage.setItem(FLOWER_SHOP_KEY, copy);
+
+    expect(loadGame(storage)).toEqual({ status: 'ok', state: v1, canOverwrite: true });
+  });
+
+  it.each([
+    ['missing', 'empty', null],
+    ['broken', 'unreadable', '{oops'],
+    ['of a newer game', 'unreadable', JSON.stringify({ ...v1, version: 2 })],
+  ])('gives the flowers back when the save is %s, and the next save keeps them', (_, status, text) => {
+    const storage = savedWithFlowers();
+    if (text === null) storage.removeItem(SAVE_KEY);
+    else storage.setItem(SAVE_KEY, text);
+
+    const loaded = loadGame(storage);
+    expect(loaded.status).toBe(status);
+    expect(loaded.state).toEqual({ ...newGame(), revision: loaded.state.revision, flowerShop: FLOWERS });
+
+    expect(saveGame(storage, withItem(loaded.state, 'lamp'))).toBe('saved');
+    expect(loadGame(storage)).toMatchObject({ status: 'ok', state: { items: ['lamp'], flowerShop: FLOWERS } });
+    expect(JSON.parse(storage.getItem(FLOWER_SHOP_KEY)!)).toEqual(FLOWERS);
+  });
+
+  it('is written after the save, and only when there is something to keep', () => {
+    const emptyStorage = savedWithFlowers(NEW_FLOWER_SHOP);
+    expect(emptyStorage.writes).toEqual([SAVE_KEY]);
+    expect(savedWithFlowers().writes).toEqual([SAVE_KEY, FLOWER_SHOP_KEY]);
+    expect(savedWithFlowers({ state: null, seeds: ['pumpkin'] }).writes).toEqual([SAVE_KEY, FLOWER_SHOP_KEY]);
+    expect(savedWithFlowers({ ...FLOWERS, seeds: [] }).writes).toEqual([SAVE_KEY, FLOWER_SHOP_KEY]);
+  });
+
+  it('is not touched by an empty flower shop or by a save that does not succeed', () => {
+    const storage = savedWithFlowers();
+    const { state } = loadGame(storage);
+    const otherFlowers = { ...FLOWERS, seeds: ['rose'] };
+
+    expect(saveGame(storage, { ...state, revision: 0, flowerShop: otherFlowers })).toBe('stale');
+    expect(saveGame(storage, { ...state, flowerShop: NEW_FLOWER_SHOP })).toBe('saved');
+    expect(JSON.parse(storage.getItem(FLOWER_SHOP_KEY)!)).toEqual(FLOWERS);
+  });
+
+  it('does not change the result of the save when it cannot be written', () => {
+    const storage = new FakeStorage();
+    const write = storage.setItem.bind(storage);
+    vi.spyOn(storage, 'setItem').mockImplementation((key, value) => {
+      if (key === FLOWER_SHOP_KEY) throw new DOMException('Storage is full', 'QuotaExceededError');
+      write(key, value);
+    });
+    const state = { ...readState(v1)!, flowerShop: FLOWERS };
+
+    expect(saveGame(storage, state)).toBe('saved');
+    expect(storage.writes).toEqual([SAVE_KEY]);
+    expect(loadGame(storage).state).toEqual({ ...state, revision: state.revision + 1 });
   });
 });

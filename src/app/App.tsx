@@ -76,7 +76,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   const switchTime = settle(settleClock(() => game.change((state) => ({ ...state, time: state.time === 'day' ? 'night' : 'day' }))));
   const continueHere = settle(() => {
     game.continueHere();
-    if (game.saveStatus === 'stale') reloadPage();
+    reloadPage();
   });
   const reload = settle(reloadPage);
   const goToSign = (sign: Sign) =>

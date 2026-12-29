@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Il vaso di Vasco</title>
+<meta name="description" content="Pianta i semi, incrocia le piante e scopri i fiori nuovi con Vasco.">
+<link rel="icon" type="image/webp" href="icon.webp">
+
+<style>
+@font-face { font-family: "Bagel Fat One"; src: url("font/bagel-fat-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Lexend"; src: url("font/lexend.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+html, body { margin: 0; height: 100%; background: #16918d; }
+#game { height: 100vh; height: 100dvh; }
+[hidden] { display: none !important; }
+
+#lab, #city {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  color: #23264d;
+  font: 600 15px/1.2 Lexend, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  background: #fff;
+  border-radius: 14px;
+  touch-action: manipulation;
+}
+body > #lab { position: fixed; top: 12px; left: 16px; z-index: 5; padding: 12px 24px; box-shadow: 0 4px 0 #23264d40; }
+#lab:active, #city:active { transform: translateY(3px); box-shadow: none; }
+#lab:focus-visible, #city:focus-visible, .is-using-controls #city:focus, #frame-switch button:focus-visible, #fullscreen:focus-visible { outline: 4px solid #fff; box-shadow: 0 0 0 8px #23264d; }
+@container flower-shop (max-width: 359px) { #lab, #city { width: 78px; padding: 6px 4px; } }
+@container flower-shop (max-width: 430px) { .can-go-fullscreen #lab { width: 78px; padding: 6px 4px; } }
+
+#fullscreen {
+  position: fixed;
+  top: 8px;
+  right: 12px;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #23264d;
+  background: #ffc629;
+  border: 4px solid #23264d;
+  border-radius: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#fullscreen:active { transform: translateY(2px); }
+#fullscreen svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.can-go-fullscreen[data-frame="none"] .fs-header-row { padding-right: 68px; }
+.can-go-fullscreen #frame-switch { right: 76px; }
+
+#frame-switch { position: fixed; top: 12px; right: 16px; z-index: 5; display: flex; gap: 6px; }
+#frame-switch button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  color: #23264d;
+  font: 600 15px/1.45 Lexend, sans-serif;
+  background: #ffdf85;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+#frame-switch [aria-pressed="true"] { color: #fff; background: #23264d; }
+#frame-switch svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.frame-side { display: none; }
+html:has([data-frame="phone"], [data-frame="console"]) { background: #ffc629; }
+body:is([data-frame="phone"], [data-frame="console"]) { display: grid; place-items: center; overflow: hidden; background: #ffc629; }
+[data-frame="phone"] .frame { padding: 12px; background: #2c2350; border-radius: 46px; box-shadow: 0 0 0 3px #463a78, 0 16px 0 #d99f0c; }
+[data-frame="phone"] #game { --screen-height: min(100vh - 76px, 860px); height: var(--screen-height); width: calc(var(--screen-height) * .49); border-radius: 34px; }
+[data-frame="console"] .frame {
+  display: grid;
+  grid-template-columns: 164px auto 164px;
+  align-items: center;
+  padding: 34px 8px 42px;
+  background: linear-gradient(160deg, #8867d6, #6a48b8 45%, #5a3aa6);
+  border-radius: 56px 56px 96px 96px;
+  box-shadow: inset 0 5px 0 #a98eea, inset 0 -10px 0 #4d3192, 0 16px 0 #d99f0c;
+}
+[data-frame="console"] #game { --screen-height: min(100vh - 186px, (100vw - 390px) / 1.6); height: var(--screen-height); width: calc(var(--screen-height) * 1.6); border-radius: 18px; box-shadow: 0 0 0 14px #2c2350; }
+[data-frame="console"] .frame-side { display: grid; justify-items: center; gap: 46px; }
+.frame-side button { padding: 0; border: 0; cursor: pointer; touch-action: manipulation; }
+.frame-pad { position: relative; width: 108px; height: 108px; }
+.frame-pad > * { position: absolute; width: 36px; height: 36px; background: #2c2350; }
+.frame-pad button:active { background: #463a78; }
+.frame-pad i { inset: 36px; }
+.frame-pad [data-control="up"] { left: 36px; top: 0; border-radius: 9px 9px 0 0; }
+.frame-pad [data-control="down"] { left: 36px; bottom: 0; border-radius: 0 0 9px 9px; }
+.frame-pad [data-control="left"] { left: 0; top: 36px; border-radius: 9px 0 0 9px; }
+.frame-pad [data-control="right"] { right: 0; top: 36px; border-radius: 0 9px 9px 0; }
+.frame-buttons { display: flex; gap: 10px; transform: rotate(-24deg); }
+.frame-buttons button { width: 52px; height: 52px; color: #fff; font: 400 22px "Bagel Fat One", sans-serif; border-radius: 50%; }
+.frame-buttons [data-control="a"] { background: #c9321f; box-shadow: 0 5px 0 #8d1f11; }
+.frame-buttons [data-control="b"] { background: #0f7a77; box-shadow: 0 5px 0 #084f4d; }
+.frame-buttons button:active { transform: translateY(4px); box-shadow: none; }
+.frame-speaker { display: flex; gap: 9px; transform: rotate(-24deg); }
+.frame-speaker i { width: 8px; height: 46px; background: #4d3192; border-radius: 4px; }
+</style>
+
+<style>
+.flower-shop {
+  --ink: #23264d;
+  --yellow: #ffc629;
+  --grass: #7ccf4f;
+  --green: #2f9e4f;
+  --red: #e5342b;
+  --sky: #4fbfe6;
+  --teal: #16918d;
+  --cream: #ffe9c2;
+  --white: #ffffff;
+  --flower-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Cg fill='%23e8a93a' opacity='.25'%3E%3Ccircle cx='13' cy='7.5' r='3.7'/%3E%3Ccircle cx='18.2' cy='11.3' r='3.7'/%3E%3Ccircle cx='16.2' cy='17.4' r='3.7'/%3E%3Ccircle cx='9.8' cy='17.4' r='3.7'/%3E%3Ccircle cx='7.8' cy='11.3' r='3.7'/%3E%3Ccircle cx='39' cy='33.5' r='3.7'/%3E%3Ccircle cx='44.2' cy='37.3' r='3.7'/%3E%3Ccircle cx='42.2' cy='43.4' r='3.7'/%3E%3Ccircle cx='35.8' cy='43.4' r='3.7'/%3E%3Ccircle cx='33.8' cy='37.3' r='3.7'/%3E%3C/g%3E%3C/svg%3E");
+  --title-font: "Bagel Fat One", "Arial Rounded MT Bold", "Varela Round", ui-rounded, "Trebuchet MS", sans-serif;
+  --text-font: "Lexend", "Varela Round", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  container: flower-shop / size;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 340px;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--sky);
+  font-family: var(--text-font);
+  font-size: 17px;
+  line-height: 1.35;
+  -webkit-tap-highlight-color: transparent;
+}
+.flower-shop *, .flower-shop *::before, .flower-shop *::after { box-sizing: border-box; font-variant-ligatures: none !important; }
+.flower-shop [hidden] { display: none !important; }
+.flower-shop p, .flower-shop h1, .flower-shop h2 { margin: 0; }
+.flower-shop svg { display: block; }
+.flower-shop button {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.flower-shop button:focus { outline: none; }
+.flower-shop button:focus-visible, .flower-shop.is-using-controls button:focus { outline: 4px solid var(--white); outline-offset: 0; box-shadow: 0 0 0 9px var(--ink); }
+
+.flower-shop .fs-layout { height: 100%; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.flower-shop .fs-shop { min-width: 0; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); grid-area: 1 / 1; }
+
+.fs-header { position: relative; z-index: 2; background: var(--teal); }
+.fs-header-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px 6px; }
+.fs-title { flex: 1; min-width: 0; color: var(--white); font: 400 clamp(21px, 6cqw, 38px)/1.05 var(--title-font); }
+.flower-shop .fs-home { min-height: 44px; text-align: left; border-radius: 12px; }
+.fs-awning { width: 100%; height: 26px; }
+.flower-shop .fs-tool {
+  min-width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: var(--white);
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+}
+.flower-shop .fs-tool:active { transform: translateY(2px); }
+
+.fs-scene { background: #fff1d6 var(--flower-pattern) 0 0 / 34px; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 6px 12px 0; }
+.is-nursery .fs-scene { background-color: #d9f0cf; background-blend-mode: luminosity; }
+.fs-bubble {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: 100%;
+  max-width: 560px;
+  min-height: calc(var(--bubble-lines, 2) * 1lh + 20px);
+  display: flex;
+  align-items: center;
+  padding: 6px 16px;
+  background: var(--white);
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  font-weight: 600;
+}
+.fs-bubble::after {
+  content: "";
+  position: absolute;
+  left: 78px;
+  bottom: -15px;
+  width: 22px;
+  height: 22px;
+  background: var(--white);
+  border: solid var(--ink);
+  border-width: 0 4px 4px 0;
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+.fs-stage-area > * { --pot-width: min(50cqw, 56cqh); --florist-width: min(28cqw, 32cqh); }
+.fs-stage-area { position: relative; container-type: size; display: flex; align-items: flex-end; justify-content: space-evenly; }
+.flower-shop .fs-florist { position: relative; flex: none; width: var(--florist-width); min-width: 44px; border-radius: 24px; }
+.fs-florist svg { width: 100%; height: auto; overflow: visible; }
+.fs-shelf {
+  --prop-size: clamp(44px, min(20cqw, 23cqh), 130px);
+  position: absolute;
+  left: 0;
+  bottom: 69%;
+  display: flex;
+  padding: 0 4px;
+  border-bottom: 4px solid var(--ink);
+}
+.fs-shelf::before { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: #d9945c; border: 4px solid var(--ink); border-radius: 5px; }
+.fs-shelf + .fs-shelf { bottom: 38%; }
+.flower-shop .fs-prop { width: var(--prop-size); height: var(--prop-size); border-radius: 18px; transition: transform .15s; }
+.fs-prop svg { width: 100%; height: 100%; overflow: visible; }
+.flower-shop .fs-prop:active { transform: rotate(-8deg) scale(1.08); }
+.flower-shop .fs-window { position: absolute; right: 1%; top: 5%; width: min(50cqw, 66cqh); border-radius: 18px; }
+.fs-window svg { width: 100%; height: auto; }
+.fs-cloud { transition: transform .4s; }
+.fs-window:active .fs-cloud { transform: translateX(34px); }
+@container (max-height: 220px) {
+  .fs-stage-area > * { --pot-width: min(50cqw, 70cqh); }
+  .fs-shelf { bottom: 56%; }
+  .fs-shelf + .fs-shelf { display: none; }
+  .fs-hint-badge { left: -20px; width: 26px; height: 26px; border-width: 3px; font-size: 15px; }
+}
+@container (min-aspect-ratio: 17/10) {
+  .fs-stage-area > .fs-shelf { --prop-size: clamp(44px, min(13cqw, 34cqh), 150px); left: 1%; bottom: 50%; }
+  .fs-stage-area > .fs-shelf + .fs-shelf { display: flex; left: auto; right: 1%; bottom: 50%; }
+  .flower-shop .fs-window { right: 50%; transform: translateX(50%); width: min(36cqw, 78cqh); }
+  .fs-pot { margin: 0 auto; }
+  .flower-shop .fs-florist { position: absolute; bottom: 0; right: calc(50% + var(--pot-width) / 2 + 6px); }
+}
+.fs-hint-badge {
+  position: absolute;
+  left: 0;
+  top: 8%;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  font: 400 20px/1 var(--title-font);
+}
+.fs-pot { pointer-events: none; position: relative; flex: none; width: var(--pot-width); aspect-ratio: 240 / 340; }
+.fs-pot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.flower-shop .fs-slot { pointer-events: auto; position: absolute; top: 85.95%; width: 24.2%; aspect-ratio: 1; min-width: 44px; display: grid; place-items: center; border-radius: 50%; transform: translate(-50%, -50%); }
+.fs-slot:nth-of-type(1) { left: min(30%, 50% - 23px); }
+.fs-slot:nth-of-type(2) { left: max(70%, 50% + 23px); }
+.fs-slot svg { width: calc(var(--pot-width) * .242); height: auto; aspect-ratio: 1; }
+
+.fs-counter { position: relative; z-index: 1; padding: 12px 12px 14px; background: var(--grass); border-top: 14px solid #d9945c; box-shadow: 0 -4px 0 var(--ink), inset 0 4px 0 var(--ink); }
+.fs-tray { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 780px; margin: 0 auto 12px; }
+.fs-tray.is-long { grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+.fs-seeds { display: grid; grid-template-columns: repeat(auto-fit, min(84px, 20% - 7px)); justify-content: center; align-content: start; gap: 8px; max-height: clamp(104px, 24cqh, 230px); padding: 4px 4px 8px; overflow-y: auto; scrollbar-width: none; }
+.fs-tray-arrows { display: none; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px 0 8px; }
+.is-long .fs-tray-arrows { display: grid; }
+.flower-shop .fs-tray-arrow { display: grid; place-items: center; padding: 0; background: var(--yellow); border: 4px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); }
+.flower-shop .fs-tray-arrow:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.flower-shop .fs-tray-arrow[aria-disabled="true"] { opacity: .35; }
+.fs-tray-arrow svg { width: 24px; height: 24px; }
+.flower-shop:not(.is-garden) .fs-seeds { grid-template-columns: repeat(5, min(84px, 20% - 7px)); }
+.flower-shop .fs-seed {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--white);
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--ink);
+}
+.fs-seed > svg:not(.fs-tick) { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+.flower-shop .fs-seed:active, .flower-shop .fs-seed[aria-pressed="true"] { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.flower-shop .fs-seed[aria-pressed="true"] { background: var(--yellow); }
+.fs-tick { position: absolute; top: 1px; right: 1px; width: 22px; height: 22px; visibility: hidden; }
+.fs-seed[aria-pressed="true"] .fs-tick { visibility: visible; }
+.flower-shop .fs-seed:focus-visible, .flower-shop.is-using-controls .fs-seed:focus { z-index: 1; }
+
+.flower-shop .fs-button {
+  min-height: 54px;
+  padding: 6px 22px 8px;
+  background: var(--white);
+  border: 4px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 0 5px 0 var(--ink);
+  font: 400 22px/1.1 var(--title-font);
+}
+.flower-shop .fs-button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.flower-shop .fs-primary { background: var(--red); color: var(--white); }
+.flower-shop .fs-cross { display: block; width: 100%; max-width: 420px; margin: 0 auto; font-size: 28px; }
+.flower-shop .fs-cross[aria-disabled="true"] { background: var(--cream); color: var(--ink); }
+.flower-shop .fs-cross.is-finished { background: var(--white); color: var(--ink); }
+.fs-cross.is-ready { animation: fs-ready 1.1s ease-in-out infinite; }
+
+.flower-shop .fs-herbarium { grid-area: 1 / 1; z-index: 5; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--cream) var(--flower-pattern); }
+.fs-herbarium-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--yellow); border-bottom: 4px solid var(--ink); }
+.fs-herbarium-head h2 { flex: 1; font: 400 28px/1 var(--title-font); }
+.fs-count { font-weight: 700; }
+.fs-pages { overflow-y: auto; padding: 16px 14px 28px; }
+.fs-pages section { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; }
+.fs-pages section + section { margin-top: 14px; }
+.flower-shop .fs-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: 8px 8px 12px;
+  background: var(--white);
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  text-align: center;
+  font-size: 15px;
+}
+.flower-shop .fs-entry:active { transform: translateY(2px); }
+.fs-entry svg { width: 100%; height: 128px; margin-bottom: 6px; }
+.fs-entry strong { font: 400 19px/1.1 var(--title-font); }
+.flower-shop .fs-entry.is-missing { background: var(--sky); border-style: dashed; font-weight: 600; }
+
+.is-silhouette * { stroke: var(--ink) !important; }
+.is-silhouette *:not(.line) { fill: var(--ink) !important; }
+
+.fs-card-layer { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 14px; background: var(--teal); overflow: auto; }
+.fs-card { position: relative; width: 100%; max-width: 380px; background: var(--white); border: 5px solid var(--ink); border-radius: 30px; box-shadow: 0 9px 0 var(--ink); text-align: center; }
+.fs-card-picture { position: relative; height: clamp(150px, 40cqh, 330px); overflow: hidden; border-bottom: 5px solid var(--ink); border-radius: 24px 24px 0 0; background: var(--cream); }
+.fs-card-picture.is-missing { background: var(--sky); }
+.fs-rays { position: absolute; inset: -60%; background: repeating-conic-gradient(var(--yellow) 0 15deg, var(--cream) 15deg 30deg); }
+.fs-card-picture svg { position: absolute; inset: 28px 0 0; width: 100%; height: calc(100% - 28px); }
+.fs-ribbon { position: absolute; z-index: 1; top: -20px; left: 50%; transform: translateX(-50%) rotate(-3deg); padding: 5px 18px 7px; white-space: nowrap; background: var(--red); color: var(--white); border: 4px solid var(--ink); border-radius: 14px; font: 400 23px/1.1 var(--title-font); }
+.fs-card-body { padding: 14px 16px 20px; }
+.fs-card-body h2 { font: 400 clamp(28px, 9cqw, 38px)/1.05 var(--title-font); }
+.fs-card-text { margin: 8px 0 10px !important; font-size: 18px; }
+.fs-parents { display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 14px !important; font-weight: 600; font-size: 15px; }
+.fs-parents svg { width: 38px; height: 38px; }
+.fs-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.fs-start { position: absolute; inset: 0; z-index: 12; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #c4e8c0 var(--flower-pattern); }
+.fs-start-top { min-height: 12px; padding: 12px 12px 0; }
+.fs-start-body { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(10px, 3cqh, 26px); padding: 8px 16px max(16px, env(safe-area-inset-bottom)); overflow: auto; }
+.fs-start-logo { flex: none; width: min(84cqw, 46cqh, 460px); height: auto; aspect-ratio: 1; }
+.fs-start-panel { flex: none; width: min(100%, 340px); display: grid; gap: 14px; text-align: center; }
+.fs-start-panel h2 { font: 400 30px/1.05 var(--title-font); }
+.fs-start-panel p { font-size: 18px; font-weight: 600; }
+.flower-shop .fs-start-panel .fs-primary { min-height: 64px; font-size: 28px; }
+@container flower-shop (orientation: landscape) and (max-height: 520px) {
+  .fs-start-body { flex-direction: row; justify-content: center; gap: 4cqw; }
+  .fs-start-logo { width: min(44cqw, 74cqh); }
+  .fs-start-panel { width: min(46%, 340px); }
+}
+.fs-confetti { position: absolute; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
+.fs-confetti i { position: absolute; left: 50%; top: 40%; width: 20px; height: 20px; border: 3px solid var(--ink); animation: fs-burst 1.7s cubic-bezier(.15, .7, .4, 1) both; }
+
+.fs-plant-body, .fs-plant-head, .fs-plant-leaves { transform-box: fill-box; transform-origin: 50% 100%; }
+.is-growing .fs-pot-shape { transform-box: fill-box; transform-origin: 50% 100%; animation: fs-shake .5s ease-in-out 3; }
+.is-growing .fs-slot svg { animation: fs-spin .5s ease-in-out 2; }
+.is-growing .fs-plant-body { animation: fs-sprout 2s both; }
+.is-growing .fs-plant-leaves { animation: fs-pop 1s .75s both; }
+.is-growing .fs-plant-head { animation: fs-head 1.35s .65s both; }
+.is-growing .fs-florist svg { transform-origin: 50% 100%; animation: fs-hop .5s ease-in-out 4; }
+.is-new .fs-rays { animation: fs-turn 24s linear infinite; }
+.is-new .fs-card { animation: fs-card .45s cubic-bezier(.3, 1.6, .6, 1) both; }
+
+.flower-shop .fs-pot > .fs-can { z-index: 1; inset: 0 auto auto 48%; width: 62%; height: auto; visibility: hidden; }
+.flower-shop.is-watering .fs-pot > .fs-can { visibility: visible; transform-origin: 80% 50%; animation: fs-pour .9s ease-in-out both; }
+.is-watering .fs-drops { animation: fs-drops .3s linear infinite; }
+
+.fs-guide { display: none; }
+.is-garden { --bubble-lines: 3; }
+.is-garden .fs-scene { grid-template-columns: 70px minmax(0, 1fr); column-gap: 16px; background: var(--sky); }
+.is-garden .fs-scene::before { content: ""; grid-area: 2 / 1 / 3 / -1; margin: -4px -12px 0; background: var(--green) url("garden.jpg") top / cover; border-top: 4px solid var(--ink); }
+.is-garden .fs-guide { display: block; align-self: end; }
+.fs-guide svg { width: 100%; height: auto; }
+.is-garden .fs-bubble, .fs-expedition .fs-bubble { justify-self: start; align-self: center; }
+.is-garden .fs-bubble::after, .fs-expedition .fs-bubble::after { left: -14px; bottom: auto; top: calc(50% - 11px); border-width: 0 0 4px 4px; transform: rotate(45deg); }
+.fs-garden { grid-area: 2 / 1 / 3 / -1; justify-self: center; width: 100%; max-width: 720px; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 0 14px; }
+.flower-shop .fs-plot { position: relative; min-height: 0; border: 4px solid transparent; border-radius: 20px; }
+.flower-shop .fs-plot[aria-pressed="true"] { background: var(--white); border-color: var(--ink); }
+.fs-plot svg { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); overflow: visible; }
+
+.flower-shop .fs-seed.is-locked { background: var(--sky); border-style: dashed; box-shadow: none; }
+.fs-tray-divider { grid-column: 1 / -1; width: 100%; height: 4px; margin: 5px 0 1px; background: var(--ink); border: 0; border-radius: 2px; }
+.fs-tray-empty { grid-column: 1 / -1; padding: 18px 8px; text-align: center; font-weight: 600; }
+
+.fs-tabs { position: relative; z-index: 6; grid-row: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: var(--white); border-top: 4px solid var(--ink); }
+.flower-shop .fs-tab { position: relative; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 4px solid transparent; border-radius: 16px; font-weight: 700; font-size: 13px; line-height: 1.1; }
+.flower-shop .fs-tab[aria-current="page"] { background: var(--yellow); border-color: var(--ink); }
+.fs-tab.has-news::after { content: ""; position: absolute; top: 2px; left: calc(50% + 12px); width: 16px; height: 16px; background: var(--red); border: 3px solid var(--ink); border-radius: 50%; }
+.fs-pages h3 { grid-column: 1 / -1; margin: 4px 0 -4px; font: 400 21px/1.1 var(--title-font); }
+.fs-found { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 14px !important; padding: 4px 10px; background: var(--yellow); border: 4px solid var(--ink); border-radius: 16px; font-weight: 700; }
+.fs-found svg { width: 42px; height: 42px; }
+
+.fs-mailbox .fs-flag { transform-box: fill-box; transform-origin: 0 100%; transform: rotate(90deg); }
+.fs-mailbox.has-mail .fs-flag { transform: none; }
+.flower-shop .fs-mailbox.has-mail { background: var(--yellow); animation: fs-ring 1.6s ease-in-out infinite; }
+
+.fs-expedition { position: absolute; inset: 0; z-index: 8; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: linear-gradient(var(--sky) 0 30%, var(--ground) 30%); }
+.fs-expedition-head { position: relative; z-index: 2; padding: 12px 12px 0; text-align: center; }
+.fs-expedition .fs-guide { display: block; }
+.fs-backdrop { position: absolute; left: 0; right: 0; bottom: 70%; width: 100%; height: 130px; }
+.fs-finds { position: relative; min-height: 0; width: 100%; max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 8px 14px; grid-template: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+.flower-shop .fs-find { position: relative; min-width: 44px; min-height: 44px; border-radius: 24px; }
+.flower-shop .fs-find:last-child { grid-column: 1 / -1; }
+.fs-find svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fs-find:nth-child(2) svg { top: 36%; height: 64%; }
+.fs-lid { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .25s; }
+.fs-find.is-open .fs-lid { transform: translate(8px, -30px) rotate(12deg); }
+.fs-lid.fs-hat { transform-origin: 100% 100%; }
+.fs-find.is-open .fs-hat { transform: rotate(42deg); }
+.fs-find.is-open .fs-sparkle, .fs-find:not(.is-open) .fs-surprise { visibility: hidden; }
+.fs-find.is-open svg { transform-origin: 50% 100%; animation: fs-shake .4s ease-in-out 2; }
+.fs-sparkle { transform-box: fill-box; transform-origin: 50% 50%; animation: fs-twinkle 1.6s ease-in-out infinite; }
+.fs-expedition-foot { position: relative; z-index: 2; padding: 6px max(12px, 50% - 330px) max(12px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 70px minmax(0, 1fr); column-gap: 16px; align-items: end; }
+.has-bank .fs-expedition-foot { background: var(--bank); border-top: 4px solid var(--ink); }
+.fs-card-picture .fs-postcard { inset: 0; height: 100%; }
+.fs-signature { margin: -4px 0 14px !important; font: 400 20px/1 var(--title-font); }
+
+@keyframes fs-ring { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: rotate(-6deg); } 80% { transform: rotate(6deg); } }
+@keyframes fs-twinkle { 50% { transform: scale(.55) rotate(45deg); } }
+@keyframes fs-pour { 0% { transform: translateY(-12%); } 30%, 80% { transform: rotate(-24deg); } 100% { transform: none; } }
+@keyframes fs-drops { from { transform: translateY(-6px); } to { transform: translateY(12px); } }
+
+@keyframes fs-ready { 50% { transform: scale(1.03); } }
+@keyframes fs-shake { 25% { transform: rotate(-4deg) scale(1.04, .96); } 75% { transform: rotate(4deg) scale(.97, 1.04); } }
+@keyframes fs-spin { 50% { transform: rotate(180deg) scale(.7); } 100% { transform: rotate(360deg); } }
+@keyframes fs-sprout { 0%, 22% { transform: scale(.3, 0); } 38% { transform: scale(1.2, .35); } 50% { transform: scale(.85, .6); } 62% { transform: scale(1.12, .5); } 78% { transform: scale(.9, 1.12); } 89% { transform: scale(1.06, .95); } 100% { transform: none; } }
+@keyframes fs-pop { 0% { transform: scale(0); } 70% { transform: scale(1.25, .9); } 100% { transform: none; } }
+@keyframes fs-head { 0% { transform: scale(.15) rotate(-60deg); } 45% { transform: scale(.45) rotate(35deg); } 78% { transform: scale(1.2) rotate(-10deg); } 100% { transform: none; } }
+@keyframes fs-hop { 50% { transform: translateY(-5%) scale(.98, 1.04); } }
+@keyframes fs-turn { to { transform: rotate(360deg); } }
+@keyframes fs-card { from { transform: scale(.6) rotate(-5deg); } }
+@keyframes fs-burst { from { transform: scale(0); opacity: 1; } 65% { opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+
+.flower-shop.is-wide .fs-layout { grid-template-columns: minmax(0, 1fr) 390px; }
+.flower-shop.is-wide .fs-herbarium { grid-area: 1 / 2 / 3 / 3; border-left: 5px solid var(--ink); }
+.flower-shop.is-wide .fs-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.flower-shop.is-wide .fs-tab[data-place="herbarium"] { display: none; }
+.is-wide .fs-entry:last-child:nth-child(even) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
+@container flower-shop (max-width: 501px) {
+  .fs-entry:last-child:nth-child(even) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
+}
+
+@container flower-shop (min-aspect-ratio: 1/1) {
+  .fs-finds { grid-template: minmax(0, 1fr) / 1.1fr repeat(4, minmax(0, 1fr)); }
+  .flower-shop .fs-find:last-child { grid-column: auto; }
+  .fs-expedition { background: linear-gradient(var(--sky) 0 58%, var(--ground) 58%); }
+  .fs-backdrop { bottom: 42%; }
+  .flower-shop .fs-find:nth-child(even) { margin-bottom: 8cqh; }
+  .fs-find:nth-child(2) svg { top: 0; height: 100%; }
+}
+@container flower-shop (min-width: 680px) {
+  .fs-header-row { padding: 10px 20px 8px; }
+  .fs-awning { height: 34px; }
+  .fs-tray { margin-bottom: 16px; }
+  .fs-bubble { font-size: 20px; margin-top: 8px; }
+  .is-garden { --bubble-lines: 2; }
+
+  .fs-counter { padding-top: 16px; padding-bottom: 20px; }
+}
+@container flower-shop (min-width: 540px) and (height < 701px) and (min-aspect-ratio: 4/3) {
+  .flower-shop .fs-layout { grid-template: minmax(0, 1fr) / clamp(68px, 12cqw, 84px) minmax(0, 1fr); }
+  .flower-shop .fs-shop { grid-area: 1 / 2; grid-template: auto minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 4fr); }
+  .flower-shop .fs-herbarium { grid-area: 1 / 2; }
+  .fs-tabs { grid-area: 1 / 1; grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr); padding: 4px 2px; border-top: 0; border-right: 4px solid var(--ink); }
+  .flower-shop .fs-tab { font-size: clamp(12px, 2cqw, 13px); }
+  .fs-header { grid-column: 1 / -1; }
+  .fs-header-row { padding: 4px 12px; }
+  .fs-awning { height: 14px; }
+  .fs-bubble { padding-inline: 10px; font-size: 15px; margin-top: 0; }
+  .is-garden { --bubble-lines: 3; }
+  .fs-expedition-head { padding-top: 6px; }
+  .fs-expedition-foot { grid-template-columns: 48px minmax(0, 1fr); padding-bottom: 8px; }
+  .fs-finds { padding: 4px 12px; }
+  .fs-find:first-child svg { top: 16%; height: 84%; }
+  .fs-counter { padding: 6px 10px 8px; border-top: 0; box-shadow: -4px 0 0 var(--ink); overflow: auto; align-content: safe center; }
+  .fs-tray { margin-bottom: 10px; }
+  .fs-seeds { max-height: calc(100cqh - 162px); }
+  .fs-card { display: grid; grid-template-columns: 40% 1fr; max-width: 640px; }
+  .fs-card-picture { height: auto; min-height: 220px; border-bottom: 0; border-right: 5px solid var(--ink); border-radius: 24px 0 0 24px; }
+}
+@container flower-shop (max-width: 599px) and (max-height: 640px) and (orientation: portrait) {
+  .fs-awning { height: 14px; }
+  .fs-counter { padding-top: 6px; border-top-width: 8px; }
+  .fs-seeds { grid-template-columns: repeat(auto-fit, min(84px, 20% - 5px)); gap: 6px; max-height: 116px; }
+  .fs-tray { margin-bottom: 9px; }
+  .fs-garden { padding-bottom: 6px; }
+  .flower-shop .fs-cross { min-height: 48px; font-size: 24px; }
+  .fs-tabs { gap: 2px; padding-inline: 2px; }
+  .flower-shop .fs-tab { font-size: clamp(11px, 4.4cqw, 13px); }
+}
+@container flower-shop (max-width: 679px) and (orientation: portrait) {
+  .is-garden .fs-seeds { max-height: 104px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flower-shop *, .flower-shop *::before { animation: none !important; transition: none !important; }
+}
+.is-motion-reduced *, .is-motion-reduced *::before { animation: none !important; transition: none !important; }
+.flower-shop[inert] *, .flower-shop[inert] *::before { animation-play-state: paused !important; }
+</style>
+</head>
+<body>
+<a id="lab" href="https://lab.maramelchiori.it/" hidden>Torna al Lab</a>
+<div id="frame-switch" role="group" aria-label="Cornice" hidden>
+  <button type="button" data-choice="phone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Telefono</button>
+  <button type="button" data-choice="console"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6.5 10v4M4.5 12h4M17.5 11v.1M15.5 13.5v.1"/></svg>Console</button>
+</div>
+<button type="button" id="fullscreen" aria-label="Schermo intero" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+<div class="frame">
+  <div class="frame-side">
+    <div class="frame-pad">
+      <button type="button" data-control="up" tabindex="-1" aria-label="Su"></button>
+      <button type="button" data-control="left" tabindex="-1" aria-label="Sinistra"></button>
+      <button type="button" data-control="right" tabindex="-1" aria-label="Destra"></button>
+      <button type="button" data-control="down" tabindex="-1" aria-label="Giù"></button>
+      <i></i>
+    </div>
+  </div>
+  <div id="game"></div>
+  <div class="frame-side">
+    <div class="frame-buttons">
+      <button type="button" data-control="b" tabindex="-1" aria-label="B: indietro">B</button>
+      <button type="button" data-control="a" tabindex="-1" aria-label="A: conferma">A</button>
+    </div>
+    <div class="frame-speaker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<script>
+const FLOWER_SHOP_DATA = {
+  seeds: [
+    { id: "sunflower", name: "Girasole", look: "A rombi", color: "#ffc629", markColor: "#e5342b", pattern: "lattice", head: "petals", leaves: "heart", comment: "Girasole! Guarda sempre il sole." },
+    { id: "cactus", name: "Cactus", look: "A crocette", color: "#2f9e4f", markColor: "#ffc629", pattern: "crosses", head: "column", leaves: "arms", comment: "Cactus! Occhio alle dita." },
+    { id: "strawberry", name: "Fragola", look: "A gocce", color: "#e5342b", markColor: "#ffe9c2", pattern: "drops", head: "berry", leaves: "clover", comment: "Fragola! Io non la mangio. Forse." },
+    { id: "tulip", name: "Tulipano", look: "A righe", color: "#16918d", markColor: "#ffe9c2", pattern: "stripes", head: "cup", leaves: "blade", comment: "Tulipano! Che bel pigiama a righe." },
+    { id: "cotton", name: "Cotone", look: "A riccioli", color: "#ffffff", markColor: "#16918d", pattern: "curls", head: "cloud", leaves: "pompom", comment: "Cotone! Morbido come un cuscino." },
+    { id: "bellflower", name: "Campanella", look: "A onde", color: "#4fbfe6", markColor: "#ffffff", pattern: "waves", head: "bell", leaves: "tendril", comment: "Campanella! Din don!" },
+    { id: "pumpkin", name: "Zucca", look: "A lune", color: "#d95c1a", markColor: "#ffd965", pattern: "moons", head: "pumpkin", leaves: "disc", comment: "Zucca! Pesa più della mia casa." },
+    { id: "pineapple", name: "Ananas", look: "A zigzag", color: "#dba53a", markColor: "#7a4a12", pattern: "zigzag", head: "crown", leaves: "arch", comment: "Ananas! Porta sempre la corona." },
+    { id: "lavender", name: "Lavanda", look: "A pallini", color: "#c3aef5", markColor: "#5b3aa8", pattern: "dots", head: "spike", leaves: "needles", comment: "Lavanda! Che profumo di pulito." },
+    { id: "clover", name: "Quadrifoglio", look: "A cuoricini", color: "#a6dc3a", markColor: "#1f7a3d", pattern: "hearts", head: "fourleaf", leaves: "fan", comment: "Quadrifoglio! Oggi si vince." },
+    { id: "mushroom", place: "forest", name: "Fungo", look: "A cerchietti", color: "#b9713a", markColor: "#ffe9c2", pattern: "rings", head: "cap", leaves: "sprouts", comment: "Fungo! Ha sempre l'ombrello aperto." },
+    { id: "dandelion", place: "park", name: "Soffione", look: "A stelline", color: "#c5cbd9", markColor: "#3a6fd9", pattern: "stars", head: "puff", leaves: "jagged", comment: "Soffione! Piano, non starnutire." },
+    { id: "waterlily", place: "river", name: "Ninfea", look: "A squame", color: "#ff9ec4", markColor: "#c22f6e", pattern: "scales", head: "lily", leaves: "pad", comment: "Ninfea! Sa nuotare meglio di me." },
+    { id: "carrot", place: "countryside", name: "Carota", look: "A quadretti", color: "#f59a3d", markColor: "#ffe9c2", pattern: "checks", head: "root", leaves: "feather", comment: "Carota! Crac crac, che buona." },
+    { id: "blueberry", place: "mountain", name: "Mirtillo", look: "A triangoli", color: "#8a63d2", markColor: "#ffffff", pattern: "triangles", head: "berries", leaves: "twig", comment: "Mirtillo! Ti fa la lingua viola." }
+  ],
+  startingSeedCount: 2,
+  hidingSpots: [
+    { id: "boot", place: "nursery", label: "Guarda nello stivale di Fiorenza", found: "Era nello stivale di Fiorenza!" },
+    { id: "teapot", place: "crossing", label: "Guarda nella teiera di Fiorenza", found: "Era nella teiera di Fiorenza!" }
+  ],
+  window: { id: "window", label: "Guarda dalla finestra", phrase: "Una nuvola a forma di pesce! O di scarpa?" },
+  props: [
+    { id: "radio", label: "Tocca la radio", phrase: "La radio suona la canzone delle api. Bzz bzz!", found: "Era dentro la radio! Ecco chi faceva cric crac." },
+    { id: "cat", label: "Tocca il gatto", phrase: "Shhh! Il gatto sogna un pesce gigante.", found: "Era sotto il gatto! Lui ci dormiva sopra." },
+    { id: "photo", label: "Guarda la foto", phrase: "Sono io da piccolo. Andavo già piano!" }
+  ],
+  shelves: {
+    nursery: [["boot", "radio"], ["cat", "photo"]],
+    crossing: [["photo", "teapot"], ["radio", "cat"]]
+  },
+  letters: [
+    { id: "forest-invite", discoveries: 1, place: "forest", title: "Ciao!", text: "Ho visto qualcosa brillare nel bosco. Vai a vedere?" },
+    { id: "seed-envelope", discoveries: 2, title: "Ciao!", text: "Hai già tutti i semi? Allora ti mando un saluto!" },
+    { id: "park-invite", discoveries: 3, place: "park", title: "Ciao!", text: "Al parco ho sentito un boing. Vai a vedere?" },
+    { id: "river-invite", discoveries: 5, place: "river", title: "Ciao!", text: "Una barchetta gira da sola sul fiume. Vai a vedere?" },
+    { id: "countryside-invite", discoveries: 7, place: "countryside", title: "Ciao!", text: "In campagna qualcuno fa cucù da sotto terra. Vai a vedere?" },
+    { id: "mountain-invite", discoveries: 9, place: "mountain", title: "Ciao!", text: "In montagna c'è qualcuno che ripete tutto. Vai a vedere?" }
+  ],
+  expeditions: [
+    {
+      id: "forest",
+      name: "Bosco",
+      ground: "#7ccf4f",
+      groundShade: "#5fb23c",
+      postcardFinds: ["tree", "stone", "mushroom"],
+      exploring: "Curiosa ancora, se vuoi. Io mi godo il bosco.",
+      potPlaced: "Un vaso tronco! Sa di bosco.",
+      welcome: "Che bel bosco! Tocca tutto quello che vuoi.",
+      postcard: "Qui il sasso russa e il fungo saluta.",
+      go: "Vai nel bosco",
+      stay: "Resta nel bosco",
+      potName: "Vaso tronco",
+      potText: "È un vaso fatto con un tronco! In giardino ci metti la pianta che vuoi.",
+      finds: [
+        { id: "tree", label: "Guarda nell'albero", phrase: "C'è uno scoiattolo! Stava contando le ghiande." },
+        { id: "bush", label: "Guarda nel cespuglio", phrase: "Il cespuglio ride: ha il solletico!" },
+        { id: "stone", label: "Guarda il sasso", phrase: "Shhh! Il sasso sta russando." },
+        { id: "log", label: "Guarda nel tronco", phrase: "Ho detto ciao al tronco. Ha risposto: ciao ciao!" },
+        { id: "mushroom", label: "Guarda il fungo", phrase: "Il fungo si toglie il cappello. Buongiorno!" }
+      ]
+    },
+    {
+      id: "park",
+      name: "Parco",
+      ground: "#9bd957",
+      groundShade: "#78b83a",
+      postcardFinds: ["lamp", "fountain", "ball"],
+      welcome: "Eccoci al parco! Che cosa tocchi per prima cosa?",
+      exploring: "Gioca ancora, se vuoi. Io faccio il giro della panchina.",
+      postcard: "Qui la palla ride e la fontana fa splash.",
+      go: "Vai al parco",
+      stay: "Resta al parco",
+      potName: "Vaso palla",
+      potText: "È un vaso fatto con una palla! In giardino ci metti la pianta che vuoi.",
+      potPlaced: "Un vaso palla! Boing, è atterrato.",
+      finds: [
+        { id: "lamp", label: "Guarda il lampione", phrase: "Il lampione si è svegliato. Buonanotte! Anzi, buongiorno!" },
+        { id: "bench", label: "Guarda la panchina", phrase: "Il piccione dice che il posto è occupato." },
+        { id: "fountain", label: "Tocca la fontana", phrase: "Splash! Mi ha lavato il vaso." },
+        { id: "castle", label: "Guarda nel castello di sabbia", phrase: "Qui abita una formica. È la regina!" },
+        { id: "ball", label: "Tocca la palla", phrase: "La palla vuole giocare. Boing boing!" }
+      ]
+    },
+    {
+      id: "river",
+      name: "Fiume",
+      ground: "#3a97d9",
+      groundShade: "#8fd0f2",
+      bank: "#7ccf4f",
+      postcardFinds: ["sailboat", "frog", "duck"],
+      welcome: "Ecco il fiume! Io tengo la testa all'asciutto.",
+      exploring: "Guarda ancora, se vuoi. Io conto le onde.",
+      postcard: "Qui la rana è regina e la papera ha il cappello.",
+      go: "Vai al fiume",
+      stay: "Resta al fiume",
+      potName: "Vaso barchetta",
+      potText: "È un vaso fatto con una barchetta! In giardino ci metti la pianta che vuoi.",
+      potPlaced: "Un vaso barchetta! Si parte?",
+      finds: [
+        { id: "sailboat", label: "Guarda la barchetta", phrase: "La barchetta dice: tutti a bordo!" },
+        { id: "duck", label: "Guarda la papera", phrase: "Un cappello di carta! Che stile, papera." },
+        { id: "fish", label: "Guarda il pesce", phrase: "Il pesce fa le bolle. Glu glu glu!" },
+        { id: "frog", label: "Guarda la rana", phrase: "La rana ha la corona. Cra cra, maestà!" },
+        { id: "reeds", label: "Guarda tra le canne", phrase: "Una libellula! Fa la gara con il vento." }
+      ]
+    },
+    {
+      id: "countryside",
+      name: "Campagna",
+      ground: "#e9c04a",
+      groundShade: "#c99c2c",
+      postcardFinds: ["scarecrow", "molehill", "pumpkin"],
+      welcome: "Che aria buona in campagna! Cerca dove vuoi.",
+      exploring: "Cerca ancora, se vuoi. Io saluto la zucca.",
+      postcard: "Qui la talpa fa cucù e la zucca sogna.",
+      go: "Vai in campagna",
+      stay: "Resta in campagna",
+      potName: "Vaso secchio",
+      potText: "È un vaso fatto con un secchio! In giardino ci metti la pianta che vuoi.",
+      potPlaced: "Un vaso secchio! Sa di fieno.",
+      finds: [
+        { id: "scarecrow", label: "Guarda lo spaventapasseri", phrase: "Sotto il cappello c'è un pulcino. È casa sua!" },
+        { id: "haystack", label: "Guarda nel fieno", phrase: "Etciù! Il fieno ha fatto uno starnuto." },
+        { id: "molehill", label: "Guarda nella tana", phrase: "Cucù! La talpa cercava gli occhiali." },
+        { id: "hen", label: "Guarda la gallina", phrase: "Coccodè! C'è un uovo fresco fresco." },
+        { id: "pumpkin", label: "Guarda la zucca", phrase: "La zucca sogna di fare la carrozza." }
+      ]
+    },
+    {
+      id: "mountain",
+      name: "Montagna",
+      ground: "#f3f9ff",
+      groundShade: "#c5d9ea",
+      postcardFinds: ["snowman", "cave", "tent"],
+      welcome: "Brrr, la montagna! Tocca tutto, io mi scaldo.",
+      exploring: "Esplora ancora, se vuoi. Io cerco la sciarpa.",
+      postcard: "Qui la marmotta dorme in tenda e la grotta risponde.",
+      go: "Vai in montagna",
+      stay: "Resta in montagna",
+      potName: "Vaso scarpone",
+      potText: "È un vaso fatto con uno scarpone! In giardino ci metti la pianta che vuoi.",
+      potPlaced: "Un vaso scarpone! Non sa di piedi, giuro.",
+      finds: [
+        { id: "snowman", label: "Guarda il pupazzo di neve", phrase: "Nasconde un gelato sotto il cappello. Goloso!" },
+        { id: "tent", label: "Guarda nella tenda", phrase: "Una marmotta in campeggio! Shhh, dorme." },
+        { id: "backpack", label: "Guarda nello zaino", phrase: "Nello zaino c'è il formaggio. Merenda!" },
+        { id: "cave", label: "Guarda nella grotta", phrase: "Ehi! Ehi! Ehi! Nella grotta abita l'eco." },
+        { id: "edelweiss", label: "Guarda la stella alpina", phrase: "La stella alpina ha il pigiama di lana." }
+      ]
+    }
+  ],
+  basePlants: [
+    { id: "sunflower-plant", parents: ["sunflower"], shapeFrom: "sunflower", colorFrom: "sunflower", name: "Girasole", mood: "grin", phrase: "Gira la testa per salutare tutti.", clue: "Dorme nel seme a rombi." },
+    { id: "cactus-plant", parents: ["cactus"], shapeFrom: "cactus", colorFrom: "cactus", name: "Cactus", mood: "smirk", phrase: "Fuori ha le spine, dentro è un tenerone.", clue: "Dorme nel seme a crocette." },
+    { id: "strawberry-plant", parents: ["strawberry"], shapeFrom: "strawberry", colorFrom: "strawberry", name: "Fragola", mood: "smile", phrase: "È diventata rossa perché la stai guardando.", clue: "Dorme nel seme a gocce." },
+    { id: "tulip-plant", parents: ["tulip"], shapeFrom: "tulip", colorFrom: "tulip", name: "Tulipano", mood: "smirk", phrase: "Elegante? Certo. Anche in pigiama.", clue: "Dorme nel seme a righe." },
+    { id: "cotton-plant", parents: ["cotton"], shapeFrom: "cotton", colorFrom: "cotton", name: "Cotone", mood: "smile", phrase: "Una nuvola è scesa a fare un pisolino.", clue: "Dorme nel seme a riccioli." },
+    { id: "bellflower-plant", parents: ["bellflower"], shapeFrom: "bellflower", colorFrom: "bellflower", name: "Campanella", mood: "wow", phrase: "Fa din don anche quando sbadiglia.", clue: "Dorme nel seme a onde." },
+    { id: "pumpkin-plant", parents: ["pumpkin"], shapeFrom: "pumpkin", colorFrom: "pumpkin", name: "Zucca", mood: "grin", phrase: "Di notte fa la luna e di giorno la palla.", clue: "Dorme nel seme a lune." },
+    { id: "pineapple-plant", parents: ["pineapple"], shapeFrom: "pineapple", colorFrom: "pineapple", name: "Ananas", mood: "smirk", phrase: "È il re della frutta. L'ha deciso lui.", clue: "Dorme nel seme a zigzag." },
+    { id: "lavender-plant", parents: ["lavender"], shapeFrom: "lavender", colorFrom: "lavender", name: "Lavanda", mood: "smile", phrase: "Profuma anche i calzini di Fiorenza.", clue: "Dorme nel seme a pallini." },
+    { id: "clover-plant", parents: ["clover"], shapeFrom: "clover", colorFrom: "clover", name: "Quadrifoglio", mood: "wow", phrase: "Trova sempre l'ultimo biscotto.", clue: "Dorme nel seme a cuoricini." },
+    { id: "mushroom-plant", parents: ["mushroom"], shapeFrom: "mushroom", colorFrom: "mushroom", name: "Fungo", mood: "smile", phrase: "Aspetta la pioggia per usare il cappello.", clue: "Dorme nel seme a cerchietti." },
+    { id: "dandelion-plant", parents: ["dandelion"], shapeFrom: "dandelion", colorFrom: "dandelion", name: "Soffione", mood: "wow", phrase: "Ha paura di una cosa sola: gli starnuti.", clue: "Dorme nel seme a stelline." },
+    { id: "waterlily-plant", parents: ["waterlily"], shapeFrom: "waterlily", colorFrom: "waterlily", name: "Ninfea", mood: "smile", phrase: "Fa il bagno tutto il giorno.", clue: "Dorme nel seme a squame." },
+    { id: "carrot-plant", parents: ["carrot"], shapeFrom: "carrot", colorFrom: "carrot", name: "Carota", mood: "grin", phrase: "Ci vede benissimo, anche al buio.", clue: "Dorme nel seme a quadretti." },
+    { id: "blueberry-plant", parents: ["blueberry"], shapeFrom: "blueberry", colorFrom: "blueberry", name: "Mirtillo", mood: "smirk", phrase: "Sono in tre, ma parla solo lui.", clue: "Dorme nel seme a triangoli." }
+  ],
+  plants: [
+    { id: "sunny-cactus", parents: ["sunflower", "cactus"], shapeFrom: "cactus", colorFrom: "sunflower", name: "Cactusole", mood: "grin", phrase: "Prende il sole tutto il giorno e non si scotta mai.", clue: "Punge, ma gira sempre verso il sole." },
+    { id: "berry-sunflower", parents: ["sunflower", "strawberry"], shapeFrom: "sunflower", colorFrom: "strawberry", name: "Girafragola", mood: "smile", phrase: "Allunga il collo e profuma di marmellata.", clue: "Guarda il sole e sa di marmellata." },
+    { id: "sunny-tulip", parents: ["sunflower", "tulip"], shapeFrom: "tulip", colorFrom: "sunflower", name: "Tulisole", mood: "wow", phrase: "Di notte dorme con la luce accesa: la sua!", clue: "Un tulipano pieno di sole." },
+    { id: "popcorn-cotton", parents: ["sunflower", "cotton"], shapeFrom: "cotton", colorFrom: "sunflower", name: "Popcotone", mood: "grin", phrase: "Al cinema tutti vogliono sedersi vicino a lui.", clue: "Morbido e giallo come il sole. È popcorn?" },
+    { id: "bell-sunflower", parents: ["sunflower", "bellflower"], shapeFrom: "sunflower", colorFrom: "bellflower", name: "Giradindon", mood: "wow", phrase: "Fa una giravolta e suona mezzogiorno.", clue: "Segue il sole e fa din don." },
+    { id: "prickly-berry", parents: ["cactus", "strawberry"], shapeFrom: "strawberry", colorFrom: "cactus", name: "Pungifragola", mood: "smirk", phrase: "È dolcissima, ma prima chiedi permesso.", clue: "Un frutto dolce con le spine." },
+    { id: "striped-cactus", parents: ["cactus", "tulip"], shapeFrom: "cactus", colorFrom: "tulip", name: "Cactulipano", mood: "smirk", phrase: "Ha messo il pigiama a righe e non lo toglie più.", clue: "Punge, ma porta un pigiama a righe." },
+    { id: "pillow-cactus", parents: ["cactus", "cotton"], shapeFrom: "cactus", colorFrom: "cotton", name: "Cactuscino", mood: "smile", phrase: "Finalmente un cactus da abbracciare!", clue: "Un cuscino con le spine? Quasi." },
+    { id: "prickly-bell", parents: ["cactus", "bellflower"], shapeFrom: "bellflower", colorFrom: "cactus", name: "Campaspillo", mood: "wow", phrase: "Non fa din don. Fa ahi, ahi!", clue: "Se la suoni, ti punge." },
+    { id: "striped-berry", parents: ["strawberry", "tulip"], shapeFrom: "strawberry", colorFrom: "tulip", name: "Fragolipano", mood: "smirk", phrase: "Va a merenda sempre elegante.", clue: "Un frutto dolce vestito a righe." },
+    { id: "berry-cloud", parents: ["strawberry", "cotton"], shapeFrom: "cotton", colorFrom: "strawberry", name: "Fragonuvola", mood: "smile", phrase: "Quando piove, piove succo di fragola.", clue: "Una nuvola morbida al gusto di merenda." },
+    { id: "berry-bell", parents: ["strawberry", "bellflower"], shapeFrom: "bellflower", colorFrom: "strawberry", name: "Campafragola", mood: "grin", phrase: "Suona sempre all'ora della merenda.", clue: "Din don! È pronta la marmellata." },
+    { id: "cream-tulip", parents: ["tulip", "cotton"], shapeFrom: "tulip", colorFrom: "cotton", name: "Tulipanna", mood: "smile", phrase: "È caduta nella panna e ci sta benissimo.", clue: "Un tulipano morbido e bianco." },
+    { id: "wavy-tulip", parents: ["tulip", "bellflower"], shapeFrom: "tulip", colorFrom: "bellflower", name: "Tuliponda", mood: "grin", phrase: "Fa le onde anche lontano dal mare.", clue: "Un tulipano che suona in riva al mare." },
+    { id: "woolly-bell", parents: ["cotton", "bellflower"], shapeFrom: "bellflower", colorFrom: "cotton", name: "Campalana", mood: "smile", phrase: "Suona piano piano, per non svegliare nessuno.", clue: "Din don, ma con un maglione morbido." },
+    { id: "sunflower-mushroom", parents: ["sunflower", "mushroom"], shapeFrom: "mushroom", colorFrom: "sunflower", name: "Fungisole", mood: "grin", phrase: "Apre l'ombrello anche quando c'è il sole.", clue: "Un ombrello giallo come il sole." },
+    { id: "cactus-mushroom", parents: ["cactus", "mushroom"], shapeFrom: "cactus", colorFrom: "mushroom", name: "Cactungo", mood: "smirk", phrase: "Nel bosco fa il solletico alle volpi.", clue: "Punge, ma profuma di bosco." },
+    { id: "strawberry-mushroom", parents: ["strawberry", "mushroom"], shapeFrom: "mushroom", colorFrom: "strawberry", name: "Fungola", mood: "smile", phrase: "Sa di bosco e di merenda.", clue: "Un cappello rosso, tutto a gocce." },
+    { id: "tulip-mushroom", parents: ["tulip", "mushroom"], shapeFrom: "tulip", colorFrom: "mushroom", name: "Tulifungo", mood: "wow", phrase: "Nel bosco è il più elegante di tutti.", clue: "Un tulipano che abita nel bosco." },
+    { id: "cotton-mushroom", parents: ["cotton", "mushroom"], shapeFrom: "mushroom", colorFrom: "cotton", name: "Fungotone", mood: "smile", phrase: "Ha un cuscino al posto del cappello.", clue: "Un cappello morbido e bianco." },
+    { id: "bellflower-mushroom", parents: ["bellflower", "mushroom"], shapeFrom: "bellflower", colorFrom: "mushroom", name: "Campafungo", mood: "grin", phrase: "Chiama gli scoiattoli a cena.", clue: "Fa din don in mezzo al bosco." },
+    { id: "sunflower-dandelion", parents: ["sunflower", "dandelion"], shapeFrom: "dandelion", colorFrom: "sunflower", name: "Soffisole", mood: "grin", phrase: "Se soffi, spunta il sole.", clue: "Soffia piano: è pieno di sole." },
+    { id: "cactus-dandelion", parents: ["cactus", "dandelion"], shapeFrom: "dandelion", colorFrom: "cactus", name: "Soffiacactus", mood: "smirk", phrase: "Soffia pure. Ma da lontano!", clue: "Vola via, ma prima punge." },
+    { id: "strawberry-dandelion", parents: ["strawberry", "dandelion"], shapeFrom: "strawberry", colorFrom: "dandelion", name: "Fragoffione", mood: "wow", phrase: "Un soffio e la merenda vola via.", clue: "Un frutto dolce pieno di stelline." },
+    { id: "tulip-dandelion", parents: ["tulip", "dandelion"], shapeFrom: "dandelion", colorFrom: "tulip", name: "Soffipano", mood: "smile", phrase: "Vola solo in pigiama.", clue: "Leggero leggero, vestito a righe." },
+    { id: "cotton-dandelion", parents: ["cotton", "dandelion"], shapeFrom: "cotton", colorFrom: "dandelion", name: "Cotoffione", mood: "wow", phrase: "È così leggero che lo tengo al guinzaglio.", clue: "Una nuvola piena di stelline." },
+    { id: "bellflower-dandelion", parents: ["bellflower", "dandelion"], shapeFrom: "dandelion", colorFrom: "bellflower", name: "Soffiadon", mood: "wow", phrase: "Soffia e senti: din don dan!", clue: "Vola via e fa din don." },
+    { id: "sunflower-waterlily", parents: ["sunflower", "waterlily"], shapeFrom: "sunflower", colorFrom: "waterlily", name: "Giraninfea", mood: "grin", phrase: "Fa le giravolte nell'acqua.", clue: "Guarda il sole dal fiume." },
+    { id: "cactus-waterlily", parents: ["cactus", "waterlily"], shapeFrom: "waterlily", colorFrom: "cactus", name: "Ninfactus", mood: "smirk", phrase: "Le rane ci si siedono una volta sola.", clue: "Galleggia, ma punge." },
+    { id: "strawberry-waterlily", parents: ["strawberry", "waterlily"], shapeFrom: "waterlily", colorFrom: "strawberry", name: "Ninfragola", mood: "smile", phrase: "La rana la vuole per merenda.", clue: "Galleggia e sa di marmellata." },
+    { id: "tulip-waterlily", parents: ["tulip", "waterlily"], shapeFrom: "tulip", colorFrom: "waterlily", name: "Tulinfea", mood: "grin", phrase: "Ha imparato a nuotare prima di me.", clue: "Un tulipano con le squame." },
+    { id: "cotton-waterlily", parents: ["cotton", "waterlily"], shapeFrom: "waterlily", colorFrom: "cotton", name: "Ninfotone", mood: "smile", phrase: "È il letto preferito delle rane.", clue: "Un cuscino che galleggia." },
+    { id: "bellflower-waterlily", parents: ["bellflower", "waterlily"], shapeFrom: "bellflower", colorFrom: "waterlily", name: "Campaninfea", mood: "wow", phrase: "Sott'acqua fa blub blub.", clue: "Una campana con le squame." },
+    { id: "sunflower-carrot", parents: ["sunflower", "carrot"], shapeFrom: "carrot", colorFrom: "sunflower", name: "Carotisole", mood: "grin", phrase: "Il coniglio la guarda con gli occhiali da sole.", clue: "Croccante e gialla come il sole." },
+    { id: "cactus-carrot", parents: ["cactus", "carrot"], shapeFrom: "cactus", colorFrom: "carrot", name: "Cactarota", mood: "smirk", phrase: "Il coniglio ci ha ripensato.", clue: "Punge, ma piace ai conigli." },
+    { id: "strawberry-carrot", parents: ["strawberry", "carrot"], shapeFrom: "carrot", colorFrom: "strawberry", name: "Carofragola", mood: "smile", phrase: "Il coniglio la mette nella torta.", clue: "Croccante e dolce, tutta a gocce." },
+    { id: "tulip-carrot", parents: ["tulip", "carrot"], shapeFrom: "carrot", colorFrom: "tulip", name: "Carotulipano", mood: "smirk", phrase: "Anche sotto terra dorme in pigiama.", clue: "Croccante, in pigiama a righe." },
+    { id: "cotton-carrot", parents: ["cotton", "carrot"], shapeFrom: "cotton", colorFrom: "carrot", name: "Carotone", mood: "grin", phrase: "È grande e grosso, ma morbidissimo.", clue: "Una nuvola tutta a quadretti." },
+    { id: "bellflower-carrot", parents: ["bellflower", "carrot"], shapeFrom: "carrot", colorFrom: "bellflower", name: "Carodindon", mood: "wow", phrase: "Quando suona, arrivano tutti i conigli.", clue: "Croccante, e fa din don." },
+    { id: "sunflower-blueberry", parents: ["sunflower", "blueberry"], shapeFrom: "sunflower", colorFrom: "blueberry", name: "Giramirtillo", mood: "grin", phrase: "Se lo annusi, ti resta il naso viola.", clue: "Guarda il sole e ha la lingua viola." },
+    { id: "cactus-blueberry", parents: ["cactus", "blueberry"], shapeFrom: "blueberry", colorFrom: "cactus", name: "Mirtactus", mood: "smirk", phrase: "Piccolo, tondo e un po' permaloso.", clue: "Tre palline con le spine." },
+    { id: "strawberry-blueberry", parents: ["strawberry", "blueberry"], shapeFrom: "blueberry", colorFrom: "strawberry", name: "Mirtifragola", mood: "smile", phrase: "Da solo fa già una macedonia.", clue: "Due frutti, una macedonia sola." },
+    { id: "tulip-blueberry", parents: ["tulip", "blueberry"], shapeFrom: "tulip", colorFrom: "blueberry", name: "Tulimirtillo", mood: "wow", phrase: "Ha bevuto troppo succo viola.", clue: "Un tulipano che viene dai monti." },
+    { id: "cotton-blueberry", parents: ["cotton", "blueberry"], shapeFrom: "blueberry", colorFrom: "cotton", name: "Mirtotone", mood: "smile", phrase: "Sembra una palla di neve. Anzi, tre!", clue: "Tre palle di neve, ma morbide." },
+    { id: "bellflower-blueberry", parents: ["bellflower", "blueberry"], shapeFrom: "bellflower", colorFrom: "blueberry", name: "Campamirtillo", mood: "grin", phrase: "Fa din don e l'eco risponde.", clue: "Suona la merenda in montagna." },
+    { id: "mushroom-dandelion", parents: ["mushroom", "dandelion"], shapeFrom: "mushroom", colorFrom: "dandelion", name: "Fungoffione", mood: "wow", phrase: "Un soffio e gli vola via il cappello.", clue: "Un cappello pieno di stelline." },
+    { id: "mushroom-waterlily", parents: ["mushroom", "waterlily"], shapeFrom: "waterlily", colorFrom: "mushroom", name: "Ninfungo", mood: "smile", phrase: "Fa da ombrello ai pesci.", clue: "Galleggia e sa di bosco." },
+    { id: "mushroom-carrot", parents: ["mushroom", "carrot"], shapeFrom: "mushroom", colorFrom: "carrot", name: "Fungarota", mood: "grin", phrase: "Il suo cappello è una tovaglia da picnic.", clue: "Un cappello a quadretti." },
+    { id: "mushroom-blueberry", parents: ["mushroom", "blueberry"], shapeFrom: "blueberry", colorFrom: "mushroom", name: "Mirtifungo", mood: "smirk", phrase: "Rotola nel bosco e saluta tutti.", clue: "Tre palline che sanno di bosco." },
+    { id: "dandelion-waterlily", parents: ["dandelion", "waterlily"], shapeFrom: "dandelion", colorFrom: "waterlily", name: "Soffinfea", mood: "wow", phrase: "Soffia le bolle di sapone.", clue: "Un soffione con le squame." },
+    { id: "dandelion-carrot", parents: ["dandelion", "carrot"], shapeFrom: "carrot", colorFrom: "dandelion", name: "Soffiarota", mood: "grin", phrase: "Il coniglio la sta ancora rincorrendo.", clue: "Croccante e piena di stelline." },
+    { id: "dandelion-blueberry", parents: ["dandelion", "blueberry"], shapeFrom: "dandelion", colorFrom: "blueberry", name: "Soffiamirtillo", mood: "smile", phrase: "Lascia in giro una nuvoletta viola.", clue: "Soffia! Sa di mirtillo." },
+    { id: "waterlily-carrot", parents: ["waterlily", "carrot"], shapeFrom: "waterlily", colorFrom: "carrot", name: "Ninfarota", mood: "grin", phrase: "Una tovaglia che galleggia: picnic sul fiume!", clue: "Galleggia, tutta a quadretti." },
+    { id: "waterlily-blueberry", parents: ["waterlily", "blueberry"], shapeFrom: "blueberry", colorFrom: "waterlily", name: "Mirtinfea", mood: "wow", phrase: "Fa tre tuffi alla volta.", clue: "Tre palline con le squame." },
+    { id: "carrot-blueberry", parents: ["carrot", "blueberry"], shapeFrom: "carrot", colorFrom: "blueberry", name: "Carotillo", mood: "smirk", phrase: "Il coniglio adesso ha i baffi viola.", clue: "Croccante, tutta a triangoli." },
+    { id: "sunflower-pumpkin", parents: ["sunflower", "pumpkin"], shapeFrom: "pumpkin", colorFrom: "sunflower", name: "Zuccasole", mood: "grin", phrase: "È così gialla che la luna è gelosa.", clue: "Tonda e grossa, gialla come il sole." },
+    { id: "cactus-pumpkin", parents: ["cactus", "pumpkin"], shapeFrom: "cactus", colorFrom: "pumpkin", name: "Cactuzucca", mood: "smirk", phrase: "A Halloween non ha bisogno del costume.", clue: "Punge, e porta un pigiama a lune." },
+    { id: "strawberry-pumpkin", parents: ["strawberry", "pumpkin"], shapeFrom: "pumpkin", colorFrom: "strawberry", name: "Zuccafragola", mood: "smile", phrase: "Ci vogliono dieci bambini per una merenda.", clue: "Tonda e grossa, sa di marmellata." },
+    { id: "tulip-pumpkin", parents: ["tulip", "pumpkin"], shapeFrom: "tulip", colorFrom: "pumpkin", name: "Tulizucca", mood: "wow", phrase: "Si apre solo quando spunta la luna.", clue: "Un tulipano tutto a lune." },
+    { id: "cotton-pumpkin", parents: ["cotton", "pumpkin"], shapeFrom: "pumpkin", colorFrom: "cotton", name: "Zuccotone", mood: "smile", phrase: "Se rotola giù, rimbalza piano piano.", clue: "Tonda e grossa, ma morbida e bianca." },
+    { id: "bellflower-pumpkin", parents: ["bellflower", "pumpkin"], shapeFrom: "bellflower", colorFrom: "pumpkin", name: "Campazucca", mood: "grin", phrase: "Suona a mezzanotte e poi ride.", clue: "Fa din don al chiaro di luna." },
+    { id: "mushroom-pumpkin", parents: ["mushroom", "pumpkin"], shapeFrom: "mushroom", colorFrom: "pumpkin", name: "Fungozucca", mood: "smirk", phrase: "Porta il cappello anche a letto.", clue: "Un cappello tutto a lune." },
+    { id: "dandelion-pumpkin", parents: ["dandelion", "pumpkin"], shapeFrom: "pumpkin", colorFrom: "dandelion", name: "Zuccoffione", mood: "wow", phrase: "Ho soffiato tanto. Non è volata.", clue: "Tonda e grossa, piena di stelline." },
+    { id: "waterlily-pumpkin", parents: ["waterlily", "pumpkin"], shapeFrom: "pumpkin", colorFrom: "waterlily", name: "Zuccanfea", mood: "grin", phrase: "Ha fatto un tuffo e il fiume è uscito.", clue: "Tonda e grossa, con le squame." },
+    { id: "carrot-pumpkin", parents: ["carrot", "pumpkin"], shapeFrom: "carrot", colorFrom: "pumpkin", name: "Carozucca", mood: "smile", phrase: "Il coniglio la mangia a lume di luna.", clue: "Croccante, tutta a lune." },
+    { id: "blueberry-pumpkin", parents: ["blueberry", "pumpkin"], shapeFrom: "blueberry", colorFrom: "pumpkin", name: "Mirtizucca", mood: "wow", phrase: "Tre lune piene nella stessa notte!", clue: "Tre palline tutte a lune." },
+    { id: "sunflower-pineapple", parents: ["sunflower", "pineapple"], shapeFrom: "sunflower", colorFrom: "pineapple", name: "Girananas", mood: "grin", phrase: "Si abbronza e chiede una bibita fresca.", clue: "Guarda il sole, vestito a zigzag." },
+    { id: "cactus-pineapple", parents: ["cactus", "pineapple"], shapeFrom: "pineapple", colorFrom: "cactus", name: "Ananactus", mood: "smirk", phrase: "Un re che non vuole abbracci.", clue: "Porta la corona e le spine." },
+    { id: "strawberry-pineapple", parents: ["strawberry", "pineapple"], shapeFrom: "strawberry", colorFrom: "pineapple", name: "Fragonanas", mood: "smile", phrase: "Mezza merenda e mezza vacanza.", clue: "Un frutto dolce tutto a zigzag." },
+    { id: "tulip-pineapple", parents: ["tulip", "pineapple"], shapeFrom: "pineapple", colorFrom: "tulip", name: "Ananipano", mood: "smirk", phrase: "Un re che esce in pigiama.", clue: "Porta la corona e il pigiama a righe." },
+    { id: "cotton-pineapple", parents: ["cotton", "pineapple"], shapeFrom: "cotton", colorFrom: "pineapple", name: "Cotonanas", mood: "wow", phrase: "Una nuvola che piove succo.", clue: "Una nuvola tutta a zigzag." },
+    { id: "bellflower-pineapple", parents: ["bellflower", "pineapple"], shapeFrom: "pineapple", colorFrom: "bellflower", name: "Ananadon", mood: "wow", phrase: "Din don! Arriva il re!", clue: "Porta la corona e fa din don." },
+    { id: "mushroom-pineapple", parents: ["mushroom", "pineapple"], shapeFrom: "pineapple", colorFrom: "mushroom", name: "Ananafungo", mood: "grin", phrase: "È il re del bosco. Gli scoiattoli si inchinano.", clue: "Porta la corona e sa di bosco." },
+    { id: "dandelion-pineapple", parents: ["dandelion", "pineapple"], shapeFrom: "dandelion", colorFrom: "pineapple", name: "Soffiananas", mood: "wow", phrase: "Soffia e senti profumo di spiaggia.", clue: "Vola via a zigzag." },
+    { id: "waterlily-pineapple", parents: ["waterlily", "pineapple"], shapeFrom: "waterlily", colorFrom: "pineapple", name: "Ninfananas", mood: "smile", phrase: "Prende il sole sul suo materassino.", clue: "Galleggia, vestita a zigzag." },
+    { id: "carrot-pineapple", parents: ["carrot", "pineapple"], shapeFrom: "pineapple", colorFrom: "carrot", name: "Ananarota", mood: "grin", phrase: "Il coniglio lo chiama Maestà.", clue: "Porta la corona e la tovaglia a quadretti." },
+    { id: "blueberry-pineapple", parents: ["blueberry", "pineapple"], shapeFrom: "pineapple", colorFrom: "blueberry", name: "Ananillo", mood: "smirk", phrase: "Un re con la lingua viola.", clue: "Porta la corona e un vestito a triangoli." },
+    { id: "sunflower-lavender", parents: ["sunflower", "lavender"], shapeFrom: "lavender", colorFrom: "sunflower", name: "Lavandasole", mood: "smile", phrase: "Profuma come i panni stesi al sole.", clue: "Alta e profumata, gialla come il sole." },
+    { id: "cactus-lavender", parents: ["cactus", "lavender"], shapeFrom: "cactus", colorFrom: "lavender", name: "Cactanda", mood: "smirk", phrase: "Punge, ma con tanta gentilezza.", clue: "Punge, ma profuma di pulito." },
+    { id: "strawberry-lavender", parents: ["strawberry", "lavender"], shapeFrom: "strawberry", colorFrom: "lavender", name: "Fragolanda", mood: "smile", phrase: "È la fragola più pulita del mondo.", clue: "Un frutto dolce tutto a pallini." },
+    { id: "tulip-lavender", parents: ["tulip", "lavender"], shapeFrom: "lavender", colorFrom: "tulip", name: "Lavandipano", mood: "wow", phrase: "Lava il pigiama tutte le sere.", clue: "Alta e profumata, in pigiama a righe." },
+    { id: "cotton-lavender", parents: ["cotton", "lavender"], shapeFrom: "cotton", colorFrom: "lavender", name: "Cotonanda", mood: "smile", phrase: "Ci appoggi la testa e già dormi.", clue: "Una nuvola che profuma di pulito." },
+    { id: "bellflower-lavender", parents: ["bellflower", "lavender"], shapeFrom: "lavender", colorFrom: "bellflower", name: "Lavandon", mood: "grin", phrase: "Suona quando il bucato è pronto.", clue: "Alta e profumata, fa din don." },
+    { id: "mushroom-lavender", parents: ["mushroom", "lavender"], shapeFrom: "mushroom", colorFrom: "lavender", name: "Fungolanda", mood: "smile", phrase: "Le formiche ci fanno la doccia.", clue: "Un cappello a pallini, sa di sapone." },
+    { id: "dandelion-lavender", parents: ["dandelion", "lavender"], shapeFrom: "lavender", colorFrom: "dandelion", name: "Lavandoffione", mood: "wow", phrase: "Un soffio e tutta la stanza profuma.", clue: "Alta e profumata, piena di stelline." },
+    { id: "waterlily-lavender", parents: ["waterlily", "lavender"], shapeFrom: "lavender", colorFrom: "waterlily", name: "Lavandinfea", mood: "grin", phrase: "Fa il bagno con la schiuma.", clue: "Alta e profumata, con le squame." },
+    { id: "carrot-lavender", parents: ["carrot", "lavender"], shapeFrom: "lavender", colorFrom: "carrot", name: "Lavandarota", mood: "smirk", phrase: "Il coniglio la usa come deodorante.", clue: "Alta e profumata, tutta a quadretti." },
+    { id: "blueberry-lavender", parents: ["blueberry", "lavender"], shapeFrom: "blueberry", colorFrom: "lavender", name: "Mirtilanda", mood: "smile", phrase: "Tre bolle di sapone che non scoppiano.", clue: "Tre palline che profumano di pulito." },
+    { id: "sunflower-clover", parents: ["sunflower", "clover"], shapeFrom: "sunflower", colorFrom: "clover", name: "Girafoglio", mood: "grin", phrase: "Gira, gira e trova una moneta.", clue: "Guarda il sole e porta fortuna." },
+    { id: "cactus-clover", parents: ["cactus", "clover"], shapeFrom: "clover", colorFrom: "cactus", name: "Quadricactus", mood: "smirk", phrase: "Porta fortuna, ma guardalo e basta.", clue: "Quattro foglie con le spine." },
+    { id: "strawberry-clover", parents: ["strawberry", "clover"], shapeFrom: "clover", colorFrom: "strawberry", name: "Quadrifragola", mood: "smile", phrase: "Quattro cuori e una merenda.", clue: "Quattro foglie al gusto di marmellata." },
+    { id: "tulip-clover", parents: ["tulip", "clover"], shapeFrom: "tulip", colorFrom: "clover", name: "Tulifoglio", mood: "wow", phrase: "Chi lo annusa vince a nascondino.", clue: "Un tulipano che porta fortuna." },
+    { id: "cotton-clover", parents: ["cotton", "clover"], shapeFrom: "clover", colorFrom: "cotton", name: "Quadricotone", mood: "smile", phrase: "È la fortuna più morbida che c'è.", clue: "Quattro foglie morbide e bianche." },
+    { id: "bellflower-clover", parents: ["bellflower", "clover"], shapeFrom: "bellflower", colorFrom: "clover", name: "Campafoglio", mood: "grin", phrase: "Suona ogni volta che vinci.", clue: "Fa din don e porta fortuna." },
+    { id: "mushroom-clover", parents: ["mushroom", "clover"], shapeFrom: "clover", colorFrom: "mushroom", name: "Quadrifungo", mood: "smile", phrase: "Lo scoiattolo lo cercava da un anno.", clue: "Quattro foglie che sanno di bosco." },
+    { id: "dandelion-clover", parents: ["dandelion", "clover"], shapeFrom: "dandelion", colorFrom: "clover", name: "Soffioglio", mood: "wow", phrase: "Esprimi un desiderio e soffia!", clue: "Soffia: porta fortuna!" },
+    { id: "waterlily-clover", parents: ["waterlily", "clover"], shapeFrom: "waterlily", colorFrom: "clover", name: "Ninfoglio", mood: "grin", phrase: "La rana ci salta sopra e fa centro.", clue: "Galleggia e porta fortuna." },
+    { id: "carrot-clover", parents: ["carrot", "clover"], shapeFrom: "carrot", colorFrom: "clover", name: "Carofoglio", mood: "smirk", phrase: "Il coniglio l'ha trovata. Che fortuna!", clue: "Croccante, e porta fortuna." },
+    { id: "blueberry-clover", parents: ["blueberry", "clover"], shapeFrom: "clover", colorFrom: "blueberry", name: "Quadrimirtillo", mood: "wow", phrase: "Ha quattro foglie e la lingua viola.", clue: "Quattro foglie, tutte a triangoli." },
+    { id: "pumpkin-pineapple", parents: ["pumpkin", "pineapple"], shapeFrom: "pineapple", colorFrom: "pumpkin", name: "Ananazucca", mood: "grin", phrase: "È il re della notte. Dorme di giorno.", clue: "Porta la corona e il mantello a lune." },
+    { id: "pumpkin-lavender", parents: ["pumpkin", "lavender"], shapeFrom: "pumpkin", colorFrom: "lavender", name: "Zuccanda", mood: "smile", phrase: "Pulita fuori, pulita dentro.", clue: "Tonda e grossa, profuma di pulito." },
+    { id: "pumpkin-clover", parents: ["pumpkin", "clover"], shapeFrom: "clover", colorFrom: "pumpkin", name: "Quadrizucca", mood: "wow", phrase: "La cerchi di notte, con la torcia.", clue: "Quattro foglie al chiaro di luna." },
+    { id: "pineapple-lavender", parents: ["pineapple", "lavender"], shapeFrom: "pineapple", colorFrom: "lavender", name: "Ananalanda", mood: "smirk", phrase: "Un re che fa sempre il bagno.", clue: "Porta la corona e profuma di pulito." },
+    { id: "pineapple-clover", parents: ["pineapple", "clover"], shapeFrom: "pineapple", colorFrom: "clover", name: "Ananafoglio", mood: "grin", phrase: "Un re fortunato: vince sempre a carte.", clue: "Porta la corona e porta fortuna." },
+    { id: "lavender-clover", parents: ["lavender", "clover"], shapeFrom: "lavender", colorFrom: "clover", name: "Lavandoglio", mood: "smile", phrase: "La sua fortuna si sente dal profumo.", clue: "Alta e profumata, porta fortuna." }
+  ],
+  florist: {
+    name: "Vasco",
+    welcome: "Ciao! Sono Vasco, l'assistente di Fiorenza. Scegli un seme!",
+    nursery: "Scegli un seme e piantalo!",
+    needSeed: "Prima scegli un seme.",
+    watered: ["", "Glu glu! Ecco un germoglio. Ancora acqua!", "C'è un bocciolo! Ancora un goccio."],
+    seedToFind: "Manca un seme! Cerca in giro o fai un incrocio.",
+    allGrown: "Tutti i semi sono cresciuti. Ora fai un incrocio nuovo!",
+    crossing: "Scegli due piante e scopri che cosa nasce.",
+    notGrown: "Questa pianta deve ancora crescere. Vai al vivaio!",
+    seedWaiting: "C'è un seme che ti aspetta nel vivaio!",
+    needGrown: "Servono due piante. Falle crescere nel vivaio!",
+    empty: "Vaso vuoto! Scegli due piante.",
+    needTwo: "Mi servono due piante diverse.",
+    growing: ["Cresce, cresce, cresce!", "Uh, si muove qualcosa!", "Occhi aperti!"],
+    discovered: ["Mai vista una pianta così!", "Che squadra, tu e le piante!", "Questa va subito nell'erbario!"],
+    garden: "Tocca un vaso, poi la tua pianta preferita.",
+    gardenEmpty: "Il giardino aspetta! Fai crescere una pianta nel vivaio.",
+    emptyPot: "Vaso vuoto. Quale pianta ci metti?",
+    spotEmpty: "Qui non c'è più niente. Prova un incrocio nuovo!",
+    allSeedsFound: "Niente qui. Solo un po' di polvere!",
+    gift: "È un regalo per te! Piantalo nel vivaio.",
+    mail: "C'è posta per te! Guarda nella cassetta.",
+    noMail: "Niente posta. Una scoperta nuova porta una lettera!",
+    allMailRead: "La cassetta è vuota. Hai letto tutto!",
+    seedInEnvelope: "Era nella busta! Te lo manda Fiorenza.",
+    potRemoved: "Torna il vaso di prima.",
+    complete: "Le hai scoperte tutte! Hai proprio il pollice verde."
+  }
+};
+</script>
+
+<script>
+const FlowerShopGame = (() => {
+  const INK = "#23264d";
+  const GROW_TIME = 2000;
+  const WATER_TIME = 950;
+  const REDUCED_GROW_TIME = 500;
+  const WATERINGS_NEEDED = 3;
+  const GARDEN_POT_COUNT = 6;
+  const STORAGE_KEY = "fiori.v1";
+  const SHOP_PLACES = ["nursery", "crossing", "garden"];
+  const WIDE_MIN_WIDTH = 1000;
+  const WIDE_MIN_HEIGHT = 701;
+  const SEARCH_TIME = 1300;
+  const SEARCHES_NEEDED = 3;
+  const { startingSeedCount, hidingSpots, window: shopWindow, props, shelves, letters, expeditions, seeds, basePlants, plants, florist } = FLOWER_SHOP_DATA;
+  const seedHiders = [...hidingSpots, ...props.filter((prop) => prop.found)];
+  const allPlants = [...basePlants, ...plants];
+  const seedById = new Map(seeds.map((seed) => [seed.id, seed]));
+  const plantById = new Map(allPlants.map((plant) => [plant.id, plant]));
+  const spotByPlace = new Map(hidingSpots.map((spot) => [spot.place, spot]));
+  const propById = new Map([shopWindow, ...props].map((prop) => [prop.id, prop]));
+  const letterById = new Map(letters.map((letter) => [letter.id, letter]));
+  const expeditionById = new Map(expeditions.map((expedition) => [expedition.id, expedition]));
+  const basePlantBySeed = new Map(basePlants.map((plant) => [plant.parents[0], plant]));
+  const pairKey = (firstId, secondId) => [firstId, secondId].sort().join("+");
+  const plantByPair = new Map(plants.map((plant) => [pairKey(...plant.parents), plant]));
+
+  const createInitialState = () => ({
+    version: 4,
+    place: "nursery",
+    foundSeeds: seeds.slice(0, startingSeedCount).map((seed) => seed.id),
+    searchedSpots: [],
+    newGifts: [],
+    readLetters: [],
+    exploredPlaces: [],
+    expedition: null,
+    nursery: { seedId: null, waterings: 0 },
+    garden: Array(GARDEN_POT_COUNT).fill(null),
+    potStyles: Array(GARDEN_POT_COUNT).fill(null),
+    gardenPot: 0,
+    slots: [null, null],
+    discovered: [],
+    plantId: null,
+    phase: "idle",
+    soundOn: true,
+    message: florist.welcome,
+    herbariumOpen: false,
+    card: null
+  });
+  let storedState = createInitialState();
+  let isProgressKept = false;
+  let refreshGame = () => {};
+  let notifyStateChange = () => {};
+
+  /** Returns a copy of the whole game state. */
+  function loadState() {
+    return structuredClone(storedState);
+  }
+
+  /** Replaces the whole game state with a copy of the given one. */
+  function saveState(nextState) {
+    storedState = structuredClone(nextState);
+    notifyStateChange();
+    if (!isProgressKept) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(storedState));
+    } catch {}
+  }
+
+  /** Tells whether the player has found or grown anything yet. */
+  function hasProgress() {
+    const { discovered, nursery, exploredPlaces, foundSeeds } = storedState;
+    return Boolean(discovered.length || nursery.seedId || exploredPlaces.length || foundSeeds.length > createInitialState().foundSeeds.length);
+  }
+
+  /** Deletes all the progress and goes back to a new game. The sound setting stays. */
+  function clearProgress() {
+    saveState({ ...createInitialState(), soundOn: storedState.soundOn });
+    refreshGame();
+  }
+
+  /** Calls the listener after every state change. */
+  function watchState(listener) {
+    notifyStateChange = listener;
+  }
+
+  /** Lists the ids of every seed and plant. */
+  function listCatalog() {
+    return { seeds: [...seedById.keys()], plants: [...plantById.keys()] };
+  }
+
+  const asList = (value) => Array.isArray(value) ? value : [];
+  const keepKnown = (ids, knownIds) => [...new Set(asList(ids))].filter((id) => knownIds.has(id));
+  const restorePots = (pots, allowedIds) => Array.from({ length: GARDEN_POT_COUNT }, (_, index) => allowedIds.includes(asList(pots)[index]) ? pots[index] : null);
+
+  /** Builds a playable state from saved progress: drops unknown items and closes anything left halfway. */
+  function restoreState(savedState) {
+    const initialState = createInitialState();
+    const saved = savedState ?? {};
+    const foundSeeds = keepKnown([...initialState.foundSeeds, ...asList(saved.foundSeeds)], seedById);
+    const discovered = keepKnown(saved.discovered, plantById);
+    const exploredPlaces = keepKnown(saved.exploredPlaces, expeditionById);
+    const plantedSeedId = saved.nursery?.seedId;
+    const isStillGrowing = foundSeeds.includes(plantedSeedId) && !discovered.includes(basePlantBySeed.get(plantedSeedId).id);
+    const waterings = Math.trunc(Number(saved.nursery?.waterings)) || 0;
+    return {
+      ...initialState,
+      place: SHOP_PLACES.includes(saved.place) ? saved.place : initialState.place,
+      foundSeeds,
+      searchedSpots: keepKnown(saved.searchedSpots, new Set(seedHiders.map((hider) => hider.id))),
+      newGifts: keepKnown(saved.newGifts, new Set(foundSeeds)),
+      readLetters: keepKnown(saved.readLetters, letterById),
+      exploredPlaces,
+      nursery: isStillGrowing ? { seedId: plantedSeedId, waterings: Math.min(Math.max(waterings, 0), WATERINGS_NEEDED - 1) } : initialState.nursery,
+      garden: restorePots(saved.garden, discovered),
+      potStyles: restorePots(saved.potStyles, exploredPlaces),
+      gardenPot: Number.isInteger(saved.gardenPot) && saved.gardenPot in initialState.garden ? saved.gardenPot : initialState.gardenPot,
+      discovered,
+      soundOn: saved.soundOn !== false
+    };
+  }
+
+  /** Resumes the progress saved in this browser and keeps saving it. Call it before mount, only when no host game saves the state. */
+  function keepProgress() {
+    isProgressKept = true;
+    try {
+      storedState = restoreState(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    } catch {}
+  }
+
+  /** Returns the plant born from two seeds, in any order. */
+  function findPlant(firstSeedId, secondSeedId) {
+    return plantByPair.get(pairKey(firstSeedId, secondSeedId)) ?? null;
+  }
+
+  /** Gives the player a seed from outside the game. Returns false if the seed is unknown or already found. */
+  function giveSeed(seedId) {
+    const state = loadState();
+    if (!seedById.has(seedId) || state.foundSeeds.includes(seedId)) return false;
+    saveState({ ...state, foundSeeds: [...state.foundSeeds, seedId], newGifts: [...state.newGifts, seedId] });
+    refreshGame();
+    return true;
+  }
+
+  const findMissingSeed = (state) => seeds.find((seed) => !seed.place && !state.foundSeeds.includes(seed.id)) ?? null;
+  const isSeedKnown = (state, seedId) => !seedById.get(seedId).place || state.foundSeeds.includes(seedId);
+  const shopSeeds = seeds.filter((seed) => !seed.place);
+  const listTripSeeds = (state) => state.foundSeeds.map((seedId) => seedById.get(seedId)).filter((seed) => seed.place).reverse();
+  const isPlantKnown = (state, plant) => plant.parents.every((seedId) => isSeedKnown(state, seedId));
+  const isLetterDone = (state, { id, place }) => place ? state.exploredPlaces.includes(place) : state.readLetters.includes(id);
+  const findLetter = (state) => letters.find((letter) => state.discovered.length >= letter.discoveries && !isLetterDone(state, letter)) ?? null;
+  const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
+
+  const patternTiles = {
+    lattice: { size: 26, draw: (color) => `<path d="M0 0L26 26M26 0L0 26" stroke="${color}" stroke-width="3"/>` },
+    crosses: { size: 24, draw: (color) => `<path d="M6 2v9M1.500 6.500h9M18 14v9M13.500 18.500h9" stroke="${color}" stroke-width="3.500" stroke-linecap="round"/>` },
+    drops: { size: 22, draw: (color) => `<ellipse cx="6" cy="6" rx="3" ry="4.500" fill="${color}"/><ellipse cx="17" cy="17" rx="3" ry="4.500" fill="${color}"/>` },
+    stripes: { size: 18, draw: (color) => `<path d="M9 0V18" stroke="${color}" stroke-width="7"/>` },
+    curls: { size: 28, draw: (color) => `<path d="M5 14c0-11 17-11 17-1 0 8-11 8-11 1 0-4 5-4 6-1" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/>` },
+    waves: { size: 20, draw: (color) => `<path d="M-5 10Q0 2 5 10T15 10T25 10" fill="none" stroke="${color}" stroke-width="5"/>` },
+    rings: { size: 25, draw: (color) => `<circle cx="12.500" cy="12.500" r="7" fill="none" stroke="${color}" stroke-width="4"/>` },
+    stars: { size: 25, draw: (color) => `<path d="M12.500 2L15.500 9L23 9.500L17 14.500L19 22L12.500 18L6 22L8 14.500L2 9.500L9.500 9Z" fill="${color}"/>` },
+    scales: { size: 24, draw: (color) => `<path d="M0 0A12 12 0 0 0 24 0M-12 12A12 12 0 0 0 12 12A12 12 0 0 0 36 12" fill="none" stroke="${color}" stroke-width="3"/>` },
+    checks: { size: 24, draw: (color) => `<path d="M0 0H12V12H0ZM12 12H24V24H12Z" fill="${color}"/>` },
+    triangles: { size: 24, draw: (color) => `<path d="M6 1L12 11H0ZM18 13L24 23H12Z" fill="${color}"/>` },
+    moons: { size: 28, draw: (color) => `<path d="M11 2A7 7 0 1 0 14 13A8 8 0 0 1 11 2ZM24 16A6 6 0 1 0 27 25A7 7 0 0 1 24 16Z" fill="${color}"/>` },
+    zigzag: { size: 20, draw: (color) => `<path d="M-5 10L0 5L5 15L10 5L15 15L20 5L25 15" fill="none" stroke="${color}" stroke-width="3.500"/>` },
+    dots: { size: 22, draw: (color) => `<circle cx="6" cy="6" r="3.500" fill="${color}"/><circle cx="17" cy="17" r="3.500" fill="${color}"/>` },
+    hearts: { size: 26, draw: (color) => `<path d="M7 13C1 8 2 2 7 5C12 2 13 8 7 13ZM20 25C14 20 15 14 20 17C25 14 26 20 20 25Z" fill="${color}"/>` }
+  };
+  const patternId = (seed) => `flower-shop-${seed.pattern}`;
+  const drawPatterns = (patternSeeds) => `<defs>${patternSeeds.map((seed) => {
+    const tile = patternTiles[seed.pattern];
+    return `<pattern id="${patternId(seed)}" width="${tile.size}" height="${tile.size}" patternUnits="userSpaceOnUse">${tile.draw(seed.markColor)}</pattern>`;
+  }).join("")}</defs>`;
+  const drawPatternDefinitions = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${drawPatterns(seeds)}</svg>`;
+
+  const fillsFor = (seed) => [seed.color, `url(#${patternId(seed)})`];
+  const paintPath = (path, seed) => `${fillsFor(seed).map((fill) => `<path d="${path}" fill="${fill}"/>`).join("")}<path class="line" d="${path}" fill="none" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`;
+  const drawLines = (lines, color, extraWidth = 0) => lines.map(([path, width]) => `<path class="line" d="${path}" fill="none" stroke="${color}" stroke-width="${width + extraWidth}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+  const drawCircles = (circles, color, extraRadius = 0) => circles.map(([x, y, radius]) => `<circle cx="${x}" cy="${y}" r="${radius + extraRadius}" fill="${color}"/>`).join("");
+  const paintLines = (lines, seed) => drawLines(lines, INK, 12) + fillsFor(seed).map((fill) => drawLines(lines, fill)).join("");
+  const paintCircles = (circles, seed) => drawCircles(circles, INK, 6) + fillsFor(seed).map((fill) => drawCircles(circles, fill)).join("");
+
+  const headShapes = {
+    petals: (seed) => `${Array.from({ length: 8 }, (_, index) => `<g transform="rotate(${index * 45})">${paintPath("M0 -20C-26 -34 -24 -68 0 -70C24 -68 26 -34 0 -20Z", seed)}</g>`).join("")}<circle r="31" fill="#ffe9c2" stroke="${INK}" stroke-width="6"/>`,
+    column: (seed) => `${paintLines([["M0 -28V44", 58], ["M-26 26H-56V-4", 20], ["M26 10H56V-20", 20]], seed)}<path d="M0 -56L-17 -74L-5 -71L0 -82L5 -71L17 -74Z" fill="#e5342b" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`,
+    berry: (seed) => `${paintPath("M0 66C-32 52 -62 14 -56 -18C-50 -46 -16 -48 0 -38C16 -48 50 -46 56 -18C62 14 32 52 0 66Z", seed)}<path d="M0 -26L-14 -38L-38 -28L-30 -48L-46 -60L-20 -60L0 -78L20 -60L46 -60L30 -48L38 -28L14 -38Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+    cup: (seed) => paintPath("M-52 -56Q-34 -46 -24 -26Q-14 -52 0 -68Q14 -52 24 -26Q34 -46 52 -56Q60 -10 50 22Q38 62 0 62Q-38 62 -50 22Q-60 -10 -52 -56Z", seed),
+    cloud: (seed) => paintCircles([[-46, 14, 25], [46, 14, 25], [-23, -18, 28], [22, -24, 30], [0, 10, 36], [-24, 20, 24], [24, 20, 24]], seed),
+    bell: (seed) => `<circle class="line" cy="-66" r="10" fill="none" stroke="${INK}" stroke-width="7"/><circle cy="58" r="12" fill="#ffc629" stroke="${INK}" stroke-width="6"/>${paintPath("M-62 42C-42 32 -42 8 -40 -12C-37 -46 -20 -58 0 -58C20 -58 37 -46 40 -12C42 8 42 32 62 42Q46 60 31 46Q15 62 0 46Q-15 62 -31 46Q-46 60 -62 42Z", seed)}`,
+    cap: (seed) => `<path d="M-34 -22H34C32 10 36 34 42 56Q0 72 -42 56C-36 34 -32 10 -34 -22Z" fill="#ffe9c2" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>${paintPath("M-72 -20C-70 -100 70 -100 72 -20Q0 -8 -72 -20Z", seed)}`,
+    puff: (seed) => `${Array.from({ length: 12 }, (_, index) => `<g transform="rotate(${index * 30})">${drawLines([["M0 -36V-62", 6]], INK)}${paintCircles([[0, -66, 9]], seed)}</g>`).join("")}${paintCircles([[0, 0, 40]], seed)}`,
+    lily: (seed) => `${[-74, 74, -38, 38].map((angle) => `<g transform="translate(0 50) rotate(${angle})">${paintPath("M0 0C-34 -26 -26 -62 0 -86C26 -62 34 -26 0 0Z", seed)}</g>`).join("")}${paintPath("M0 -74C52 -34 48 32 0 60C-48 32 -52 -34 0 -74Z", seed)}`,
+    root: (seed) => `${drawLines([["M0 -40L-30 -78M0 -40V-82M0 -40L30 -78", 13]], INK, 11)}${drawLines([["M0 -40L-30 -78M0 -40V-82M0 -40L30 -78", 13]], "#7ccf4f")}${paintPath("M-42 -22C-42 -54 42 -54 42 -22C42 18 18 62 0 80C-18 62 -42 18 -42 -22Z", seed)}`,
+    berries: (seed) => `${paintCircles([[-46, 38, 25]], seed)}${paintCircles([[46, 38, 25]], seed)}${paintCircles([[0, 0, 46]], seed)}<path d="M-24 -40L-30 -68L-12 -56L0 -76L12 -56L30 -68L24 -40Q0 -30 -24 -40Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+    pumpkin: (seed) => `<path d="M-9 -34C-8 -56 -14 -66 -24 -74L-4 -84C6 -72 11 -58 11 -34Z" fill="#2f9e4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>${paintPath("M-24 -42C-104 -58 -104 72 -24 60Z", seed)}${paintPath("M24 -42C104 -58 104 72 24 60Z", seed)}${paintPath("M0 -48C-52 -48 -52 66 0 66C52 66 52 -48 0 -48Z", seed)}`,
+    crown: (seed) => `<path d="M-20 -26L-58 -52L-30 -54L-40 -86L-12 -66L0 -92L12 -66L40 -86L30 -54L58 -52L20 -26Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>${paintPath("M0 -40C40 -40 48 -6 46 26C44 64 24 82 0 82C-24 82 -44 64 -46 26C-48 -6 -40 -40 0 -40Z", seed)}`,
+    spike: (seed) => paintCircles([[0, -80, 9], [-10, -62, 13], [10, -62, 13], [-18, -38, 16], [18, -38, 16], [-27, -10, 19], [27, -10, 19], [-34, 24, 22], [34, 24, 22], [-22, 56, 20], [22, 56, 20], [0, -30, 24], [0, 14, 34], [0, 56, 18]], seed),
+    fourleaf: (seed) => `${[45, 135, 225, 315].map((angle) => `<g transform="rotate(${angle})">${paintPath("M0 -8C-14 -26 -46 -36 -42 -62C-38 -84 -10 -88 0 -68C10 -88 38 -84 42 -62C46 -36 14 -26 0 -8Z", seed)}</g>`).join("")}${paintCircles([[0, 5, 33]], seed)}`
+  };
+
+  const leafShapes = {
+    heart: `<path d="M0 0C6 -30 34 -46 48 -28C66 -40 84 -18 72 -2C58 14 24 12 0 0Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+    arms: `${drawLines([["M0 0H46V-24", 15]], INK, 11)}${drawLines([["M0 0H46V-24", 15]], "#7ccf4f")}`,
+    clover: [-75, 0, 70].map((angle) => `<path transform="translate(34 -8) rotate(${angle})" d="M0 0C10 -20 28 -18 40 0C28 18 10 20 0 0Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`).join("") + drawLines([["M0 0L34 -8", 6]], INK),
+    blade: `<path d="M0 0C22 -14 50 -44 82 -84C88 -40 56 6 0 0Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+    pompom: `${drawLines([["M0 0L56 -14", 6]], INK)}<circle cx="24" cy="-6" r="10" fill="#7ccf4f" stroke="${INK}" stroke-width="6"/><circle cx="58" cy="-16" r="20" fill="#7ccf4f" stroke="${INK}" stroke-width="6"/>`,
+    tendril: `${drawLines([["M0 0C24 14 74 12 76 -16C76 -42 42 -42 42 -20C42 -8 58 -6 60 -16", 5]], INK, 9)}${drawLines([["M0 0C24 14 74 12 76 -16C76 -42 42 -42 42 -20C42 -8 58 -6 60 -16", 5]], "#7ccf4f")}`,
+    sprouts: `${drawLines([["M0 0C20 4 36 0 36 -20M20 2C50 8 70 0 70 -8", 6]], INK)}<path d="M14 -20C14 -52 58 -52 58 -20ZM52 -6C52 -30 88 -30 88 -6Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+    jagged: `<path d="M0 0L14 -26L26 -16L38 -42L50 -28L68 -50L84 -40L70 -22L78 -10L56 -8L56 6L34 0L28 12Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+    pad: `<path d="M4 -4L40 -10L10 -20C24 -40 86 -36 86 -10C86 14 24 16 4 -4Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+    feather: `${drawLines([["M0 0C24 -8 50 -30 72 -58M24 -10V-36M24 -10L50 -4M46 -29V-54M46 -29L74 -24", 7]], INK, 10)}${drawLines([["M0 0C24 -8 50 -30 72 -58M24 -10V-36M24 -10L50 -4M46 -29V-54M46 -29L74 -24", 7]], "#7ccf4f")}`,
+    twig: `${drawLines([["M0 0L76 -24", 6]], INK)}${[[24, -22], [30, 8], [56, -34], [62, -2]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="14" fill="#7ccf4f" stroke="${INK}" stroke-width="5"/>`).join("")}`,
+    disc: `${drawLines([["M0 0L30 -14", 6]], INK)}<circle cx="54" cy="-22" r="30" fill="#7ccf4f" stroke="${INK}" stroke-width="6"/>${drawLines([["M30 -14L54 -22L66 -40M54 -22L74 -16", 4]], INK)}`,
+    arch: `<path d="M0 0C14 -62 78 -62 90 8C70 -22 36 -26 0 0Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+    needles: `${drawLines([["M0 0L82 -8M0 0L68 -44M0 0L34 -72", 8]], INK, 10)}${drawLines([["M0 0L82 -8M0 0L68 -44M0 0L34 -72", 8]], "#7ccf4f")}`,
+    fan: `${drawLines([["M0 0L28 -12", 6]], INK)}<path d="M26 -12C16 -44 34 -68 58 -70L56 -46L80 -58C96 -38 88 -10 64 2Q42 8 26 -12Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`
+  };
+
+  const mouths = {
+    smile: `<path class="line" d="M-9 13Q0 23 9 13" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`,
+    grin: `<path d="M-12 12H12Q9 27 0 27Q-9 27 -12 12Z" fill="#e5342b" stroke="${INK}" stroke-width="4.500" stroke-linejoin="round"/>`,
+    wow: `<ellipse cy="19" rx="6" ry="7" fill="#e5342b" stroke="${INK}" stroke-width="4.500"/>`,
+    smirk: `<path class="line" d="M-8 17Q3 20 11 11" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
+  };
+  const drawFace = (mood) => `${[-13, 13].map((x) => `<circle cx="${x}" cy="-3" r="10" fill="#ffffff" stroke="${INK}" stroke-width="4.500"/><circle cx="${x + 1}" cy="-2" r="4.500" fill="${INK}"/>`).join("")}${mouths[mood]}`;
+
+  const drawPlantParts = (plant) => {
+    const shapeSeed = seedById.get(plant.shapeFrom);
+    const colorSeed = seedById.get(plant.colorFrom);
+    const leaf = leafShapes[colorSeed.leaves];
+    return `<g class="fs-plant-body">
+      ${drawLines([["M100 240V120", 8]], INK, 11)}${drawLines([["M100 240V120", 8]], "#2f9e4f")}
+      <g class="fs-plant-leaves"><g transform="translate(104 218)">${leaf}</g><g transform="translate(96 218) scale(-1 1)">${leaf}</g></g>
+      <g class="fs-plant-head"><g transform="translate(100 96)">${headShapes[shapeSeed.head](colorSeed)}${drawFace(plant.mood)}</g></g>
+    </g>`;
+  };
+  const drawPlant = (plant, isSilhouette = false) => `<svg viewBox="0 0 200 244" aria-hidden="true"${isSilhouette ? ' class="is-silhouette"' : ""}>${drawPlantParts(plant)}</svg>`;
+
+  /** Draws a plant as a standalone SVG image with a transparent background. */
+  function drawPlantImage(plantId) {
+    const plant = plantById.get(plantId);
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="488" viewBox="0 0 200 244">${drawPatterns([seedById.get(plant.colorFrom)])}${drawPlantParts(plant)}</svg>`;
+  }
+
+  const drawHead = (plant) => `<svg viewBox="-88 -92 176 176" aria-hidden="true">${headShapes[seedById.get(plant.shapeFrom).head](seedById.get(plant.colorFrom))}${drawFace(plant.mood)}</svg>`;
+
+  const drawSeedBody = (seed) => `${paintPath("M60 8C82 24 102 50 100 74C98 100 80 112 60 112C40 112 22 100 20 74C18 50 38 24 60 8Z", seed)}
+    <rect x="35" y="62" width="50" height="29" rx="14" fill="#ffe9c2" stroke="${INK}" stroke-width="4"/>
+    <path class="line" d="M43 73Q48 78 53 73M67 73Q72 78 77 73M56 83H64" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>`;
+  const drawSeed = (seed) => `<svg viewBox="0 0 120 120" aria-hidden="true">${drawSeedBody(seed)}</svg>`;
+  const drawQuestion = () => `<svg viewBox="0 0 120 120" aria-hidden="true"><path class="line" d="M42 44C42 12 84 16 80 42C78 58 60 58 60 76M60 95V96" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/></svg>`;
+
+  const drawFlorist = () => `<svg viewBox="0 0 160 170" aria-hidden="true">
+    <g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="rotate(-10 52 90)">
+        <path d="M46 52C44 36 34 28 20 30C22 44 32 52 46 52ZM48 52C48 32 58 20 74 20C74 38 64 50 48 52Z" fill="#7ccf4f"/>
+        <path d="M20 66H84L76 138H28Z" fill="#e5342b"/>
+        <rect x="12" y="50" width="80" height="22" rx="8" fill="#e5342b"/>
+        <path class="line" d="M52 104c0-8 13-7 13 2 0 13-25 12-25-3 0-9 5-15 13-16" fill="none"/>
+      </g>
+      <path class="line" d="M112 56L102 26M132 56L142 24" fill="none" stroke-width="13"/>
+      <path class="line" d="M112 56L102 26M132 56L142 24" fill="none" stroke="#ffe9c2" stroke-width="4"/>
+      <path d="M6 166C4 146 24 140 44 140H74C90 140 94 130 94 112V76C94 40 152 40 152 76V124C152 154 136 166 112 166Z" fill="#ffe9c2"/>
+      <circle cx="101" cy="20" r="14" fill="#ffffff"/><circle cx="143" cy="18" r="14" fill="#ffffff"/>
+      <path d="M124 128L104 116V142ZM124 128L144 116V142Z" fill="#16918d"/><circle cx="124" cy="129" r="6" fill="#ffc629"/>
+    </g>
+    <circle cx="105" cy="21" r="6" fill="${INK}"/><circle cx="146" cy="20" r="6" fill="${INK}"/>
+    <circle cx="103" cy="86" r="6" fill="#e5342b"/><circle cx="143" cy="86" r="6" fill="#e5342b"/>
+    <path d="M123 82C115 72 101 80 96 94C106 101 119 97 123 90C127 97 140 101 150 94C145 80 131 72 123 82Z" fill="${INK}"/>
+    <path class="line" d="M116 103Q123 109 130 103" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+  </svg>`;
+
+  const drawPotScene = (plant) => `<svg viewBox="0 0 240 340" aria-hidden="true">
+    ${plant ? `<g transform="translate(20 -4)">${drawPlantParts(plant)}</g>` : `<g stroke="${INK}" stroke-width="6" stroke-linejoin="round"><rect x="112" y="150" width="16" height="90" fill="#ffc629"/><rect x="74" y="102" width="92" height="72" rx="18" fill="#ffe9c2"/></g><path class="line" d="M106 130C106 108 136 110 134 128C133 138 120 138 120 148M120 159V160" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>`}
+    <g class="fs-pot-shape" stroke="${INK}" stroke-width="6" stroke-linejoin="round">
+      <path d="M22 250H218L200 324Q198 336 186 336H54Q42 336 40 324Z" fill="#ffc629"/>
+      <rect x="10" y="228" width="220" height="28" rx="12" fill="#ffc629"/>
+      <circle cx="72" cy="292" r="29" fill="#ffe9c2"/><circle cx="168" cy="292" r="29" fill="#ffe9c2"/>
+      <path class="line" d="M113 285L127 299M127 285L113 299" stroke-width="8" stroke-linecap="round"/>
+    </g>
+  </svg>`;
+
+  const drawSeedling = (plant, waterings) => {
+    const seed = seedById.get(plant.colorFrom);
+    const leaf = leafShapes[seed.leaves];
+    if (waterings === 0) return `<g transform="translate(66 140)">${drawSeedBody(seed)}</g>`;
+    if (waterings >= WATERINGS_NEEDED) return `<g transform="translate(20 -4)">${drawPlantParts(plant)}</g>`;
+    const stemTop = waterings === 1 ? 180 : 130;
+    const bud = `<g transform="translate(120 112)">${paintPath("M0 -46C26 -24 32 6 0 24C-32 6 -26 -24 0 -46Z", seed)}<path d="M-30 -8Q-32 28 0 32Q32 28 30 -8L14 6L0 -10L-14 6Z" fill="#7ccf4f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/></g>`;
+    return `<g class="fs-plant-body">${drawLines([[`M120 240V${stemTop}`, 8]], INK, 11)}${drawLines([[`M120 240V${stemTop}`, 8]], "#2f9e4f")}
+      ${[1, -1].map((side) => `<g transform="translate(120 ${waterings === 1 ? 190 : 214}) scale(${side * .8} .8)">${leaf}</g>`).join("")}${waterings === 1 ? "" : bud}</g>`;
+  };
+  const drawNurseryScene = (plant, waterings) => `<svg viewBox="0 0 240 340" aria-hidden="true">
+    <ellipse cx="120" cy="238" rx="88" ry="15" fill="${INK}"/>
+    ${plant ? drawSeedling(plant, waterings) : `<path class="line" d="M120 142C142 158 162 184 160 208C158 226 144 236 120 236C96 236 82 226 80 208C78 184 98 158 120 142Z" fill="#ffffff" stroke="${INK}" stroke-width="6" stroke-dasharray="13 11" stroke-linecap="round"/>`}
+    <g class="fs-pot-shape" stroke="${INK}" stroke-width="6" stroke-linejoin="round">
+      <path d="M34 252H206L190 324Q188 336 176 336H64Q52 336 50 324Z" fill="#e5342b"/>
+      <rect x="22" y="232" width="196" height="28" rx="12" fill="#e5342b"/>
+      <path class="line" d="M62 296Q76 280 91 296T120 296T149 296T178 296" fill="none" stroke="#ffe9c2" stroke-width="9" stroke-linecap="round"/>
+    </g>
+  </svg>`;
+  const drawWateringCan = () => `<svg class="fs-can" viewBox="0 0 150 130" aria-hidden="true"><g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path class="line" d="M112 40C152 34 152 92 116 88" fill="none" stroke-width="13"/><path d="M62 74L30 46L20 56L60 98Z" fill="#4fbfe6"/><path d="M12 58L34 36L40 44L20 66Z" fill="#ffc629"/><path d="M60 38H118L124 104H56Z" fill="#4fbfe6"/><path class="line" d="M68 38C70 12 108 12 110 38" fill="none"/></g><g class="fs-drops" fill="#ffffff" stroke="${INK}" stroke-width="4"><ellipse cx="8" cy="82" rx="6" ry="9"/><ellipse cx="22" cy="100" rx="6" ry="9"/><ellipse cx="4" cy="114" rx="6" ry="9"/></g></svg>`;
+  const spotShapes = {
+    boot: '<path d="M32 30H72V62C96 62 108 74 108 94H32Z" fill="#ffc629"/><rect x="27" y="24" width="50" height="15" rx="7" fill="#ffffff"/><path d="M32 84H107" fill="none" class="line"/>',
+    teapot: '<path class="line" d="M90 50C120 42 118 86 88 80" fill="none" stroke-width="11"/><path d="M34 74L8 48L22 42L42 56Z" fill="#e5342b"/><path d="M34 40H88C104 62 98 94 80 94H42C24 94 18 62 34 40Z" fill="#e5342b"/><rect x="29" y="32" width="64" height="14" rx="7" fill="#ffffff"/>'
+  };
+  const drawSpot = (spot, seed) => `<svg viewBox="0 -24 120 121" aria-hidden="true">${seed ? `<g transform="translate(${spot.id === "boot" ? 24 : 33} -8) scale(.47)">${drawSeedBody(seed)}</g>` : ""}<g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${spotShapes[spot.id]}</g></svg>`;
+  const propShapes = {
+    radio: '<path class="line" d="M84 34L104 -4" fill="none"/><rect x="12" y="34" width="96" height="60" rx="12" fill="#16918d"/><circle cx="42" cy="64" r="18" fill="#ffe9c2"/><path class="line" d="M34 58H50M34 69H50" fill="none" stroke-width="4"/><rect x="70" y="46" width="28" height="14" rx="4" fill="#ffffff"/><circle cx="76" cy="78" r="4" fill="#ffc629"/><circle cx="93" cy="78" r="4" fill="#ffc629"/>',
+    cat: '<path d="M100 84C122 78 116 54 104 56" fill="none" stroke-width="16"/><path d="M100 84C122 78 116 54 104 56" fill="none" stroke="#f2994a" stroke-width="6"/><path d="M40 94C38 62 60 50 82 54C104 58 110 80 104 94Z" fill="#f2994a"/><path class="line" d="M74 56V66M88 59V69" fill="none"/><path d="M10 74L12 44L28 54H44L60 44L62 74Q60 94 36 94Q12 94 10 74Z" fill="#f2994a"/><path class="line" d="M21 71Q26 76 31 71M41 71Q46 76 51 71M32 81Q36 85 40 81" fill="none" stroke-width="4"/>',
+    photo: '<path d="M70 60L92 94" fill="none"/><rect x="18" y="8" width="78" height="86" rx="8" fill="#ffc629"/><rect x="31" y="21" width="52" height="60" rx="4" fill="#4fbfe6"/><path d="M38 78Q38 70 48 70V50Q48 42 56 42T64 50V78Z" fill="#ffe9c2" stroke-width="4"/><circle cx="72" cy="66" r="11" fill="#e5342b" stroke-width="4"/><path class="line" d="M52 42L49 32M60 42L63 32" fill="none" stroke-width="4"/><circle cx="53" cy="53" r="1" stroke-width="3"/><circle cx="60" cy="53" r="1" stroke-width="3"/>'
+  };
+  const drawProp = ({ id, label }) => `<button type="button" class="fs-prop" data-action="touch-prop" data-prop="${id}" aria-label="${label}"><svg viewBox="0 -24 120 121" aria-hidden="true"><g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${propShapes[id]}</g></svg></button>`;
+  const drawShelfItem = (itemId, spot, hiddenSeed) => itemId === spot.id ? `<button type="button" class="fs-prop fs-spot" data-action="search-spot" aria-label="${spot.label}">${drawSpot(spot, hiddenSeed)}</button>` : drawProp(propById.get(itemId));
+  const drawWindow = () => `<svg viewBox="0 0 240 190" aria-hidden="true"><defs><clipPath id="flower-shop-window"><rect x="18" y="14" width="204" height="146" rx="8"/></clipPath></defs><rect x="8" y="4" width="224" height="166" rx="16" fill="#ffffff" stroke="${INK}" stroke-width="5"/><g clip-path="url(#flower-shop-window)"><rect x="18" y="14" width="204" height="146" fill="#bfe8f5"/><circle cx="188" cy="44" r="15" fill="#ffd965"/><path class="fs-cloud" d="M46 58A12 12 0 0 1 50 35A17 17 0 0 1 82 32A13 13 0 0 1 92 58Z" fill="#ffffff"/><ellipse cx="60" cy="166" rx="100" ry="52" fill="#a9dc8c"/><ellipse cx="196" cy="168" rx="88" ry="42" fill="#92d072"/><path d="M42 98H74V128H42Z" fill="#fff3d6"/><path d="M36 100L58 80L80 100Z" fill="#ee8078"/><path d="M168 108H198V136H168Z" fill="#fff3d6"/><path d="M162 110L183 91L204 110Z" fill="#6bb9b6"/></g><rect x="18" y="14" width="204" height="146" rx="8" fill="none" stroke="${INK}" stroke-width="4"/><path d="M120 14V160" stroke="${INK}" stroke-width="12"/><path d="M120 12V162" stroke="#ffffff" stroke-width="5"/><rect x="2" y="166" width="236" height="16" rx="6" fill="#d9945c" stroke="${INK}" stroke-width="5"/></svg>`;
+  const potShapes = {
+    classic: '<path d="M38 244H162L150 306H50Z" fill="#ffe9c2"/><rect x="28" y="228" width="144" height="26" rx="11" fill="#ffc629"/>',
+    forest: '<path d="M150 276L182 262" fill="none" class="line" stroke-width="16" stroke-linecap="round"/><path d="M182 262C176 242 188 232 198 230C202 246 196 258 182 262Z" fill="#7ccf4f"/><path d="M40 238V296Q46 308 58 300Q70 310 82 302Q100 312 118 302Q130 310 142 300Q154 308 160 296V238Z" fill="#b8733a"/><path d="M58 262V284M82 266V288M118 264V286M140 260V280" fill="none" class="line" stroke-width="5" stroke-linecap="round"/><ellipse cx="100" cy="238" rx="60" ry="13" fill="#ffe9c2"/><path d="M68 239Q100 249 132 239" fill="none" class="line" stroke-width="4" stroke-linecap="round"/>',
+    park: '<path d="M36 240C36 286 64 308 100 308S164 286 164 240Z" fill="#ffffff"/><path d="M74 240C74 272 84 298 100 308C116 298 126 272 126 240Z" fill="#e5342b"/><path d="M36 240C36 270 48 290 64 299C54 282 50 262 50 240ZM164 240C164 270 152 290 136 299C146 282 150 262 150 240Z" fill="#4fbfe6"/><ellipse cx="100" cy="240" rx="64" ry="13" fill="#b8733a"/>',
+    river: '<path d="M12 240H188L160 300Q157 307 148 307H52Q43 307 40 300Z" fill="#e5342b"/><path d="M20 257H180L172 274H28Z" fill="#ffffff"/><ellipse cx="100" cy="240" rx="88" ry="11" fill="#b8733a"/>',
+    countryside: '<path d="M44 240H156L142 306H58Z" fill="#c3ccd8"/><path d="M50 268H150M54 288H146" fill="none" class="line" stroke-width="5"/><path d="M44 244C44 300 156 300 156 244" fill="none" class="line" stroke-width="5"/><ellipse cx="100" cy="240" rx="58" ry="13" fill="#b8733a"/>',
+    mountain: '<path d="M60 240H138V266C172 264 192 276 192 298H60Z" fill="#b8733a"/><path d="M54 294H196V308H54Z" fill="#ffc629"/><path d="M112 256H138M112 270H142M120 283H152" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/><ellipse cx="99" cy="240" rx="42" ry="11" fill="#ffe9c2"/>'
+  };
+  const drawGardenPot = (plant, potStyle) => `<svg viewBox="0 0 200 312" aria-hidden="true"><ellipse cx="100" cy="306" rx="80" ry="10" fill="${INK}" opacity=".22"/><g stroke="${INK}" stroke-width="6" stroke-linejoin="round">${potShapes[potStyle ?? "classic"]}</g>${plant ? drawPlantParts(plant) : ""}${plant && !potStyle ? `<g stroke="${INK}" stroke-width="6" stroke-linejoin="round">${potShapes.classic}</g>` : ""}</svg>`;
+
+  const drawEmptyPot = (potStyle) => `<svg viewBox="0 210 206 106" aria-hidden="true"><g stroke="${INK}" stroke-width="6" stroke-linejoin="round">${potShapes[potStyle]}</g></svg>`;
+  const drawMailbox = () => `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><g stroke="${INK}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"><path d="M15 23H20V32H15Z" fill="#b8733a"/><path d="M3 24V15Q3 9 9 9H25Q31 9 31 15V24Z" fill="#e5342b"/><path d="M3 24V15Q3 9 9 9Q15 9 15 15V24Z" fill="#ffe9c2"/><path d="M7 17H11" fill="none"/><path class="fs-flag" d="M23 16V2H31V8H23" fill="#ffffff"/></g></svg>`;
+  const drawEnvelope = () => `<svg viewBox="0 0 200 150" aria-hidden="true"><g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><rect x="24" y="24" width="152" height="104" rx="10" fill="#ffffff"/><path d="M26 32L100 88L174 32" fill="none"/><circle cx="100" cy="86" r="17" fill="#e5342b"/></g><path d="M100 95C88 86 91 77 100 82C109 77 112 86 100 95Z" fill="#ffffff"/></svg>`;
+
+  const drawEyes = (x, y) => [-9, 9].map((offset) => `<circle cx="${x + offset}" cy="${y}" r="7" fill="#ffffff" stroke="none"/><circle cx="${x + offset + 1}" cy="${y + 1}" r="3.500" fill="${INK}" stroke="none"/>`).join("");
+  const findShapes = {
+    tree: { height: 330, sparkle: [122, 60], art: `<path d="M46 324Q56 250 50 170H110Q104 250 114 324Q98 314 80 324Q62 314 46 324Z" fill="#b8733a"/><path d="M34 190C4 186 -2 150 16 134C-2 106 14 72 40 72C42 36 78 18 104 36C134 34 150 62 142 84C168 100 162 138 144 146C146 178 120 194 100 184C82 200 50 200 34 190Z" fill="#2f9e4f"/><path class="line" d="M40 108Q50 118 60 108M98 74Q108 84 118 74M104 146Q114 156 124 146" fill="none"/><ellipse cx="80" cy="238" rx="21" ry="25" fill="${INK}"/><g class="fs-surprise"><path d="M62 246Q62 222 66 212L74 222H86L94 212Q98 222 98 246Q80 268 62 246Z" fill="#ffc629"/>${drawEyes(80, 234)}<path class="line" d="M76 247Q80 251 84 247" fill="none" stroke-width="4"/></g>` },
+    bush: { height: 160, sparkle: [126, 36], art: `<path d="M60 154V136M80 154V132M102 154V136" fill="none" class="line" stroke-width="12"/><path d="M14 134C-4 122 4 98 20 98C14 76 34 60 50 68C58 44 100 42 110 66C130 58 148 76 140 96C160 100 162 126 144 134L130 144L112 136L96 146L80 136L62 146L46 136L30 144Z" fill="#2f9e4f"/><path class="line" d="M38 96L46 86L54 96M98 122L106 112L114 122M62 128L70 118" fill="none"/><g fill="#e5342b" stroke-width="4"><circle cx="28" cy="116" r="8"/><circle cx="130" cy="100" r="8"/><circle cx="86" cy="68" r="8"/></g><g class="fs-surprise" transform="translate(80 102)">${drawFace("grin")}</g>` },
+    stone: { height: 160, sparkle: [122, 62], art: `<path d="M12 152C4 118 22 92 50 88C70 68 116 74 128 100C148 108 156 134 146 152Z" fill="#c3ccd8"/><path class="line" d="M30 118Q36 108 46 106M118 134H132" fill="none"/><g class="fs-surprise"><path class="line" d="M56 116Q64 124 72 116M90 116Q98 124 106 116" fill="none"/><ellipse cx="81" cy="134" rx="7" ry="6" fill="#e5342b" stroke-width="4"/><path class="line" d="M112 50H128L112 68H128M136 20H156L136 42H156" fill="none"/></g>` },
+    log: { height: 160, sparkle: [130, 66], art: `<path d="M96 88L108 58" fill="none" class="line" stroke-width="18"/><path d="M108 58C100 40 110 28 122 26C126 42 120 54 108 58Z" fill="#7ccf4f"/><path d="M44 84H138Q156 90 156 118T138 152H44Z" fill="#b8733a"/><path class="line" d="M92 104H122M104 130H138" fill="none"/><ellipse cx="44" cy="118" rx="36" ry="34" fill="#ffe9c2"/><ellipse cx="44" cy="118" rx="23" ry="22" fill="${INK}"/><g class="fs-surprise">${drawEyes(44, 114)}<path class="line" d="M38 127Q44 133 50 127" fill="none" stroke="#ffffff" stroke-width="4"/></g>` },
+    mushroom: { height: 160, sparkle: [124, 26], art: `<path d="M54 152Q60 122 54 92Q80 66 106 92Q100 122 106 152Q80 160 54 152Z" fill="#ffe9c2"/><path class="line fs-surprise" d="M80 78C80 66 92 66 90 74" fill="none" stroke-width="5"/><g transform="translate(80 126) scale(.85)">${drawFace("smile")}</g><g class="fs-lid"><path d="M16 94C10 50 48 26 80 26S150 50 144 94Q80 108 16 94Z" fill="#e5342b"/><g fill="#ffffff" stroke-width="4"><circle cx="52" cy="66" r="10"/><circle cx="88" cy="48" r="9"/><circle cx="116" cy="76" r="10"/></g></g>` },
+    lamp: { height: 330, sparkle: [128, 40], art: `<path d="M70 306V118H90V306Z" fill="#16918d"/><path d="M50 324V312Q50 302 60 302H100Q110 302 110 312V324Z" fill="#16918d"/><path d="M58 126H102L96 142H64Z" fill="#16918d"/><circle cx="80" cy="84" r="44" fill="#ffc629"/><path d="M48 52L62 28H98L112 52Z" fill="#16918d"/><g class="fs-surprise"><g transform="translate(80 90)">${drawFace("wow")}</g><path class="line" d="M20 70L4 64M20 102L4 110M140 70L156 64M140 102L156 110" fill="none"/></g>` },
+    bench: { height: 160, sparkle: [132, 32], art: `<path class="line" d="M30 58V152M130 58V152" fill="none" stroke-width="10"/><rect x="8" y="58" width="144" height="16" rx="6" fill="#d9945c"/><rect x="8" y="82" width="144" height="16" rx="6" fill="#d9945c"/><g class="fs-surprise"><path d="M44 112C38 84 58 68 78 76C80 56 106 54 108 74L124 80L108 88C108 104 98 112 84 112Z" fill="#c3ccd8"/><circle cx="96" cy="73" r="2" fill="${INK}"/><path class="line" d="M56 92Q68 104 82 92" fill="none"/></g><rect x="2" y="112" width="156" height="16" rx="6" fill="#d9945c"/>` },
+    fountain: { height: 160, sparkle: [138, 50], art: `<g class="fs-surprise" fill="none"><path d="M80 66V14" stroke-width="18"/><path d="M80 66V14" stroke="#8fd0f2" stroke-width="7"/></g><g fill="none"><path d="M80 66C78 28 42 30 38 92M80 66C82 28 118 30 122 92" stroke-width="16"/><path d="M80 66C78 28 42 30 38 92M80 66C82 28 118 30 122 92" stroke="#8fd0f2" stroke-width="6"/></g><path d="M68 84H92V120H68Z" fill="#c3ccd8"/><path d="M48 66H112Q108 88 80 88T48 66Z" fill="#c3ccd8"/><path d="M12 110H148L134 152H26Z" fill="#c3ccd8"/><path class="line" d="M34 128Q46 120 58 128T82 128T106 128T126 128" fill="none" stroke-width="5"/>` },
+    castle: { height: 160, sparkle: [140, 54], art: `<path class="line" d="M80 92V44" fill="none"/><path d="M80 44L110 56L80 68Z" fill="#e5342b"/><path d="M14 152V80H27V92H41V80H54V104H66V92H94V104H106V80H119V92H133V80H146V152Z" fill="#f4d08a"/><path d="M58 152V132Q80 98 102 132V152Z" fill="${INK}"/><path class="line" d="M28 114V126M132 114V126" fill="none"/><g class="fs-surprise">${drawEyes(80, 132)}<path d="M66 118L70 104L80 112L90 104L94 118Z" fill="#ffc629" stroke-width="4"/></g>` },
+    ball: { height: 160, sparkle: [134, 38], art: `<circle cx="80" cy="94" r="58" fill="#ffffff"/><path d="M80 36C46 62 46 126 80 152C114 126 114 62 80 36Z" fill="#e5342b"/><path d="M40 52C20 72 16 112 40 136C50 116 50 74 40 52ZM120 52C140 72 144 112 120 136C110 116 110 74 120 52Z" fill="#4fbfe6"/><g class="fs-surprise" transform="translate(80 96) scale(.9)">${drawFace("grin")}</g>` },
+    sailboat: { height: 330, sparkle: [140, 60], art: `<path d="M80 250V26" fill="none" class="line" stroke-width="10"/><path d="M80 26L112 38L80 50Z" fill="#ffc629"/><path d="M92 62Q144 140 146 224H92Z" fill="#ffffff"/><path d="M68 86Q28 150 18 224H68Z" fill="#e5342b"/><path d="M2 244H158L136 306H26Z" fill="#b8733a"/><g class="fs-surprise" transform="translate(80 274) scale(.85)">${drawFace("grin")}</g><path d="M0 314Q20 300 40 314T80 314T120 314T160 314" fill="none" stroke="#ffffff"/>` },
+    duck: { height: 160, sparkle: [32, 62], art: `<path d="M124 76L152 84L122 96Z" fill="#f2994a"/><path d="M12 104C24 112 40 104 60 104C52 74 70 48 96 48S136 80 118 106C152 116 142 150 112 150H50C24 150 8 130 12 104Z" fill="#ffc629"/><path class="line" d="M44 120Q64 144 88 122" fill="none"/><circle cx="104" cy="76" r="4" fill="${INK}"/><path class="fs-surprise" d="M62 54L98 14L130 58Q96 40 62 54Z" fill="#ffffff"/><path d="M4 154Q20 142 36 154T68 154T100 154T132 154T160 152" fill="none" stroke="#ffffff"/>` },
+    fish: { height: 160, sparkle: [126, 42], art: `<path d="M112 98L150 66Q144 98 152 130Z" fill="#f2994a"/><path d="M60 62Q80 34 100 48L96 70Z" fill="#f2994a"/><path d="M8 100C30 50 98 50 124 100C98 148 30 148 8 100Z" fill="#f2994a"/><path class="line" d="M62 72Q78 100 62 126M88 88Q94 100 88 112" fill="none"/><circle cx="38" cy="90" r="10" fill="#ffffff"/><circle cx="36" cy="91" r="2" fill="${INK}"/><path class="line" d="M18 110Q26 116 34 110" fill="none"/><g class="fs-surprise" fill="#ffffff" stroke-width="4"><circle cx="16" cy="62" r="10"/><circle cx="34" cy="38" r="8"/><circle cx="18" cy="18" r="6"/></g><path d="M4 154Q20 142 36 154T68 154T100 154T132 154T160 152" fill="none" stroke="#ffffff"/>` },
+    frog: { height: 160, sparkle: [138, 56], art: `<ellipse cx="80" cy="138" rx="76" ry="16" fill="#2f9e4f"/><path class="fs-surprise" d="M60 72V36L71 50L80 30L89 50L100 36V72Z" fill="#ffc629"/><path d="M28 134C18 112 34 100 40 100C36 76 56 66 80 66S124 76 120 100C126 100 142 112 132 134Q80 146 28 134Z" fill="#a5e06f"/><circle cx="52" cy="70" r="16" fill="#ffffff"/><circle cx="108" cy="70" r="16" fill="#ffffff"/><circle cx="55" cy="72" r="4" fill="${INK}"/><circle cx="105" cy="72" r="4" fill="${INK}"/><path class="line" d="M54 102Q80 124 106 102" fill="none"/>` },
+    reeds: { height: 160, sparkle: [28, 46], art: `<path d="M44 154Q22 120 10 96Q42 108 54 154ZM116 154Q136 118 154 104Q146 134 126 154Z" fill="#7ccf4f"/><path class="line" d="M52 154V84M82 154V56M110 154V92" fill="none"/><rect x="41" y="58" width="22" height="46" rx="11" fill="#b8733a"/><rect x="71" y="26" width="22" height="50" rx="11" fill="#b8733a"/><rect x="99" y="66" width="22" height="46" rx="11" fill="#b8733a"/><g class="fs-surprise"><path d="M128 40C120 14 136 8 134 38ZM138 40C146 14 162 22 142 44ZM128 48C112 50 108 66 132 54Z" fill="#ffffff" stroke-width="4"/><path class="line" d="M130 40L152 64" fill="none" stroke-width="8"/></g><path d="M4 154Q20 142 36 154T68 154T100 154T132 154T160 152" fill="none" stroke="#ffffff"/>` },
+    scarecrow: { height: 330, sparkle: [140, 100], art: `<path class="line" d="M80 324V230M4 152H156" fill="none" stroke-width="12"/><path d="M46 130L16 136V168L44 170L36 248H124L116 170L144 168V136L114 130Z" fill="#e5342b"/><rect x="66" y="196" width="30" height="28" rx="4" fill="#ffc629"/><path class="line" d="M68 130L80 146L92 130" fill="none"/><circle cx="80" cy="96" r="36" fill="#ffe9c2"/><g transform="translate(80 100) scale(.9)">${drawFace("smile")}</g><g class="fs-surprise"><circle cx="80" cy="46" r="19" fill="#ffc629"/>${drawEyes(80, 42)}<path d="M75 52H85L80 59Z" fill="#e5342b" stroke-width="3"/></g><g class="fs-lid fs-hat"><path d="M54 60L64 18H98L106 60Z" fill="#d9945c"/><path d="M26 58Q80 44 134 58L128 74Q80 62 32 74Z" fill="#d9945c"/></g>` },
+    haystack: { height: 160, sparkle: [134, 48], art: `<path d="M8 152C6 92 36 48 80 44S154 92 152 152L136 146L122 154L106 146L90 154L74 146L56 154L40 146L24 154Z" fill="#ffd95a"/><path class="line" d="M44 78L54 66M76 62L84 70M112 76L120 90M26 116L34 104M128 122L134 110M52 132L60 122" fill="none" stroke-width="5"/><g class="fs-surprise" transform="translate(80 106)">${drawFace("wow")}</g>` },
+    molehill: { height: 160, sparkle: [126, 66], art: `<path d="M4 152C22 116 46 98 80 98S138 116 156 152Z" fill="#b8733a"/><ellipse cx="80" cy="106" rx="38" ry="13" fill="${INK}"/><g class="fs-surprise"><path d="M52 108V74Q52 44 80 44T108 74V108Q80 122 52 108Z" fill="#8a7a9c"/>${drawEyes(80, 70)}<ellipse cx="80" cy="86" rx="9" ry="7" fill="#e5342b" stroke-width="4"/></g><path class="line" d="M30 136L38 128M116 132L124 140M74 138H84" fill="none"/>` },
+    hen: { height: 160, sparkle: [40, 50], art: `<path class="line" d="M68 138V154M92 138V154" fill="none"/><path d="M82 46C76 30 90 24 96 34C100 20 116 24 114 38C124 34 128 46 120 54Z" fill="#e5342b"/><path d="M126 66L148 76L124 86Z" fill="#f2994a"/><path d="M16 74C28 88 46 86 66 90C66 60 80 44 100 44S132 60 128 86C128 126 110 144 80 144S20 128 16 74Z" fill="#ffffff"/><path class="line" d="M50 106Q68 128 90 108" fill="none"/><circle cx="108" cy="70" r="3" fill="${INK}"/><ellipse class="fs-surprise" cx="136" cy="136" rx="14" ry="18" fill="#ffe9c2"/>` },
+    pumpkin: { height: 160, sparkle: [138, 50], art: `<path d="M72 60Q74 40 62 30L78 24Q90 40 88 60Z" fill="#2f9e4f"/><ellipse cx="42" cy="106" rx="36" ry="44" fill="#f2994a"/><ellipse cx="118" cy="106" rx="36" ry="44" fill="#f2994a"/><ellipse cx="80" cy="104" rx="38" ry="48" fill="#f2994a"/><g class="fs-surprise" transform="translate(80 104)">${drawFace("smirk")}</g>` },
+    snowman: { height: 330, sparkle: [138, 60], art: `<path class="line" d="M38 168L4 140M122 168L156 140" fill="none"/><circle cx="80" cy="262" r="62" fill="#ffffff"/><circle cx="80" cy="172" r="46" fill="#ffffff"/><circle cx="80" cy="100" r="36" fill="#ffffff"/><path d="M48 124Q80 142 112 124L114 140Q104 148 98 148V176H82V150Q62 150 46 140Z" fill="#e5342b"/>${drawEyes(80, 90)}<path d="M80 100L112 108L80 114Z" fill="#f2994a" stroke-width="4"/><path class="line" d="M80 200V201M80 244V245M80 272V273" fill="none" stroke-width="11"/><g class="fs-surprise"><path d="M66 48L80 76L94 48Z" fill="#d9945c" stroke-width="4"/><circle cx="80" cy="38" r="16" fill="#ffb3c7" stroke-width="4"/></g><g class="fs-lid fs-hat"><path d="M54 64V20H106V64Z" fill="#16918d"/><rect x="36" y="58" width="88" height="14" rx="7" fill="#16918d"/></g>` },
+    tent: { height: 160, sparkle: [134, 52], art: `<path class="line" d="M80 46L68 28M80 46L92 28" fill="none"/><path d="M80 44L154 152H6Z" fill="#ffc629"/><path d="M80 72L114 152H46Z" fill="${INK}"/><g class="fs-surprise"><path d="M60 152V122Q60 102 80 102T100 122V152Z" fill="#d9945c"/><path class="line" d="M66 122Q71 127 76 122M84 122Q89 127 94 122" fill="none" stroke-width="4"/><path d="M75 134H85V143H75Z" fill="#ffffff" stroke-width="3"/><path class="line" d="M116 34H132L116 52H132M140 14H156L140 32H156" fill="none" stroke-width="5"/></g>` },
+    backpack: { height: 160, sparkle: [136, 40], art: `<g class="fs-surprise"><path d="M34 78L118 6V78Z" fill="#ffd95a"/><circle cx="100" cy="38" r="6" fill="#f2994a" stroke-width="4"/></g><path d="M26 96Q10 100 12 138L32 146M134 96Q150 100 148 138L128 146" fill="#16918d"/><path d="M30 74H130V136Q130 152 114 152H46Q30 152 30 136Z" fill="#e5342b"/><rect x="50" y="108" width="60" height="32" rx="8" fill="#ffc629"/><g><path d="M30 92V72Q30 50 52 50H108Q130 50 130 72V92Q80 104 30 92Z" fill="#e5342b"/><path class="line" d="M66 50Q66 36 80 36T94 50" fill="none"/></g>` },
+    cave: { height: 160, sparkle: [136, 60], art: `<path d="M4 152L16 104L42 86L56 54L92 48L112 72L140 92L156 152Z" fill="#a9b6c6"/><path d="M40 152C40 112 58 92 80 92S120 112 120 152Z" fill="${INK}"/><path class="line" d="M30 118L38 108M100 66L108 78" fill="none"/><path d="M56 54L92 48L112 72L96 68L84 76L72 64L58 72L48 74Z" fill="#ffffff"/><g class="fs-surprise">${drawEyes(80, 118)}<ellipse cx="80" cy="136" rx="7" ry="8" fill="#e5342b" stroke="none"/></g>` },
+    edelweiss: { height: 160, sparkle: [134, 32], art: `<path class="line" d="M80 154V100" fill="none" stroke-width="10"/><path d="M80 152Q40 152 30 128Q64 122 80 152ZM80 152Q120 152 130 128Q96 122 80 152Z" fill="#7ccf4f"/><g fill="#ffffff">${[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => `<path transform="rotate(${angle} 80 72)" d="M80 72C62 48 68 18 80 10C92 18 98 48 80 72Z"/>`).join("")}</g><circle cx="80" cy="72" r="27" fill="#ffc629"/><g class="fs-surprise" transform="translate(80 74) scale(.75)">${drawFace("smile")}</g>` }
+  };
+  const drawFindArt = (findId) => `<g stroke="${INK}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${findShapes[findId].art}</g>`;
+  const drawFind = ({ id, label }) => {
+    const { height, sparkle: [x, y] } = findShapes[id];
+    return `<button type="button" class="fs-find" data-action="search-find" data-find="${id}" aria-label="${label}"><svg viewBox="-4 0 168 ${height}" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><ellipse cx="80" cy="${height - 8}" rx="88" ry="13" fill="var(--ground-shade)"/>${drawFindArt(id)}<g transform="translate(${x} ${y})"><path class="fs-sparkle" d="M0 -20Q4 -4 20 0Q4 4 0 20Q-4 4 -20 0Q-4 -4 0 -20Z" fill="#ffffff" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/></g></svg></button>`;
+  };
+  const backdropShapes = {
+    forest: { width: 150, art: '<path d="M34 96H46V126H34ZM108 96H120V126H108Z" fill="#b8733a"/><path d="M40 18L72 64H60L78 108H2L20 64H8Z" fill="#16918d"/><path d="M114 40L138 74H130L144 108H84L98 74H90Z" fill="#2f9e4f"/>' },
+    park: { width: 260, art: '<path d="M58 80H70V126H58ZM196 90H206V126H196Z" fill="#b8733a"/><circle cx="64" cy="58" r="34" fill="#2f9e4f"/><circle cx="201" cy="72" r="26" fill="#16918d"/><path d="M2 100H258M2 116H258" stroke-width="12"/><path d="M0 100H260M0 116H260" stroke="#ffffff" stroke-width="5"/><path d="M14 126V94L21 86L28 94V126ZM100 126V94L107 86L114 94V126ZM144 126V94L151 86L158 94V126ZM232 126V94L239 86L246 94V126Z" fill="#ffffff"/>' },
+    river: { width: 320, art: '<path d="M2 128C30 62 130 58 170 128Z" fill="#7ccf4f"/><path d="M150 128C180 82 280 78 318 128Z" fill="#2f9e4f"/><path d="M72 70H100V96H72Z" fill="#ffe9c2"/><path d="M64 72L86 48L108 72Z" fill="#e5342b"/>' },
+    countryside: { width: 340, art: '<path d="M2 128C40 76 150 74 200 128Z" fill="#7ccf4f"/><path d="M180 128C210 92 300 92 338 128Z" fill="#9bd957"/><path d="M226 72H282V126H226Z" fill="#e5342b"/><path d="M216 76L254 40L292 76Z" fill="#ffffff"/><path d="M242 126V96H266V126" fill="#ffe9c2"/><path d="M94 60H102V92H94Z" fill="#b8733a"/><circle cx="98" cy="48" r="22" fill="#2f9e4f"/>' },
+    mountain: { width: 300, art: '<path d="M150 128L226 40L298 128Z" fill="#7f97b8"/><path d="M226 40L250 70L238 66L226 78L214 66L201 69Z" fill="#ffffff"/><path d="M2 128L90 8L178 128Z" fill="#a9b6c6"/><path d="M90 8L120 49L104 44L90 60L76 44L60 49Z" fill="#ffffff"/>' }
+  };
+  const drawBackdrop = (placeId) => {
+    const { width, art } = backdropShapes[placeId];
+    return `<svg class="fs-backdrop" aria-hidden="true"><defs><pattern id="flower-shop-backdrop" width="${width}" height="130" patternUnits="userSpaceOnUse"><g stroke="${INK}" stroke-width="4" stroke-linejoin="round">${art}</g></pattern></defs><rect y="3" width="100%" height="125" fill="url(#flower-shop-backdrop)"/><path d="M0 128H4000" stroke="${INK}" stroke-width="4"/></svg>`;
+  };
+  const drawPostcard = (placeId) => {
+    const { ground, postcardFinds: [tallFind, smallFind, frontFind] } = expeditionById.get(placeId);
+    return `<svg class="fs-postcard" viewBox="0 0 320 220" aria-hidden="true"><path d="M-400 -300H800V130H-400Z" fill="#4fbfe6"/><path d="M-400 130Q160 96 800 130V700H-400Z" fill="${ground}" stroke="${INK}" stroke-width="5"/><g transform="translate(24 -2) scale(.64)">${drawFindArt(tallFind)}</g><g transform="translate(130 112) scale(.6)">${drawFindArt(smallFind)}</g><g transform="translate(212 100) scale(.66)">${drawFindArt(frontFind)}</g></svg>`;
+  };
+
+  const tabIcons = {
+    nursery: `<path d="M9 11H20L22 24H7ZM8 19L2 11M20 13C27 12 27 21 22 21" fill="#4fbfe6"/>`,
+    crossing: `<circle cx="7" cy="8" r="5" fill="#e5342b"/><circle cx="21" cy="8" r="5" fill="#ffc629"/><path d="M9 13L14 18L19 13M14 18V25" fill="none"/>`,
+    garden: `<path d="M14 17V11" fill="none"/><circle cx="14" cy="7" r="5" fill="#e5342b"/><path d="M5 16H23L21 25H7Z" fill="#7ccf4f"/>`,
+    herbarium: `<path d="M14 7Q9 3 3 5V22Q9 20 14 24Q19 20 25 22V5Q19 3 14 7ZM14 7V24" fill="#ffffff"/>`
+  };
+  const tabNames = { nursery: "Vivaio", crossing: "Incroci", garden: "Giardino", herbarium: "Erbario" };
+  const drawTab = ([tabId, tabName]) => `<button type="button" class="fs-tab" data-action="go" data-place="${tabId}"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><g stroke="${INK}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">${tabIcons[tabId]}</g></svg>${tabName}</button>`;
+
+  const drawAwning = () => `<svg class="fs-awning" aria-hidden="true" preserveAspectRatio="none"><defs><pattern id="flower-shop-awning" width="64" height="34" patternUnits="userSpaceOnUse"><g stroke="${INK}" stroke-width="4"><path d="M0 -4V14A16 16 0 0 0 32 14V-4Z" fill="#e5342b"/><path d="M32 -4V14A16 16 0 0 0 64 14V-4Z" fill="#ffffff"/></g></pattern></defs><rect width="100%" height="34" fill="#4fbfe6"/><rect width="100%" height="34" fill="url(#flower-shop-awning)"/><path d="M0 2H4000" stroke="${INK}" stroke-width="4"/></svg>`;
+  const drawSpeaker = (isOn) => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 10H8L15 4V24L8 18H3Z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="${isOn ? "M19 9Q23 14 19 19M22 5Q29 14 22 23" : "M19 10L26 18M26 10L19 18"}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></svg>`;
+  /** Tells in which directions a scrolling element still hides content. Ignores leftovers of one pixel. */
+  const findScrollDirections = ({ scrollTop, clientHeight, scrollHeight }) => ({
+    up: scrollTop > 1,
+    down: scrollHeight - clientHeight - scrollTop > 1
+  });
+  const drawTrayArrow = (direction, label, path) => `<button type="button" class="fs-tray-arrow" data-action="scroll-tray" data-direction="${direction}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="${INK}" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const drawTick = () => `<svg class="fs-tick" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#ffffff" stroke="${INK}" stroke-width="3"/><path d="M8 13L12 17L19 9" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  const createSoundPlayer = () => {
+    const melodies = {
+      pick: [[440, 0, .09]],
+      drop: [[300, 0, .1]],
+      water: [[620, 0, .08], [540, .16, .08], [660, .32, .08], [500, .48, .08], [600, .64, .08]],
+      grow: [[196, 0, .16], [247, .35, .16], [294, .7, .16], [370, 1.05, .16], [440, 1.4, .2]],
+      discover: [[523, 0, .13], [659, .13, .13], [784, .26, .13], [1047, .39, .35]],
+      known: [[523, 0, .12], [523, .16, .16]]
+    };
+    let audioContext = null;
+    return (melodyName) => {
+      const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioContext ??= new AudioContextClass();
+      audioContext.resume();
+      melodies[melodyName].forEach(([frequency, delay, duration]) => {
+        const startTime = audioContext.currentTime + delay;
+        const oscillator = audioContext.createOscillator();
+        const volume = audioContext.createGain();
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(frequency, startTime);
+        oscillator.frequency.exponentialRampToValueAtTime(frequency * 1.12, startTime + duration);
+        volume.gain.setValueAtTime(.16, startTime);
+        volume.gain.exponentialRampToValueAtTime(.001, startTime + duration);
+        oscillator.connect(volume).connect(audioContext.destination);
+        oscillator.start(startTime);
+        oscillator.stop(startTime + duration);
+      });
+    };
+  };
+
+  const createLayout = (hasStartScreen) => `${drawPatternDefinitions()}
+    <div class="fs-layout">
+      <main class="fs-shop">
+        <header class="fs-header">
+          <div class="fs-header-row">
+            <h1 class="fs-title">${hasStartScreen ? '<button type="button" class="fs-home" data-action="open-start" aria-label="Il vaso di Vasco, torna alla schermata iniziale">Il vaso di Vasco</button>' : "Il vaso di Vasco"}</h1>
+            <button type="button" class="fs-tool fs-mailbox" data-action="open-mailbox">${drawMailbox()}</button>
+            <button type="button" class="fs-tool" data-action="toggle-sound"></button>
+          </div>
+          ${drawAwning()}
+        </header>
+        <section class="fs-scene" aria-label="Fioreria">
+          <div class="fs-guide">${drawFlorist()}</div>
+          <p class="fs-bubble" role="status" data-part="message"></p>
+          <div class="fs-stage-area">
+            <button type="button" class="fs-window" data-action="touch-prop" data-prop="window" aria-label="${shopWindow.label}">${drawWindow()}</button>
+            <div class="fs-shelf"></div><div class="fs-shelf"></div>
+            <button type="button" class="fs-florist" data-action="ask-clue" aria-label="Chiedi un aiuto a ${florist.name}">${drawFlorist()}<span class="fs-hint-badge" aria-hidden="true">?</span></button>
+            <div class="fs-pot"><div data-part="pot-scene" style="display:contents"></div>${drawWateringCan()}<button type="button" class="fs-slot" data-action="empty-slot" data-index="0"></button><button type="button" class="fs-slot" data-action="empty-slot" data-index="1"></button></div>
+          </div>
+          <div class="fs-garden">${Array.from({ length: GARDEN_POT_COUNT }, (_, index) => `<button type="button" class="fs-plot" data-action="select-pot" data-index="${index}"></button>`).join("")}</div>
+        </section>
+        <section class="fs-counter" aria-label="Bancone">
+          <div class="fs-tray"><div class="fs-seeds"></div><div class="fs-tray-arrows">${drawTrayArrow("up", "Torna su nella lista", "M5 16L12 8L19 16")}${drawTrayArrow("down", "Vedi altri nella lista", "M5 8L12 16L19 8")}</div></div>
+          <button type="button" class="fs-button fs-primary fs-cross" data-action="main"></button>
+        </section>
+      </main>
+      <section class="fs-herbarium" aria-labelledby="flower-shop-herbarium-title">
+        <div class="fs-herbarium-head"><h2 id="flower-shop-herbarium-title">Il mio erbario</h2><span class="fs-count" data-part="herbarium-count"></span></div>
+        <div class="fs-pages"></div>
+      </section>
+      <nav class="fs-tabs" aria-label="Luoghi">${Object.entries(tabNames).map(drawTab).join("")}</nav>
+    </div>
+    <section class="fs-expedition" hidden>
+      <div data-part="backdrop" style="display:contents"></div>
+      <div class="fs-expedition-head"><button type="button" class="fs-button" data-action="leave-expedition">Torna al negozio</button></div>
+      <div class="fs-finds"></div>
+      <div class="fs-expedition-foot"><div class="fs-guide">${drawFlorist()}</div><p class="fs-bubble" role="status" data-part="expedition-message"></p></div>
+    </section>
+    <div class="fs-card-layer" role="dialog" aria-modal="true" aria-labelledby="flower-shop-card-title" hidden></div>
+    <div class="fs-confetti" aria-hidden="true" hidden></div>
+    ${hasStartScreen ? `<section class="fs-start" aria-label="Schermata iniziale" hidden>
+      <div class="fs-start-top"></div>
+      <div class="fs-start-body"><img class="fs-start-logo" src="logo.webp" width="640" height="640" alt="Il vaso di Vasco"><div class="fs-start-panel"></div></div>
+    </section>` : ""}`;
+
+  /** Starts the game inside the given element. The start screen can delete the progress: leave it out when a host game owns the state. */
+  function mount(root, { hasStartScreen = false } = {}) {
+    root.classList.add("flower-shop");
+    root.innerHTML = createLayout(hasStartScreen);
+    const find = (selector) => root.querySelector(selector);
+    const elements = {
+      shop: find(".fs-shop"),
+      message: find('[data-part="message"]'),
+      stage: find(".fs-stage-area"),
+      shelves: [...root.querySelectorAll(".fs-shelf")],
+      potScene: find('[data-part="pot-scene"]'),
+      slots: [...root.querySelectorAll(".fs-slot")],
+      garden: find(".fs-garden"),
+      plots: [...root.querySelectorAll(".fs-plot")],
+      tray: find(".fs-seeds"),
+      trayFrame: find(".fs-tray"),
+      trayArrows: [...root.querySelectorAll(".fs-tray-arrow")],
+      mainButton: find(".fs-cross"),
+      soundButton: find('[data-action="toggle-sound"]'),
+      mailbox: find(".fs-mailbox"),
+      expedition: find(".fs-expedition"),
+      backdrop: find('[data-part="backdrop"]'),
+      expeditionMessage: find('[data-part="expedition-message"]'),
+      finds: find(".fs-finds"),
+      herbarium: find(".fs-herbarium"),
+      herbariumCount: find('[data-part="herbarium-count"]'),
+      pages: find(".fs-pages"),
+      tabBar: find(".fs-tabs"),
+      tabs: [...root.querySelectorAll(".fs-tab")],
+      cardLayer: find(".fs-card-layer"),
+      confetti: find(".fs-confetti"),
+      layout: find(".fs-layout"),
+      start: find(".fs-start"),
+      startPanel: find(".fs-start-panel")
+    };
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateTrayArrows = () => {
+      const scrollable = findScrollDirections(elements.tray);
+      elements.trayArrows.forEach((arrow) => arrow.setAttribute("aria-disabled", !scrollable[arrow.dataset.direction]));
+    };
+    const fitTray = () => {
+      const { scrollTop } = elements.tray;
+      elements.trayFrame.classList.remove("is-long");
+      const { up, down } = findScrollDirections(elements.tray);
+      elements.trayFrame.classList.toggle("is-long", up || down);
+      elements.tray.scrollTop = scrollTop;
+      updateTrayArrows();
+    };
+    const isMotionReduced = () => reducedMotion.matches || root.classList.contains("is-motion-reduced");
+    const playMelody = createSoundPlayer();
+    const rendered = {};
+    let isWide = false;
+
+    const updateState = (changes) => {
+      const state = { ...loadState(), ...changes };
+      const [giftSeedId, ...newGifts] = state.newGifts;
+      const isGiftShown = Boolean(giftSeedId) && state.phase === "idle" && !state.card;
+      saveState(isGiftShown ? { ...state, newGifts, card: { kind: "gift", foundSeedId: giftSeedId } } : state);
+      render();
+      if (!isGiftShown) return;
+      playSound("discover");
+      focusElement(".fs-card .fs-primary");
+    };
+    const playSound = (melodyName) => {
+      if (loadState().soundOn && !root.inert) playMelody(melodyName);
+    };
+    const renderOnce = (key, value, draw) => {
+      if (rendered[key] === value) return;
+      rendered[key] = value;
+      draw();
+    };
+    const isGrown = (state, seedId) => state.discovered.includes(basePlantBySeed.get(seedId).id);
+    const seedsToGrow = (state) => state.foundSeeds.filter((seedId) => !isGrown(state, seedId));
+
+    const drawEntry = (plant, isDiscovered) => `<button type="button" class="fs-entry${isDiscovered ? "" : " is-missing"}" data-action="show-entry" data-plant="${plant.id}"${isDiscovered ? "" : ` aria-label="Pianta da scoprire. Indizio: ${plant.clue}"`}>${drawPlant(plant, !isDiscovered)}${isDiscovered ? `<strong>${plant.name}</strong>` : `<span>${plant.clue}</span>`}</button>`;
+
+    const drawTile = (seed, picture, label, isLocked) => `<button type="button" class="fs-seed${isLocked ? " is-locked" : ""}" data-action="choose-seed" data-seed="${seed.id}" aria-label="${label}">${picture}${isLocked ? "" : drawTick()}</button>`;
+    const joinTrayGroups = (groups) => groups.filter(Boolean).join('<hr class="fs-tray-divider">');
+    const drawSeedTiles = (state, drawSeedTile) => joinTrayGroups([listTripSeeds(state), shopSeeds].map((group) => group.map(drawSeedTile).join("")));
+    const drawTray = {
+      nursery: (state) => drawSeedTiles(state, (seed) => {
+        if (!state.foundSeeds.includes(seed.id)) return drawTile(seed, drawQuestion(), "Da trovare", true);
+        return drawTile(seed, isGrown(state, seed.id) ? drawHead(basePlantBySeed.get(seed.id)) : drawSeed(seed), isGrown(state, seed.id) ? seed.name : seed.look, false);
+      }),
+      crossing: (state) => drawSeedTiles(state, (seed) => isGrown(state, seed.id)
+        ? drawTile(seed, drawHead(basePlantBySeed.get(seed.id)), seed.name, false)
+        : drawTile(seed, drawQuestion(), "Non ancora", true)),
+      garden: (state) => joinTrayGroups([
+        state.exploredPlaces.map((place) => `<button type="button" class="fs-seed" data-action="place-pot" data-pot="${place}" aria-label="${expeditionById.get(place).potName}">${drawEmptyPot(place)}${drawTick()}</button>`).join(""),
+        allPlants.filter((plant) => state.discovered.includes(plant.id)).map((plant) => `<button type="button" class="fs-seed" data-action="place-plant" data-plant="${plant.id}" aria-label="${plant.name}">${drawPlant(plant)}</button>`).join("")
+      ]) || '<p class="fs-tray-empty">Qui arrivano le piante che scopri.</p>'
+    };
+
+    const describeMainButton = {
+      nursery: (state) => ({ label: "Innaffia", isReady: Boolean(state.nursery.seedId) }),
+      crossing: (state) => state.plantId ? { label: "Svuota il vaso", isPlain: true } : { label: "Incrocia", isReady: state.slots.every(Boolean) },
+      garden: (state) => ({ label: "Togli dal vaso", isPlain: Boolean(state.garden[state.gardenPot]) })
+    };
+
+    const drawCardButton = (label, action, isPrimary = false, place = "") => `<button type="button" class="fs-button${isPrimary ? " fs-primary" : ""}" data-action="${action}"${place ? ` data-place="${place}"` : ""}>${label}</button>`;
+    const drawCardFrame = ({ ribbon, picture, title, text, extra = "", buttons }) => `<div class="fs-card"><p class="fs-ribbon">${ribbon}</p>
+      <div class="fs-card-picture"><div class="fs-rays"></div>${picture}</div>
+      <div class="fs-card-body"><h2 id="flower-shop-card-title">${title}</h2><p class="fs-card-text">${text}</p>${extra}<div class="fs-card-actions">${buttons}</div></div>
+    </div>`;
+    const drawSignature = () => '<p class="fs-signature">Fiorenza</p>';
+    const drawFoundSeed = (seedId) => `<p class="fs-found">${drawSeed(seedById.get(seedId))}<span>${seedById.get(seedId).place ? "Un seme mai visto!" : "Hai trovato un seme!"}</span></p>`;
+    const drawSeedCard = (ribbon, seedId, cardText) => drawCardFrame({
+      ribbon,
+      picture: drawSeed(seedById.get(seedId)),
+      title: `Seme ${seedById.get(seedId).look.toLowerCase()}`,
+      text: cardText,
+      buttons: drawCardButton("Al vivaio", "go", true, "nursery") + drawCardButton("Chiudi", "close-card")
+    });
+    const drawCardWithoutPlant = {
+      seed: ({ foundSeedId, spotId }) => drawSeedCard("Seme trovato!", foundSeedId, seedHiders.find((hider) => hider.id === spotId).found),
+      gift: ({ foundSeedId }) => drawSeedCard("Un regalo!", foundSeedId, florist.gift),
+      mail: ({ foundSeedId }) => drawSeedCard("C'è posta!", foundSeedId, florist.seedInEnvelope),
+      letter: ({ letterId }) => {
+        const { title, text: letterText, place } = letterById.get(letterId);
+        return drawCardFrame({
+          ribbon: "C'è posta!",
+          picture: drawEnvelope(),
+          title,
+          text: letterText,
+          extra: drawSignature(),
+          buttons: place ? drawCardButton(expeditionById.get(place).go, "start-expedition", true, place) + drawCardButton("Più tardi", "close-card") : drawCardButton("Chiudi", "close-card", true)
+        });
+      },
+      pot: ({ place, foundSeedId }) => {
+        const { potName, potText, stay } = expeditionById.get(place);
+        return drawCardFrame({
+          ribbon: "Vaso speciale!",
+          picture: drawEmptyPot(place),
+          title: potName,
+          text: potText,
+          extra: foundSeedId ? drawFoundSeed(foundSeedId) : "",
+          buttons: (foundSeedId ? drawCardButton("Al vivaio", "go", true, "nursery") : drawCardButton("Al giardino", "go", true, "garden")) + drawCardButton(stay, "close-card")
+        });
+      },
+      postcard: ({ place }) => drawCardFrame({
+        ribbon: "Cartolina",
+        picture: drawPostcard(place),
+        title: expeditionById.get(place).name,
+        text: expeditionById.get(place).postcard,
+        buttons: drawCardButton("Chiudi", "close-card", true)
+      })
+    };
+    const drawCard = (card, state) => {
+      const { plantId, kind, foundSeedId } = card;
+      if (!plantId) return drawCardWithoutPlant[kind](card);
+      const plant = plantById.get(plantId);
+      const isMissing = kind === "missing";
+      const isBase = plant.parents.length === 1;
+      const ribbon = { new: "Pianta nuova!", complete: "Erbario completo!", missing: "Da scoprire" }[kind];
+      const origin = isBase
+        ? `${drawSeed(seedById.get(plant.parents[0]))}<span>Dal seme ${seedById.get(plant.parents[0]).look.toLowerCase()}</span>`
+        : plant.parents.map((seedId) => `${drawHead(basePlantBySeed.get(seedId))}<span>${seedById.get(seedId).name}</span>`).join("<span>+</span>");
+      const found = foundSeedId ? drawFoundSeed(foundSeedId) : "";
+      const nextStep = () => {
+        if (foundSeedId) return drawCardButton("Al vivaio", "go", true, "nursery") + drawCardButton("Ancora!", "close-card");
+        const isReadyToCross = isBase && !seedsToGrow(state).length;
+        return (isReadyToCross ? drawCardButton("Incrocia!", "go", true, "crossing") : drawCardButton(isBase ? "Altro seme" : "Ancora!", "close-card", true)) + drawCardButton("Erbario", "go", false, "herbarium");
+      };
+      const actionsByKind = { missing: () => drawCardButton("Ci provo!", "try-plant", true), known: () => drawCardButton("Chiudi", "close-card", true) };
+      return `<div class="fs-card">${ribbon ? `<p class="fs-ribbon">${ribbon}</p>` : ""}
+        <div class="fs-card-picture${isMissing ? " is-missing" : ""}">${isMissing ? "" : '<div class="fs-rays"></div>'}${drawPlant(plant, isMissing)}</div>
+        <div class="fs-card-body"><h2 id="flower-shop-card-title">${isMissing ? "Chi sarà?" : plant.name}</h2><p class="fs-card-text">${isMissing ? plant.clue : plant.phrase}</p>${isMissing ? "" : found || `<p class="fs-parents">${origin}</p>`}<div class="fs-card-actions">${(actionsByKind[kind] ?? nextStep)()}</div></div>
+      </div>`;
+    };
+
+    function render() {
+      const state = loadState();
+      const { place, nursery, garden, expedition } = state;
+      const isIdle = state.phase === "idle";
+      const isGarden = place === "garden";
+      const isCrossing = place === "crossing";
+      const isHerbariumShown = state.herbariumOpen && !isWide;
+      root.classList.toggle("is-wide", isWide);
+      root.classList.toggle("is-nursery", place === "nursery");
+      root.classList.toggle("is-garden", isGarden);
+      root.classList.toggle("is-growing", state.phase === "growing");
+      root.classList.toggle("is-watering", state.phase === "watering");
+      elements.message.textContent = state.message;
+      const hasMail = Boolean(findLetter(state));
+      elements.mailbox.classList.toggle("has-mail", hasMail);
+      elements.mailbox.setAttribute("aria-label", hasMail ? "Cassetta della posta: c'è una lettera" : "Cassetta della posta");
+      elements.expedition.hidden = !expedition;
+      if (expedition) {
+        const { name, finds, ground, groundShade, bank = "" } = expeditionById.get(expedition.place);
+        renderOnce("expedition", expedition.place, () => {
+          elements.expedition.setAttribute("aria-label", name);
+          elements.expedition.style.setProperty("--ground", ground);
+          elements.expedition.style.setProperty("--ground-shade", groundShade);
+          elements.expedition.style.setProperty("--bank", bank);
+          elements.expedition.classList.toggle("has-bank", Boolean(bank));
+          elements.backdrop.innerHTML = drawBackdrop(expedition.place);
+          elements.finds.innerHTML = finds.map(drawFind).join("");
+        });
+        elements.expeditionMessage.textContent = state.message;
+        elements.finds.querySelectorAll("[data-find]").forEach((button) => button.classList.toggle("is-open", expedition.searched.includes(button.dataset.find)));
+      }
+      elements.stage.hidden = isGarden;
+      elements.garden.hidden = !isGarden;
+      const potKey = isCrossing ? `crossing:${state.plantId}` : `nursery:${nursery.seedId}:${nursery.waterings}`;
+      renderOnce("pot", potKey, () => {
+        elements.potScene.innerHTML = isCrossing ? drawPotScene(plantById.get(state.plantId)) : drawNurseryScene(basePlantBySeed.get(nursery.seedId), nursery.waterings);
+      });
+      const spot = spotByPlace.get(place);
+      if (spot) {
+        const hiddenSeed = state.searchedSpots.includes(spot.id) ? null : findMissingSeed(state);
+        renderOnce("shelves", `${spot.id}:${hiddenSeed?.id}`, () => elements.shelves.forEach((shelf, index) => {
+          shelf.innerHTML = shelves[place][index].map((itemId) => drawShelfItem(itemId, spot, hiddenSeed)).join("");
+        }));
+      }
+      elements.slots.forEach((slot, index) => {
+        const seedId = state.slots[index];
+        slot.hidden = !isCrossing;
+        renderOnce(`slot-${index}`, seedId, () => {
+          slot.innerHTML = seedId ? drawHead(basePlantBySeed.get(seedId)) : "";
+          slot.setAttribute("aria-label", seedId ? `Togli ${seedById.get(seedId).name} dal vaso` : `Posto ${index + 1}, vuoto`);
+        });
+      });
+      elements.plots.forEach((plot, index) => {
+        const plant = plantById.get(garden[index]);
+        plot.setAttribute("aria-pressed", index === state.gardenPot);
+        const potStyle = state.potStyles[index];
+        renderOnce(`plot-${index}`, `${garden[index]}:${potStyle}`, () => {
+          plot.innerHTML = drawGardenPot(plant, potStyle);
+          plot.setAttribute("aria-label", `${potStyle ? expeditionById.get(potStyle).potName : "Vaso"} ${index + 1}, ${plant ? plant.name : "vuoto"}`);
+        });
+      });
+
+      renderOnce("tray", [place, state.discovered, state.foundSeeds, state.exploredPlaces].join("|"), () => {
+        elements.tray.innerHTML = drawTray[place](state);
+        fitTray();
+      });
+      const chosenSeeds = isCrossing ? state.slots : [nursery.seedId];
+      elements.tray.querySelectorAll("[data-seed]").forEach((tile) => tile.setAttribute("aria-pressed", chosenSeeds.includes(tile.dataset.seed)));
+      elements.tray.querySelectorAll("[data-pot]").forEach((tile) => tile.setAttribute("aria-pressed", state.potStyles[state.gardenPot] === tile.dataset.pot));
+      const { label, isReady = false, isPlain = false } = describeMainButton[place](state);
+      elements.mainButton.textContent = label;
+      elements.mainButton.classList.toggle("is-finished", isIdle && isPlain);
+      elements.mainButton.classList.toggle("is-ready", isIdle && isReady);
+      elements.mainButton.setAttribute("aria-disabled", !isIdle || (!isReady && !isPlain));
+
+      renderOnce("sound", state.soundOn, () => {
+        elements.soundButton.innerHTML = drawSpeaker(state.soundOn);
+        elements.soundButton.setAttribute("aria-label", state.soundOn ? "Spegni i suoni" : "Accendi i suoni");
+      });
+      const currentTab = isHerbariumShown ? "herbarium" : place;
+      elements.tabs.forEach((tab) => {
+        if (tab.dataset.place === currentTab) tab.setAttribute("aria-current", "page");
+        else tab.removeAttribute("aria-current");
+        tab.classList.toggle("has-news", tab.dataset.place === "nursery" && place !== "nursery" && seedsToGrow(state).length > 0);
+      });
+      elements.herbariumCount.textContent = `${state.discovered.length}/${allPlants.filter((plant) => isPlantKnown(state, plant)).length}`;
+      renderOnce("entries", [state.discovered, state.exploredPlaces, state.foundSeeds].join("|"), () => {
+        const drawEntries = (list) => list.filter((plant) => isPlantKnown(state, plant)).map((plant) => drawEntry(plant, state.discovered.includes(plant.id))).join("");
+        const isTripPlant = (plant) => Boolean(seedById.get(plant.parents[0]).place);
+        const drawSection = (title, entries) => entries && `<section><h3>${title}</h3>${entries}</section>`;
+        elements.pages.innerHTML = [
+          drawSection("Dal vivaio", drawEntries(basePlants.filter((plant) => !isTripPlant(plant)))),
+          drawSection("Dalle gite", drawEntries(basePlants.filter(isTripPlant))),
+          drawSection("Dagli incroci", drawEntries(plants)),
+          drawSection("Cartoline", state.exploredPlaces.map((placeId) => `<button type="button" class="fs-entry" data-action="show-postcard" data-place="${placeId}">${drawPostcard(placeId)}<strong>${expeditionById.get(placeId).name}</strong></button>`).join(""))
+        ].join("");
+      });
+      elements.herbarium.hidden = !isWide && !state.herbariumOpen;
+      const isShopCovered = Boolean(state.card || expedition);
+      elements.herbarium.inert = isShopCovered;
+      elements.tabBar.inert = isShopCovered;
+      elements.shop.inert = isShopCovered || isHerbariumShown;
+      elements.expedition.inert = Boolean(state.card);
+      if (!state.card) elements.confetti.hidden = true;
+      renderOnce("card", JSON.stringify(state.card), () => {
+        elements.cardLayer.hidden = !state.card;
+        elements.cardLayer.classList.toggle("is-new", ["new", "complete", "seed", "gift", "mail", "letter", "pot"].includes(state.card?.kind));
+        elements.cardLayer.innerHTML = state.card ? drawCard(state.card, state) : "";
+      });
+    }
+
+    const drawStartPanel = {
+      menu: () => hasProgress()
+        ? `<p>Piante scoperte: ${loadState().discovered.length}</p>${drawCardButton("Continua", "leave-start", true)}${drawCardButton("Cancella i progressi", "ask-clear")}`
+        : drawCardButton("Gioca", "leave-start", true),
+      confirm: () => `<h2>Cancelli tutto?</h2><p>Perdi piante, semi, vasi e giardino. Non si può tornare indietro!</p>${drawCardButton("No, li tengo", "open-start", true)}${drawCardButton("Sì, cancella", "clear-progress")}`
+    };
+    const showStart = (panel) => {
+      elements.start.hidden = !panel;
+      elements.layout.inert = Boolean(panel);
+      if (panel) elements.startPanel.innerHTML = drawStartPanel[panel]();
+    };
+
+    const showConfetti = (pieceCount) => {
+      if (isMotionReduced()) return;
+      const colors = ["#ffc629", "#7ccf4f", "#e5342b", "#4fbfe6", "#ffffff"];
+      const corners = ["50%", "50% 0", "4px"];
+      elements.confetti.innerHTML = Array.from({ length: pieceCount }, (_, index) => {
+        const angle = (index / pieceCount) * Math.PI * 2;
+        const distance = 140 + Math.random() * 260;
+        return `<i style="--x:${Math.cos(angle) * distance}px;--y:${Math.sin(angle) * distance + 90}px;--r:${Math.random() * 720}deg;background:${colors[index % colors.length]};border-radius:${corners[index % corners.length]};animation-delay:${Math.random() * .2}s"></i>`;
+      }).join("");
+      elements.confetti.hidden = false;
+      setTimeout(() => { elements.confetti.hidden = true; }, 2000);
+    };
+
+    const focusElement = (selector) => find(selector)?.focus({ preventScroll: true });
+    const wait = (callback, duration, reducedDuration) => setTimeout(callback, isMotionReduced() ? reducedDuration : duration);
+    const clearPot = (message = florist.empty) => updateState({ slots: [null, null], plantId: null, message });
+
+    const placeMessage = {
+      nursery: (state) => {
+        if (state.nursery.seedId) return "Il tuo seme ha sete. Innaffia!";
+        return seedsToGrow(state).length ? florist.nursery : florist.allGrown;
+      },
+      crossing: (state) => seeds.filter((seed) => isGrown(state, seed.id)).length < 2 ? florist.needGrown : florist.crossing,
+      garden: (state) => state.discovered.length ? florist.garden : florist.gardenEmpty
+    };
+    const hintFor = (state) => state.place === "crossing" && seedsToGrow(state).length ? florist.seedWaiting : messageFor(state);
+    const shopMessageFor = (state) => state.discovered.length === allPlants.length && state.place !== "garden" ? florist.complete : placeMessage[state.place](state);
+    const messageFor = (state) => state.expedition ? expeditionById.get(state.expedition.place).exploring : shopMessageFor(state);
+
+    const finishGrowing = (plant) => {
+      const state = loadState();
+      if (state.discovered.includes(plant.id)) {
+        updateState({ phase: "idle", message: `${plant.name}: già nell'erbario! Prova altre piante.` });
+        playSound("known");
+        return;
+      }
+      const discovered = [...state.discovered, plant.id];
+      const isComplete = discovered.length === allPlants.length;
+      const isBase = plant.parents.length === 1;
+      const foundSeedId = isBase ? null : findMissingSeed(state)?.id ?? null;
+      updateState({
+        phase: "idle",
+        discovered,
+        foundSeeds: foundSeedId ? [...state.foundSeeds, foundSeedId] : state.foundSeeds,
+        nursery: isBase ? { seedId: null, waterings: 0 } : state.nursery,
+        herbariumOpen: false,
+        message: isComplete ? florist.complete : pickRandom(florist.discovered),
+        card: { plantId: plant.id, kind: isComplete ? "complete" : "new", foundSeedId }
+      });
+      playSound("discover");
+      showConfetti(isComplete ? 60 : 28);
+      focusElement(".fs-card .fs-primary");
+    };
+
+    const finishExpedition = () => {
+      const state = loadState();
+      const { place } = state.expedition;
+      const foundSeedId = seeds.find((seed) => seed.place === place && !state.foundSeeds.includes(seed.id))?.id ?? null;
+      updateState({
+        phase: "idle",
+        exploredPlaces: [...state.exploredPlaces, place],
+        foundSeeds: foundSeedId ? [...state.foundSeeds, foundSeedId] : state.foundSeeds,
+        card: { kind: "pot", place, foundSeedId }
+      });
+      playSound("discover");
+      showConfetti(28);
+      focusElement(".fs-card .fs-primary");
+    };
+    const takeHiddenSeed = (spotId) => {
+      const state = loadState();
+      const foundSeedId = findMissingSeed(state)?.id;
+      if (!foundSeedId || state.searchedSpots.includes(spotId)) return false;
+      updateState({
+        foundSeeds: [...state.foundSeeds, foundSeedId],
+        searchedSpots: [...state.searchedSpots, spotId],
+        card: { kind: "seed", foundSeedId, spotId }
+      });
+      playSound("discover");
+      focusElement(".fs-card .fs-primary");
+      return true;
+    };
+    const leaveExpedition = () => {
+      const state = { ...loadState(), expedition: null };
+      updateState({ expedition: null, message: messageFor(state) });
+      focusElement(".fs-mailbox");
+    };
+
+    const closeCard = () => {
+      const { card, herbariumOpen, expedition } = loadState();
+      if (!card) return;
+      updateState({ card: null });
+      if (expedition || card.kind === "letter" || card.kind === "postcard") {
+        focusElement(expedition ? ".fs-find" : { letter: ".fs-mailbox", postcard: `.fs-entry[data-place="${card.place}"]` }[card.kind]);
+        return;
+      }
+      const cameFromHerbarium = ["known", "missing"].includes(card.kind) && (herbariumOpen || isWide);
+      focusElement(cameFromHerbarium ? `.fs-entry[data-plant="${card.plantId}"]` : ".fs-seed");
+    };
+    const closeHerbarium = () => {
+      updateState({ herbariumOpen: false });
+      focusElement(`[data-place="${loadState().place}"]`);
+    };
+
+    const chooseSeed = {
+      nursery: (seed) => {
+        const state = loadState();
+        const { seedId, waterings } = state.nursery;
+        if (!state.foundSeeds.includes(seed.id)) updateState({ message: florist.seedToFind });
+        else if (isGrown(state, seed.id)) updateState({ message: `${seed.name}: già nell'erbario!` });
+        else if (seedId && waterings > 0) updateState({ message: "Un seme alla volta! Questo ha ancora sete." });
+        else updateState({ nursery: { seedId: seed.id, waterings: 0 }, message: `Seme ${seed.look.toLowerCase()} piantato! Ora innaffia.` });
+        playSound("pick");
+      },
+      crossing: (seed) => {
+        const state = loadState();
+        if (!isGrown(state, seed.id)) {
+          updateState({ message: state.foundSeeds.includes(seed.id) ? florist.notGrown : florist.seedToFind });
+          return;
+        }
+        const slots = state.plantId ? [null, null] : [...state.slots];
+        const selectedIndex = slots.indexOf(seed.id);
+        if (selectedIndex >= 0) {
+          slots[selectedIndex] = null;
+          updateState({ slots, message: `${seed.name} torna sul bancone.` });
+          playSound("drop");
+          return;
+        }
+        const emptyIndex = slots.indexOf(null);
+        slots[emptyIndex >= 0 ? emptyIndex : 1] = seed.id;
+        const isFull = slots.every(Boolean);
+        updateState({ slots, plantId: null, message: isFull ? `${slots.map((id) => seedById.get(id).name).join(" e ")}! Premi Incrocia.` : seed.comment });
+        playSound("pick");
+      }
+    };
+
+    const pressMain = {
+      nursery: () => {
+        const { nursery } = loadState();
+        if (!nursery.seedId) {
+          updateState({ message: florist.needSeed });
+          return;
+        }
+        updateState({ phase: "watering", message: "Glu glu glu!" });
+        playSound("water");
+        wait(() => {
+          const waterings = nursery.waterings + 1;
+          const isBlooming = waterings === WATERINGS_NEEDED;
+          updateState({
+            phase: isBlooming ? "growing" : "idle",
+            nursery: { ...nursery, waterings },
+            message: isBlooming ? pickRandom(florist.growing) : florist.watered[waterings]
+          });
+          if (!isBlooming) return;
+          playSound("grow");
+          wait(() => finishGrowing(basePlantBySeed.get(nursery.seedId)), GROW_TIME, REDUCED_GROW_TIME);
+        }, WATER_TIME, REDUCED_GROW_TIME);
+      },
+      crossing: () => {
+        const { slots, plantId } = loadState();
+        if (plantId) {
+          clearPot();
+          return;
+        }
+        if (!slots.every(Boolean)) {
+          updateState({ message: florist.needTwo });
+          return;
+        }
+        const plant = findPlant(...slots);
+        updateState({ phase: "growing", plantId: plant.id, message: pickRandom(florist.growing) });
+        playSound("grow");
+        wait(() => finishGrowing(plant), GROW_TIME, REDUCED_GROW_TIME);
+      },
+      garden: () => {
+        const { garden, gardenPot } = loadState();
+        const plant = plantById.get(garden[gardenPot]);
+        updateState({ garden: garden.with(gardenPot, null), message: plant ? `${plant.name} esce dal vaso.` : florist.emptyPot });
+        playSound("drop");
+      }
+    };
+
+    const openStart = () => {
+      showStart("menu");
+      focusElement(".fs-start .fs-primary");
+    };
+
+    const actions = {
+      "open-start": openStart,
+      "leave-start": () => {
+        showStart(null);
+        playSound("pick");
+        focusElement(".fs-seed");
+      },
+      "ask-clear": () => {
+        showStart("confirm");
+        focusElement(".fs-start .fs-primary");
+      },
+      "clear-progress": () => {
+        clearProgress();
+        openStart();
+        playSound("drop");
+      },
+      go: ({ place }) => {
+        if (place === "herbarium") {
+          updateState({ card: null, herbariumOpen: true });
+          focusElement(isWide ? ".fs-entry" : '[data-place="herbarium"]');
+          return;
+        }
+        const state = { ...loadState(), place, expedition: null };
+        updateState({ place, card: null, expedition: null, herbariumOpen: false, message: messageFor(state) });
+        find(".fs-seeds").scrollTo(0, 0);
+        focusElement(`.fs-tab[data-place="${place}"]`);
+      },
+      "scroll-tray": ({ direction }) => elements.tray.scrollBy({
+        top: elements.tray.clientHeight * (direction === "down" ? .8 : -.8),
+        behavior: isMotionReduced() ? "auto" : "smooth"
+      }),
+      "choose-seed": ({ seed: seedId }) => chooseSeed[loadState().place](seedById.get(seedId)),
+      main: () => pressMain[loadState().place](),
+      "empty-slot": ({ index }) => {
+        const { slots, plantId } = loadState();
+        if (plantId) clearPot();
+        else if (slots[index]) chooseSeed.crossing(seedById.get(slots[index]));
+        else updateState({ message: "Qui va una pianta. Scegline una!" });
+      },
+      "select-pot": ({ index }) => {
+        const gardenPot = Number(index);
+        const plant = plantById.get(loadState().garden[gardenPot]);
+        updateState({ gardenPot, message: plant ? `${plant.name}! ${plant.phrase}` : florist.emptyPot });
+        playSound("pick");
+      },
+      "place-plant": ({ plant: plantId }) => {
+        const state = loadState();
+        const garden = state.garden.with(state.gardenPot, plantId);
+        const nextEmptyPot = garden.indexOf(null);
+        const wasEmpty = !state.garden[state.gardenPot];
+        updateState({
+          garden,
+          gardenPot: wasEmpty && nextEmptyPot >= 0 ? nextEmptyPot : state.gardenPot,
+          message: garden.every(Boolean) ? "Che giardino! È tutto tuo." : `${plantById.get(plantId).name} sta benissimo qui!`
+        });
+        playSound("pick");
+      },
+      "ask-clue": () => {
+        const state = loadState();
+        const possiblePlants = plants.filter((plant) => !state.discovered.includes(plant.id) && plant.parents.every((seedId) => isGrown(state, seedId)));
+        const clues = possiblePlants.map((plant) => `Indizio: ${plant.clue}`);
+        const freshClues = clues.filter((clue) => clue !== state.message);
+        updateState({ message: state.place === "crossing" && clues.length ? pickRandom(freshClues.length ? freshClues : clues) : hintFor(state) });
+        playSound("pick");
+      },
+      "search-spot": () => {
+        if (takeHiddenSeed(spotByPlace.get(loadState().place).id)) return;
+        updateState({ message: findMissingSeed(loadState()) ? florist.spotEmpty : florist.allSeedsFound });
+        playSound("drop");
+      },
+      "touch-prop": ({ prop: propId }) => {
+        const prop = propById.get(propId);
+        if (prop.found && takeHiddenSeed(propId)) return;
+        updateState({ message: prop.phrase });
+        playSound("pick");
+      },
+      "open-mailbox": () => {
+        const state = loadState();
+        const letter = findLetter(state);
+        if (!letter) {
+          updateState({ message: letters.every((item) => isLetterDone(state, item)) ? florist.allMailRead : florist.noMail });
+          playSound("drop");
+          return;
+        }
+        const foundSeedId = letter.place ? null : findMissingSeed(state)?.id ?? null;
+        updateState({
+          readLetters: state.readLetters.includes(letter.id) ? state.readLetters : [...state.readLetters, letter.id],
+          foundSeeds: foundSeedId ? [...state.foundSeeds, foundSeedId] : state.foundSeeds,
+          card: foundSeedId ? { kind: "mail", foundSeedId } : { kind: "letter", letterId: letter.id }
+        });
+        playSound(foundSeedId ? "discover" : "pick");
+        focusElement(".fs-card .fs-primary");
+      },
+      "start-expedition": ({ place }) => {
+        updateState({ card: null, expedition: { place, searched: [] }, message: expeditionById.get(place).welcome });
+        playSound("pick");
+        focusElement(".fs-find");
+      },
+      "search-find": ({ find: findId }) => {
+        const state = loadState();
+        const { place, searched } = state.expedition;
+        const { phrase } = expeditionById.get(place).finds.find((item) => item.id === findId);
+        const nextSearched = searched.includes(findId) ? searched : [...searched, findId];
+        const isPrizeFound = nextSearched.length >= SEARCHES_NEEDED && !state.exploredPlaces.includes(place);
+        updateState({ expedition: { place, searched: nextSearched }, message: phrase, phase: isPrizeFound ? "searching" : "idle" });
+        playSound("pick");
+        if (isPrizeFound) wait(finishExpedition, SEARCH_TIME, SEARCH_TIME);
+      },
+      "leave-expedition": leaveExpedition,
+      "show-postcard": ({ place }) => {
+        updateState({ card: { kind: "postcard", place } });
+        focusElement(".fs-card .fs-primary");
+      },
+      "place-pot": ({ pot }) => {
+        const { potStyles, gardenPot } = loadState();
+        const isRemoved = potStyles[gardenPot] === pot;
+        updateState({
+          potStyles: potStyles.map((style) => style === pot ? null : style).with(gardenPot, isRemoved ? null : pot),
+          message: isRemoved ? florist.potRemoved : expeditionById.get(pot).potPlaced
+        });
+        playSound("pick");
+      },
+      "toggle-sound": () => {
+        updateState({ soundOn: !loadState().soundOn });
+        playSound("pick");
+      },
+      "show-entry": ({ plant: plantId }) => {
+        const isDiscovered = loadState().discovered.includes(plantId);
+        updateState({ card: { plantId, kind: isDiscovered ? "known" : "missing" } });
+        focusElement(".fs-card .fs-primary");
+      },
+      "close-card": () => {
+        const { card } = loadState();
+        closeCard();
+        const state = loadState();
+        updateState({ message: card.kind === "new" && findLetter(state) ? florist.mail : messageFor(state) });
+      },
+      "try-plant": () => {
+        const plant = plantById.get(loadState().card.plantId);
+        const place = plant.parents.length === 1 ? "nursery" : "crossing";
+        updateState({ place, card: null, herbariumOpen: false, slots: [null, null], plantId: null, message: `Indizio: ${plant.clue}` });
+        focusElement(".fs-seed");
+      }
+    };
+
+    const moveFocus = (key) => {
+      const isStartShown = elements.start?.hidden === false;
+      const layer = isStartShown ? elements.start : loadState().card ? elements.cardLayer : root;
+      const current = root.ownerDocument.activeElement;
+      const isIdleArrow = (button) => button !== current && button.matches('.fs-tray-arrow[aria-disabled="true"]');
+      const buttons = [...layer.querySelectorAll("button")].filter((button) => button.offsetParent && !button.closest("[inert]") && !isIdleArrow(button));
+      if (!buttons.includes(current)) {
+        (buttons.find((button) => button.matches(".fs-seed, .fs-entry, .fs-find")) ?? buttons[0])?.focus();
+        return;
+      }
+      const origin = current.getBoundingClientRect();
+      const isHorizontal = key === "ArrowLeft" || key === "ArrowRight";
+      const headerRow = current.closest(".fs-header-row");
+      const isLeavingTiles = !isHorizontal && current.matches(".fs-tray-arrow");
+      const sign = key === "ArrowRight" || key === "ArrowDown" ? 1 : -1;
+      const nearest = buttons.reduce((best, button) => {
+        const box = button.getBoundingClientRect();
+        const deltaX = box.left + box.width / 2 - origin.left - origin.width / 2;
+        const deltaY = box.top + box.height / 2 - origin.top - origin.height / 2;
+        const forward = sign * (isHorizontal ? deltaX : deltaY);
+        const sideways = Math.abs(isHorizontal ? deltaY : deltaX);
+        const gap = isHorizontal
+          ? Math.max(0, box.top - origin.bottom, origin.top - box.bottom)
+          : Math.max(0, box.left - origin.right, origin.left - box.right);
+        const score = forward + gap * (isHorizontal ? 40 : 8) + sideways * .2;
+        const isReachable = forward > 8 && !(isLeavingTiles && button.matches(".fs-seed")) && (!isHorizontal || (gap < 60 && button.closest(".fs-header-row") === headerRow));
+        return isReachable && score < best.score ? { button, score } : best;
+      }, { button: null, score: Infinity });
+      nearest.button?.focus();
+    };
+
+    const handleKeydown = (event) => {
+      const ownerDocument = root.ownerDocument;
+      if (!root.contains(event.target) && event.target !== ownerDocument.body) return;
+      if (event.key.startsWith("Arrow")) {
+        event.preventDefault();
+        moveFocus(event.key);
+        return;
+      }
+      if (event.key !== "Escape") return;
+      if (elements.start?.hidden === false) {
+        openStart();
+        return;
+      }
+      const state = loadState();
+      if (state.phase === "searching") return;
+      if (state.card) closeCard();
+      else if (state.expedition) leaveExpedition();
+      else if (state.herbariumOpen && !isWide) closeHerbarium();
+      else if (state.phase === "idle" && state.place === "crossing" && state.slots.some(Boolean)) clearPot();
+    };
+
+    root.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-action]");
+      if (button && loadState().phase === "idle") actions[button.dataset.action](button.dataset);
+    });
+    root.ownerDocument.addEventListener("keydown", handleKeydown);
+    elements.tray.addEventListener("scroll", updateTrayArrows, { passive: true });
+    new ResizeObserver(([entry]) => {
+      fitTray();
+      const nextIsWide = entry.contentRect.width >= WIDE_MIN_WIDTH && entry.contentRect.height >= WIDE_MIN_HEIGHT;
+      if (nextIsWide === isWide) return;
+      isWide = nextIsWide;
+      render();
+    }).observe(root);
+    refreshGame = () => updateState({});
+    if (hasStartScreen) showStart("menu");
+    const resumedState = loadState();
+    updateState(hasProgress() ? { message: messageFor(resumedState) } : {});
+  }
+
+  return { mount, loadState, saveState, watchState, restoreState, keepProgress, findPlant, giveSeed, hasProgress, clearProgress, listCatalog, drawPlantImage, findScrollDirections };
+})();
+</script>
+
+<script src="frame.js"></script>
+<script src="embed.js"></script>
+<script>
+if (FlowerShopEmbed.isEmbedded()) {
+  FlowerShopEmbed.start(document.getElementById("game"));
+} else {
+  FlowerShopGame.keepProgress();
+  FlowerShopGame.mount(document.getElementById("game"), { hasStartScreen: true });
+  FlowerShopFrame.start(document.getElementById("game"));
+}
+</script>
+</body>
+</html>

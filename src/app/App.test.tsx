@@ -507,7 +507,7 @@ describe('App', () => {
     expect(screen.getByRole('main').className).toBe('device');
   });
 
-  it('blocks the game while another tab has newer progress, and continues from it', async () => {
+  it('blocks the game while another tab has newer progress, then takes it and loads the page again', async () => {
     await play();
     pressKey('ArrowRight');
     saveInAnotherTab();
@@ -532,7 +532,7 @@ describe('App', () => {
     expect(game.saveStatus).toBe('saved');
     expect(game.state.items).toEqual(['lamp']);
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(reloadPage).not.toHaveBeenCalled();
+    expect(reloadPage).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(FRAME * 3);
     expect(world.frame).toHaveBeenCalledWith(FRAME);
   });
