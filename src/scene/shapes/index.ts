@@ -3,6 +3,7 @@ import type { ShapeName } from '../../core/sheets';
 import type { ShapeBuilder } from '../kit';
 import { beachBall, beachTowel, beachUmbrella, boat, deckChair, pier, sandCastle, shell } from './beach';
 import { friendHouse, house, tower } from './buildings';
+import { fishingRod, fishingShop } from './fishing';
 import { flowerBench, flowerBuckets, flowerShelf, leafyPlant, wateringCan } from './flower-shop';
 import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
@@ -91,6 +92,8 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'sand-castle': sandCastle,
   'beach-ball': beachBall,
   shell,
+  'fishing-rod': fishingRod,
+  'fishing-shop': fishingShop,
 };
 
 const hideable =

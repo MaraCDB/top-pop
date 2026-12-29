@@ -2,6 +2,7 @@ import { Box3, Group, Mesh, MeshBasicMaterial, Vector3, type BufferGeometry, typ
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { listChangeableNodes, listUsedNodes } from '../core/look';
 import type { Catalog, Look, PieceSheet, Point, SceneNode, ShapeName } from '../core/sheets';
+import { isVisitedShape } from '../core/spots';
 import { bakeParts } from './bake';
 import type { BuildStep } from './build-steps';
 import { groundWork, isRolledAtFirst, openJoint } from './ground';
@@ -97,7 +98,7 @@ const MOVERS: Partial<Record<ShapeName, Mover>> = {
   },
 };
 const HIDDEN = 'hidden';
-const FRIEND_HOUSE = 'friend-house';
+const BUILDINGS: readonly ShapeName[] = ['friend-house', 'fishing-shop'];
 const PLANT_ID = /^(tree|pine|bush|flower)-\d+$/;
 const CELL_WIDTH = 25;
 const CELL_DEPTH = 24;
@@ -288,7 +289,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     const baked = { id: item.id, at: { x: item.x, z: item.z }, ...bakeParts(parts) };
     if (order === undefined) cell.scenery.push(baked);
     else cell.plants.push({ ...baked, order });
-    if (touchable.has(item.id) || item.shape === FRIEND_HOUSE) bodies.push(createBody(item.id, baked.fill, parent.matrixWorld));
+    if (touchable.has(item.id) || isVisitedShape(item.shape)) bodies.push(createBody(item.id, baked.fill, parent.matrixWorld));
     if (mover) addMover(parent, item, mover);
     for (const part of parts) if (part.sign) await addSign(parent, part);
   }
@@ -341,7 +342,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
         looseNodes.push({ piece, node, parent: cell.parent });
         cells.set(node.id, cell);
       }
-      const group = plantOrder.has(node.id) ? plants : node.shape === FRIEND_HOUSE ? buildings : objects;
+      const group = plantOrder.has(node.id) ? plants : BUILDINGS.includes(node.shape) ? buildings : objects;
       const dressed = dress(node);
       group.push(() => addItem(cell, dressed));
     }

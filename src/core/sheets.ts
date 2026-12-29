@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { GuestName, ShapeName, SlotName } from './names';
+import type { CatchDrawingName, GuestName, ShapeName, SlotName } from './names';
 import type {
   avatarLookSchema,
   catchSchema,
@@ -18,7 +18,7 @@ import type {
   surpriseSchema,
 } from './schema';
 
-export type { GuestName, ShapeName, SlotName };
+export type { CatchDrawingName, GuestName, ShapeName, SlotName };
 
 export type PieceSheet = z.infer<typeof pieceSchema>;
 export type PlaceSheet = z.infer<typeof placeSchema>;

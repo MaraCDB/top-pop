@@ -3,7 +3,7 @@ import { threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
 import { checkCatalog } from './check-catalog';
-import type { Block, Catalog, ItemSheet, PlaceSheet, SceneNode, ShapeName, SlotName, Step } from './sheets';
+import type { Block, Catalog, CatchDrawingName, ItemSheet, PlaceSheet, SceneNode, ShapeName, SlotName, Step } from './sheets';
 
 function changed(change: (catalog: Catalog) => void): Catalog {
   const catalog = tinyCatalog();
@@ -202,7 +202,7 @@ describe('checkCatalog', () => {
           item: 'vase',
           boardNote: 'Guarda su.',
         };
-        catalog.catches.boot = { id: 'boot', name: 'Stivale', shape: 'shoe' as ShapeName, text: 'Uno stivale.' };
+        catalog.catches.boot = { id: 'boot', number: 1, name: 'Stivale', drawing: 'shoe' as CatchDrawingName, text: 'Uno stivale.' };
         catalog.items.vase = flowerItem({ chapter: 'nilo-9' });
         catalog.items.cup = { ...flowerItem({ day: 'gala' }), id: 'cup' };
         catalog.items.hat = { ...flowerItem({ surprise: 'comet' }), id: 'hat' };
@@ -243,13 +243,23 @@ describe('checkCatalog', () => {
         'surprises/kite.json, campo at.area',
         'surprises/kite.json, campo lines',
         'surprises/kite.json, campo item',
-        'catches/boot.json, campo shape',
+        'catches/boot.json, campo drawing',
         'items/vase.json, campo earnedBy.chapter',
         'items/cup.json, campo earnedBy.day',
         'items/hat.json, campo earnedBy.surprise',
         'texts, campo play',
       ].sort(),
     );
+  });
+
+  it('wants a number of its own for every catch', () => {
+    const errors = checkCatalog(
+      changed((catalog) => {
+        catalog.catches['right-boot'] = { ...catalog.catches['left-boot'], id: 'right-boot' };
+      }),
+    );
+
+    expect(errors).toEqual(["catches/right-boot.json, campo number: il numero 5 è già di un'altra cattura"]);
   });
 
   it('accepts the hidden variant', () => {

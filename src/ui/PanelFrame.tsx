@@ -8,20 +8,24 @@ export type PanelControls = Pick<Controls, 'connect'>;
 
 export const PANEL_TEXT = 'panel-text';
 
+const SCROLL_STEP = 120;
+
 interface PanelFrameProps {
   controls: PanelControls;
   title: string;
   closeLabel?: string;
   describedBy?: string;
+  isScrolled?: boolean;
   onClose: () => void;
   children: ComponentChildren;
 }
 
 /**
- * The dialog of every panel of the stories. The focus goes to its first button and stays inside: the arrows and Tab move it, Enter and A press the button that has it, Escape and B close. With `closeLabel` there is also a button to close. `describedBy` is the id of what a screen reader says after the title when the panel opens.
+ * The dialog of every panel of the stories. The focus goes to its first button and stays inside: the arrows and Tab move it, Enter and A press the button that has it, Escape and B close. With `closeLabel` there is also a button to close. `describedBy` is the id of what a screen reader says after the title when the panel opens. With `isScrolled` the content scrolls under the title and the button to close, and up and down move it instead of the focus.
  */
-export function PanelFrame({ controls, title, closeLabel, describedBy, onClose, children }: PanelFrameProps) {
+export function PanelFrame({ controls, title, closeLabel, describedBy, isScrolled = false, onClose, children }: PanelFrameProps) {
   const dialog = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const latestClose = useRef(onClose);
   latestClose.current = onClose;
 
@@ -36,6 +40,11 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, onClose, 
     const { activeElement } = document;
     if (activeElement instanceof HTMLElement && dialog.current!.contains(activeElement)) activeElement.click();
     else moveFocus(1);
+  }
+
+  function follow({ x, z }: Point): void {
+    if (content.current && z) content.current.scrollTop += Math.sign(z) * SCROLL_STEP;
+    else moveFocus(x + z > 0 ? 1 : -1);
   }
 
   useLayoutEffect(() => {
@@ -53,7 +62,7 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, onClose, 
     let isHeld = true;
     return controls.connect({
       steer(direction: Point | null) {
-        if (direction && !isHeld) moveFocus(direction.x + direction.z > 0 ? 1 : -1);
+        if (direction && !isHeld) follow(direction);
         isHeld = direction !== null;
       },
       confirm: pressFocused,
@@ -63,9 +72,15 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, onClose, 
 
   return (
     <div class="visit-cover">
-      <div ref={dialog} class="notice visit-panel story-panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-describedby={describedBy}>
+      <div ref={dialog} class={isScrolled ? 'notice visit-panel story-panel scrolled' : 'notice visit-panel story-panel'} role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-describedby={describedBy}>
         <h2 id="panel-title">{title}</h2>
-        {children}
+        {isScrolled ? (
+          <div ref={content} class="panel-content">
+            {children}
+          </div>
+        ) : (
+          children
+        )}
         {closeLabel && (
           <PanelButton look="panel-close" label={closeLabel} onTap={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -73,6 +73,8 @@ export const SHAPE_NAMES = [
   'sand-castle',
   'beach-ball',
   'shell',
+  'fishing-rod',
+  'fishing-shop',
 ] as const;
 
 export const SLOT_NAMES = [
@@ -140,6 +142,9 @@ export const VARIANT_NAMES: Partial<Record<ShapeName, readonly string[]>> = {
 
 export const GUEST_GAMES = ['flower-shop'] as const;
 
+export const CATCH_DRAWINGS = ['pajama-fish', 'sideways-crab', 'music-tape'] as const;
+
 export type ShapeName = (typeof SHAPE_NAMES)[number];
 export type SlotName = (typeof SLOT_NAMES)[number];
 export type GuestName = (typeof GUEST_GAMES)[number];
+export type CatchDrawingName = (typeof CATCH_DRAWINGS)[number];

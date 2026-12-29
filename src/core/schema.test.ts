@@ -38,7 +38,7 @@ describe('parseSheets', () => {
         sticker: 'Aquilone',
         boardNote: 'Guarda su.',
       },
-      'catches/boot.json': { id: 'boot', name: 'Stivale', shape: 'flower', text: 'Uno stivale.' },
+      'catches/boot.json': { id: 'boot', number: 1, name: 'Stivale', drawing: 'pajama-fish', text: 'Uno stivale.' },
       'items/vase.json': {
         id: 'vase',
         name: 'Vaso',

@@ -5,7 +5,8 @@ import { distanceBetween, isInside, smoothOutline, toLocal, toWorld } from '../c
 import { listChangeableNodes } from '../core/look';
 import { buildCityArea, createWalker, SPEEDS, stepWalker } from '../core/movement';
 import type { Point, SceneNode } from '../core/sheets';
-import { toGround, visitPlace } from '../core/spots';
+import { listVisitables, nearestVisitable, toGround, visitNode, visitPlace } from '../core/spots';
+import { newGame } from '../core/state';
 import { buildStreetGraph, findRoute } from '../core/streets';
 import { placement, placeParts } from '../scene/kit';
 import { shapes } from '../scene/shapes';
@@ -20,18 +21,16 @@ const graph = buildStreetGraph(Object.values(catalog.pieces));
 
 const WALKER_HEIGHT = 1.8;
 const JOINT = toWorld(beach.anchor, { x: 0, z: 0 });
-const FREE_PLACES = {
-  'the fishing rod': { x: 32.2, z: 0 },
-  'the door of the fishing shop': { x: 18.2, z: -12.2 },
-  'the middle of the finale': { x: 9.25, z: 8.5 },
+const RESERVED_ZONES = {
+  'the way to the end of the pier': { minX: -0.6, maxX: 33, minZ: -2.5, maxZ: 2.5, owners: ['pier', 'fishing-rod'] },
+  'the place of the fishing shop': { minX: 15.5, maxX: 21, minZ: -13, maxZ: -5, owners: ['fishing-shop'] },
+  'the place of the finale': { minX: 3, maxX: 15.5, minZ: 3.5, maxZ: 13.5, owners: [] },
 };
-const FREE_ZONES = {
-  'the way to the end of the pier': { minX: -0.6, maxX: 33, minZ: -2.5, maxZ: 2.5 },
-  'the fishing shop': { minX: 15.5, maxX: 21, minZ: -13, maxZ: -5 },
-  'the finale': { minX: 3, maxX: 15.5, minZ: 3.5, maxZ: 13.5 },
-};
+const nodeOf = (wanted: string) => nodes.find(({ id }) => id === wanted)!;
+const rod = visitNode('beach', nodeOf('fishing-rod'), beach.anchor)!;
+const shop = visitNode('beach', nodeOf('fishing-shop'), beach.anchor)!;
 const boatDoor = toLocal(beach.anchor, toGround(visitPlace(boat).front, catalog).point);
-const stops: Record<string, Point> = { ...FREE_PLACES, 'the boat': boatDoor };
+const stops: Record<string, Point> = { 'the fishing rod': rod.front, 'the fishing shop': shop.front, 'the middle of the finale': { x: 9.25, z: 8.5 }, 'the boat': boatDoor };
 const paces = Object.entries(SPEEDS.city).flatMap(([gait, speed]) => [60, 30, 20].map((rate) => ({ gait, speed, rate })));
 const byShape = (shape: SceneNode['shape']) => nodes.filter((node) => node.shape === shape);
 
@@ -40,9 +39,9 @@ const isInWater = (point: Point) => {
   return water.some((pool) => Math.abs(x - pool.x) < pool.halfWidth && Math.abs(z - pool.z) < pool.halfDepth);
 };
 
-function travel(to: Point, speed: number, rate: number): Point[] {
-  const path = [JOINT];
-  let walker = { ...createWalker(JOINT), route: findRoute(graph, JOINT, to, area) };
+function travel(from: Point, to: Point, speed: number, rate: number): Point[] {
+  const path = [from];
+  let walker = { ...createWalker(from), route: findRoute(graph, from, to, area) };
   for (let time = 0; time < 60 / speed; time += 1 / rate) {
     walker = stepWalker(walker, { direction: null, speed }, area, 1 / rate).walker as typeof walker;
     path.push(walker.at);
@@ -100,13 +99,43 @@ describe('the things of the beach', () => {
   });
 });
 
-describe('the places kept free on the beach', () => {
-  it.each(Object.entries(FREE_ZONES))('has nothing on %s', (_, { minX, maxX, minZ, maxZ }) => {
-    const blocks = [...solidsOf(beach), ...solidPlacesIn(catalog, 'beach')];
+describe('the fishing', () => {
+  const visitablesWith = (unrolled: string[]) => listVisitables(catalog, { ...newGame(), unrolled });
+
+  it.each([
+    ['the rod', rod, 'fishing'],
+    ['the shop', shop, 'catches'],
+  ] as const)('has %s with its stop on the side of the viewer, the first thing in reach there', (_, visitable, kind) => {
+    const node = nodeOf(visitable.id);
+
+    expect(visitable.kind).toBe(kind);
+    expect(toWorld(beach.anchor, visitable.front).z).toBeGreaterThan(toWorld(beach.anchor, node).z + 1);
+    expect(nearestVisitable(visitable.front, visitablesWith(['wood', 'beach']), catalog)).toEqual(visitable);
+  });
+
+  it('has the rod at the end of the pier, where it leaves the way free', () => {
+    const pier = lowBoundsOf(byShape('pier')[0]);
+
+    expect(pier.max.x - nodeOf('fishing-rod').x).toBeLessThan(2);
+    expect(isInWater(toWorld(beach.anchor, rod.front))).toBe(false);
+  });
+
+  it('cannot be visited while the beach is rolled up', () => {
+    const idsWith = (unrolled: string[]) => visitablesWith(unrolled).map(({ id }) => id);
+
+    expect(idsWith(['wood', 'beach'])).toEqual(expect.arrayContaining([rod.id, shop.id]));
+    for (const id of [rod.id, shop.id]) expect(idsWith(['wood'])).not.toContain(id);
+  });
+});
+
+describe('the places reserved on the beach', () => {
+  it.each(Object.entries(RESERVED_ZONES))('has nothing else on %s', (_, { minX, maxX, minZ, maxZ, owners }) => {
+    const isOwner = (id: string) => owners.some((owner) => nodeOf(id)?.shape === owner);
+    const blocks = [...solidsOf(beach), ...solidPlacesIn(catalog, 'beach')].filter(({ id }) => !isOwner(id));
     const middle: Solid = { id: 'zone', x: (minX + maxX) / 2, z: (minZ + maxZ) / 2, block: { halfWidth: (maxX - minX) / 2, halfDepth: (maxZ - minZ) / 2 } };
     const drawnInside = nodes.filter((node) => {
       const { min, max } = lowBoundsOf(node);
-      return node.shape !== 'pier' && min.x < maxX && max.x > minX && min.z < maxZ && max.z > minZ;
+      return !isOwner(node.id) && min.x < maxX && max.x > minX && min.z < maxZ && max.z > minZ;
     });
 
     expect(drawnInside.map(({ id }) => id)).toEqual([]);
@@ -125,9 +154,21 @@ describe('the places kept free on the beach', () => {
 
   it.each(trips)('lets the player reach $name from the joint, $gait at $rate frames per second, without getting wet', ({ stop, speed, rate }) => {
     const to = toWorld(beach.anchor, stop);
-    const path = travel(to, speed, rate);
+    const path = travel(JOINT, to, speed, rate);
 
     expect(distanceBetween(path.at(-1)!, to)).toBeLessThan(0.5);
     expect(path.filter(isInWater)).toEqual([]);
+  });
+
+  const walks = Object.entries(stops).flatMap(([start, from]) =>
+    Object.entries(stops).flatMap(([end, to]) => (start === end ? [] : paces.map((pace) => ({ start, from, end, to, ...pace })))),
+  );
+
+  it.each(walks)('lets the player go from $start to $end, $gait at $rate frames per second, without getting wet or leaving the beach', ({ from, to, speed, rate }) => {
+    const path = travel(toWorld(beach.anchor, from), toWorld(beach.anchor, to), speed, rate);
+
+    expect(distanceBetween(path.at(-1)!, toWorld(beach.anchor, to))).toBeLessThan(0.5);
+    expect(path.filter(isInWater)).toEqual([]);
+    expect(path.filter((point) => toLocal(beach.anchor, point).x < -0.6)).toEqual([]);
   });
 });

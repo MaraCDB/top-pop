@@ -2,7 +2,7 @@ import { Mesh, Plane, Ray, Raycaster, Vector2, Vector3, type BufferGeometry, typ
 import type { Point, Spot } from '../core/sheets';
 
 export interface Target {
-  kind: 'place' | 'resident' | 'friend-house' | 'node' | 'roll' | 'next-roll' | 'object' | 'order' | 'surprise';
+  kind: 'place' | 'resident' | 'friend-house' | 'fishing' | 'catches' | 'node' | 'roll' | 'next-roll' | 'object' | 'order' | 'surprise';
   id: string;
 }
 

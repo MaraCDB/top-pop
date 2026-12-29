@@ -59,6 +59,17 @@ describe('groundWork', () => {
       expect(nearest, id).toBeLessThan(0.8);
     }
   });
+
+  it('draws nothing for a trail, neither the street nor the crossings and the paths to the doors', () => {
+    const { pieces, places } = loadCatalog();
+    const { town } = pieces;
+    const trails = town.streets.map((street) => ({ ...street, isTrail: true }));
+    const drawn = partsOf({ ...town, streets: trails }, Object.values(places));
+
+    expect(drawn).toHaveLength(partsOf({ ...town, streets: [] }, Object.values(places)).length);
+    expect(drawn.map(({ slot }) => slot)).not.toContain('asphalt');
+    expect(partsOf(town, Object.values(places)).map(({ slot }) => slot)).toContain('asphalt');
+  });
 });
 
 describe('the ground of the beach', () => {

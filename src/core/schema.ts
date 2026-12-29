@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { USUAL_ROOM } from './areas';
-import { AVATAR_OPTIONS, GUEST_GAMES, type ShapeName, type SlotName } from './names';
+import { AVATAR_OPTIONS, GUEST_GAMES, type CatchDrawingName, type ShapeName, type SlotName } from './names';
 import { groupSheets, sheetFolder, type Catalog, type SheetFolder } from './sheets';
 
 const isString = (value: unknown) => typeof value === 'string';
 const shapeName = z.custom<ShapeName>(isString);
 const slotName = z.custom<SlotName>(isString);
+const catchDrawingName = z.custom<CatchDrawingName>(isString);
 const reportedByCatalogCheck = <Value>(isValid: (value: unknown) => boolean) => z.custom<Value>(isValid).optional() as unknown as z.ZodType<Value>;
 const requiredSignObject = reportedByCatalogCheck<ShapeName>(isString);
 const twoHints = reportedByCatalogCheck<[string, string]>((value) => Array.isArray(value) && value.every(isString));
@@ -68,7 +69,7 @@ export const pieceSchema = z.strictObject({
   anchor,
   outline: z.array(z.tuple([z.number(), z.number()])),
   streets: z.array(
-    z.strictObject({ id: z.string(), points: z.array(z.tuple([z.number(), z.number()])), closed: z.boolean().optional() }),
+    z.strictObject({ id: z.string(), points: z.array(z.tuple([z.number(), z.number()])), closed: z.boolean().optional(), isTrail: z.boolean().optional() }),
   ),
   nodes: z.array(sceneNode),
   ground: z.enum(['grass', 'beach-sand']).optional(),
@@ -230,7 +231,7 @@ export const surpriseSchema = z.strictObject({
   boardNote: z.string(),
 });
 
-export const catchSchema = z.strictObject({ id: z.string(), name: z.string(), shape: shapeName, text: z.string() });
+export const catchSchema = z.strictObject({ id: z.string(), number: z.number(), name: z.string(), drawing: catchDrawingName, text: z.string() });
 
 export const itemSchema = z.strictObject({
   id: z.string(),

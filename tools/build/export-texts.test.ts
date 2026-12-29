@@ -46,7 +46,7 @@ describe('exportTexts', () => {
       pieces: {},
       surprises: { snail: { id: 'snail', at: { area: 'town', x: 0, z: 0 }, time: 'day', node: { ...node, label: 'Lumaca' }, lines: ['Vado piano.'], sticker: 'snail', boardNote: 'Chi ha visto una scia?' } },
       days: { party: { id: 'party', name: 'Festa', date: '01-01', firstDate: '2027-01-01', layer: {}, story: 'party', boardNote: 'Oggi si balla.' } },
-      catches: { butterfly: { id: 'butterfly', name: 'Farfalla', shape: 'tree', text: 'Ha le ali gialle.' } },
+      catches: { butterfly: { id: 'butterfly', number: 1, name: 'Farfalla', drawing: 'pajama-fish', text: 'Ha le ali gialle.' } },
       items: {},
       texts: {},
     });

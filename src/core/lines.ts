@@ -56,7 +56,7 @@ export function pickLine(lines: Line[], state: GameState, catalog: Catalog, date
 }
 
 /**
- * Returns the texts of a thing to visit: the label of its button, and the title and the sentence of its panel. The sentence of a closed door comes before the others; an object to take, a node to use, a thing that opens a guest game, a door or a staircase and a puzzle to try again have none.
+ * Returns the texts of a thing to visit: the label of its button, and the title and the sentence of its panel. The sentence of a closed door comes before the others; an object to take, a node to use, a thing that opens a guest game, a door or a staircase, a puzzle to try again, the fishing rod and the board of the catches have none.
  */
 export function describeVisit({ kind, id, front, isNeeded, leadsTo, playsGame }: Visitable, state: GameState, catalog: Catalog, date: Date): Visit {
   const { pieces, places, residents, texts } = catalog;
@@ -83,6 +83,12 @@ export function describeVisit({ kind, id, front, isNeeded, leadsTo, playsGame }:
     case 'order': {
       const title = nextChapter(state, catalog, id)?.title ?? '';
       return { label: texts['try-again'].replace('{title}', () => title), title, line: null };
+    }
+    case 'fishing':
+      return { label: texts.fish, title: texts.fish, line: null };
+    case 'catches': {
+      const title = texts['catches-board'];
+      return { label: withName(texts['look-at'], title), title, line: null };
     }
     case 'roll':
       return { label: texts['look-at-roll'], title: texts['rolled-zone'], line: pieces[id].lockedLine };

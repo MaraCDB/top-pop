@@ -36,6 +36,17 @@ describe('interact', () => {
     expect(visit('resident', 'ines', newGame(), catalog)).toBeNull();
   });
 
+  it.each([
+    ['fishing', 'fishing-rod'],
+    ['catches', 'fishing-shop'],
+  ])('leaves the panel of %s to the visits, and goes nowhere', (kind, id) => {
+    const real = loadCatalog();
+    const state = { ...newGame(), unrolled: Object.keys(real.pieces) };
+
+    expect(visit(kind, id, state, real)).toBeNull();
+    expect(areaBehind(listVisitables(real, state).find((visitable) => visitable.id === id)!, state, real)).toBeNull();
+  });
+
   it('opens the talk, the question and the delivery of the resident who waits, with nothing sent yet', () => {
     const talk = reach('nilo', 'nilo-1', 'talk-to-nilo');
     expect(visit('resident', 'nilo', talk, catalog)).toEqual({

@@ -7,7 +7,7 @@ import { newGame, type GameState } from './state';
 import { residentSpot, scenesInProgress, stepsInProgress } from './story';
 
 export interface Visitable {
-  kind: 'place' | 'friend-house' | 'roll' | 'next-roll' | 'resident' | 'object' | 'node' | 'order';
+  kind: 'place' | 'friend-house' | 'fishing' | 'catches' | 'roll' | 'next-roll' | 'resident' | 'object' | 'node' | 'order';
   id: string;
   front: Spot;
   isNeeded?: true;
@@ -38,6 +38,11 @@ const VISIT_DISTANCE = 3.4;
 const CLOSE_VISIT_DISTANCE = 2;
 const DOORMAT_BEFORE_EDGE = 1.6;
 const IN_FRONT_OF_ROLL = { x: -3, z: 0 };
+const KIND_BY_SHAPE: Partial<Record<ShapeName, 'friend-house' | 'fishing' | 'catches'>> = {
+  'friend-house': 'friend-house',
+  'fishing-rod': 'fishing',
+  'fishing-shop': 'catches',
+};
 
 /**
  * How near the doormat of a room the player goes back to the city.
@@ -143,11 +148,20 @@ export function wayTo(spot: Spot, where: Spot, catalog: Catalog): Spot {
 }
 
 /**
- * Returns the friend's house as a thing to visit, or null when it is hidden, not solid or has nothing to say. The nodes of other shapes are never visited. `anchor` is the one of the piece.
+ * Tells whether the player can visit the nodes of a shape in the city without a story that needs them.
  */
-export function visitNode(area: string, { id, shape, x, z, block, lines, variant }: SceneNode, anchor?: Anchor): Visitable | null {
-  if (shape !== 'friend-house' || !block || !lines || variant === HIDDEN) return null;
-  return { kind: shape, id, front: { area, ...frontOf({ x, z, block }, anchor) } };
+export function isVisitedShape(shape: ShapeName): boolean {
+  return KIND_BY_SHAPE[shape] !== undefined;
+}
+
+/**
+ * Returns a friend's house, the fishing rod or the shop with the catches as a thing to visit, or null when it is hidden, and for a friend's house also when it is not solid or has nothing to say. The nodes of other shapes are never visited. `anchor` is the one of the piece.
+ */
+export function visitNode(area: string, node: SceneNode, anchor?: Anchor): Visitable | null {
+  const kind = KIND_BY_SHAPE[node.shape];
+  if (!kind || node.variant === HIDDEN) return null;
+  if (kind === 'friend-house' && (!node.block || !node.lines)) return null;
+  return { kind, id: node.id, front: visitUsableNode(area, false, false, node, anchor).front };
 }
 
 /**
@@ -187,7 +201,7 @@ function visitActor({ kind, id, at, isNeeded }: Actor, { pieces }: Catalog): Vis
 }
 
 /**
- * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the rolls of the pieces still closed or, when none is left, the next roll, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. In a room and on a balcony the nodes with a sentence, the doors, the stairs and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
+ * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the fishing rod and the shop with the catches, the rolls of the pieces still closed or, when none is left, the next roll, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. In a room and on a balcony the nodes with a sentence, the doors, the stairs and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
  * `variants` are the ones of the look in force: what they hide is left out, and what a step needs is marked with `isNeeded`.
  */
 export function listVisitables(catalog: Catalog, state: GameState, variants: Record<string, string> = {}): Visitable[] {

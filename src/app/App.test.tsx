@@ -787,6 +787,96 @@ describe('App', () => {
     });
   });
 
+  describe('the pier', () => {
+    const fishingButton = () => document.querySelector<HTMLButtonElement>('.fishing-button')!;
+    const pressFocused = () => {
+      const { activeElement } = document;
+      if (activeElement instanceof HTMLButtonElement) fireEvent.click(activeElement);
+      else pressKey('Enter');
+    };
+
+    async function goToPier(kind: 'fishing' | 'catches') {
+      game = createGame(catalog, storage, () => new Date());
+      game.change((state) => ({ ...state, unrolled: ['wood', 'beach'] }));
+      await play();
+      world.visitables = listVisitables(catalog, game.state);
+      sendWorldEvent({ type: 'changed' });
+      moveTo(world.visitables.find((visitable) => visitable.kind === kind)!.front);
+    }
+
+    function waitForBite() {
+      for (let frames = 0; frames < 400 && !screen.queryByText(texts.pull, { selector: 'strong' }); frames += 1) act(() => void vi.advanceTimersByTime(FRAME));
+    }
+
+    function expectToWalk() {
+      world.steer.mockClear();
+      pressKey('ArrowRight');
+      expect(world.steer).toHaveBeenLastCalledWith({ x: 1, z: 0 });
+    }
+
+    it.each<[string, () => unknown, () => unknown, () => unknown]>([
+      ['the keyboard', () => pressKey('Enter'), pressFocused, () => pressKey('Escape')],
+      ['taps', () => fireEvent.click(visitButton('Pesca')!), () => fireEvent.click(fishingButton()), () => fireEvent.click(screen.getByRole('button', { name: texts['stop-fishing'] }))],
+    ])('gives a catch and the city back with %s', async (_, open, press, leave) => {
+      await goToPier('fishing');
+      open();
+      await act(async () => {});
+      expect(screen.getByRole('dialog', { name: 'Pesca' })).toBeTruthy();
+      expect(document.activeElement).toBe(fishingButton());
+      expect(world.steer).toHaveBeenLastCalledWith(null);
+      wait();
+
+      world.frame.mockClear();
+      press();
+      waitForBite();
+      expect(world.frame).toHaveBeenCalled();
+      press();
+      expect(createGame(catalog, storage, () => new Date()).state.album.catches).toHaveLength(1);
+
+      wait();
+      leave();
+      expect(panel()).toBeNull();
+      expect(document.activeElement).toBe(visitButton('Pesca'));
+      expectToWalk();
+    });
+
+    it('opens the fishing on arrival when the rod was tapped from far away', async () => {
+      await goToPier('catches');
+      const rod = world.visitables.find(({ kind }) => kind === 'fishing')!;
+      const target = { kind: 'fishing', id: rod.id } as const;
+      sendWorldEvent({ type: 'tapped', target });
+      expect(panel()).toBeNull();
+      moveTo(rod.front);
+      sendWorldEvent({ type: 'arrived', target });
+      expect(screen.getByRole('dialog', { name: 'Pesca' })).toBeTruthy();
+    });
+
+    it('shows on the board what has been caught, and gives the city back', async () => {
+      const [first, second] = Object.values(catalog.catches);
+      await goToPier('catches');
+      act(() => game.change((state) => ({ ...state, album: { ...state.album, catches: [first.id] } })));
+      fireEvent.click(visitButton('Guarda: Bacheca delle catture')!);
+      await act(async () => {});
+      const board = screen.getByRole('dialog', { name: 'Bacheca delle catture' });
+      expect(board.textContent).toContain(first.name);
+      expect(board.textContent).not.toContain(second.name);
+
+      wait();
+      fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
+      expect(panel()).toBeNull();
+      expectToWalk();
+    });
+
+    it('puts the panel away when another tab has newer progress', async () => {
+      await goToPier('fishing');
+      fireEvent.click(visitButton('Pesca')!);
+      await act(async () => {});
+      saveInAnotherTab();
+      expect(panel()).toBeNull();
+      expect(screen.getByRole('alertdialog')).toBeTruthy();
+    });
+  });
+
   it.each(['moon', 'constructor', 'bakery'])('opens as in the city with a save in "%s", where nobody can be', async (area) => {
     game.change((state) => ({ ...state, where: { area, x: 0, z: 8 } }));
     await play();

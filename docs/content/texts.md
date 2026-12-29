@@ -651,6 +651,12 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - Quando è arrotolato: Questo pezzo di città è ancora chiuso. Si srotola quando aiuti Nilo a ritrovare il gusto segreto.
 - Quando è pronto: Nilo ti ha lasciato il nastro da sciogliere. Pronti a vedere che cosa c’è sotto?
 
+## Animaletti e scoperte
+
+- `music-tape`, Musicassetta: Il nastro è tutto fuori. Con una matita e tanta pazienza si riavvolge.
+- `pajama-fish`, Pesce pigiama: A righe dalla testa alla coda. Dorme tutto il giorno e non si cambia mai.
+- `sideways-crab`, Granchio di traverso: Cammina di lato e dice che quello storto sei tu.
+
 ## Premi
 
 - `city-poster`: Poster della città
@@ -666,6 +672,21 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 ## Scritte dello schermo
 
 - `game-name`: Top Pop Ville
+- `fish`: Pesca
+- `fishing-start`: Lancia la lenza e tieni d’occhio il galleggiante.
+- `fishing-wait`: Zitti zitti… Quando il galleggiante va giù, tira!
+- `fishing-missed`: Scappato! Lancia di nuovo, il mare è pieno.
+- `cast-line`: Lancia
+- `wait`: Aspetta…
+- `pull`: Tira!
+- `stop-fishing`: Basta così
+- `new-catch`: Nuovo!
+- `known-catch`: Già preso
+- `back-in-the-sea`: E adesso torna in mare.
+- `catches-count`: {count} di {total}
+- `catches-board`: Bacheca delle catture
+- `not-caught`: Ancora in mare
+- `no-catches`: Qui si appende quello che peschi. La canna è in fondo al molo.
 - `city-view`: La città di Top Pop Ville in 3D
 - `development-notice`: Gioco in sviluppo! Se vuoi saperne di più o commissionarmene uno, vai su
 - `development-site`: www.maramelchiori.it

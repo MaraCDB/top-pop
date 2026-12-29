@@ -107,6 +107,17 @@ describe('visitNode', () => {
     expect(house).toEqual({ kind: 'friend-house', id: 'house', front: { area: 'town', x: 3, z: -7.5 } });
   });
 
+  it('stops the player beside the fishing rod and before the shop with the catches, on the side of the viewer', () => {
+    const anchor: Anchor = { x: -50, z: 0, angle: 180 };
+    const rod = { id: 'rod', shape: 'fishing-rod' as const, x: 3, z: 2 };
+    const shop = { id: 'shop', shape: 'fishing-shop' as const, x: 3, z: 2, block: { radius: 1 } };
+
+    expect(visitNode('beach', rod, anchor)).toEqual({ kind: 'fishing', id: 'rod', front: { area: 'beach', x: expect.closeTo(3), z: expect.closeTo(0.3) } });
+    expect(visitNode('beach', shop, anchor)).toEqual({ kind: 'catches', id: 'shop', front: { area: 'beach', x: expect.closeTo(3), z: expect.closeTo(-0.5) } });
+    expect(visitNode('beach', { ...rod, variant: 'hidden' }, anchor)).toBeNull();
+    expect(visitNode('beach', { ...shop, variant: 'hidden' }, anchor)).toBeNull();
+  });
+
   it('leaves out what is hidden, not solid, silent or of another shape', () => {
     const node = { id: 'house', shape: 'friend-house' as const, x: 0, z: 0 };
 
@@ -193,6 +204,18 @@ describe('listVisitables', () => {
     expect(ids([])).toEqual(['home', 'wood', 'nilo']);
     expect(ids(['wood'])).toEqual(['home', 'hut', 'next-roll', 'nilo']);
     expect(listVisitables(wide, { ...newGame(), unrolled: ['wood'] }).find(({ kind }) => kind === 'next-roll')!.front).toMatchObject({ area: 'town', x: 2 });
+  });
+
+  it('takes the fishing rod and the shop with the catches once their piece is open, in any story', () => {
+    const nodes = [
+      { id: 'rod', shape: 'fishing-rod' as const, x: 6, z: 0 },
+      { id: 'shop', shape: 'fishing-shop' as const, x: -6, z: 0, block: { radius: 1 } },
+    ];
+    const wide = { ...tiny, pieces: { ...tiny.pieces, wood: { ...woodPiece(), nodes } } };
+    const kinds = (unrolled: string[]) => listVisitables(wide, { ...newGame(), unrolled }).map(({ kind }) => kind);
+
+    expect(kinds([])).toEqual(['place', 'roll', 'resident']);
+    expect(kinds(['wood'])).toEqual(['place', 'fishing', 'catches', 'next-roll', 'resident']);
   });
 
   it('leaves out what the look hides', () => {

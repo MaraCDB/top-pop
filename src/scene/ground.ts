@@ -155,10 +155,11 @@ function layPath(place: PlaceSheet, streetPoints: StreetPoint[]): Part {
 }
 
 /**
- * Returns the pieces of work that build the ground of a carpet: the carpet itself with its water, one street at a time, then crossings and paths to the doors. A place that is not a shop has a path as long as the way to the street, and a crossing there. A piece that opens later is flat on the side of its anchor, where it meets the city, and one that is not grass lies just above the grass of the city, under its streets.
+ * Returns the pieces of work that build the ground of a carpet: the carpet itself with its water, one street at a time, then crossings and paths to the doors. A street marked `isTrail` only guides the player and is not drawn. A place that is not a shop has a path as long as the way to the street, and a crossing there. A piece that opens later is flat on the side of its anchor, where it meets the city, and one that is not grass lies just above the grass of the city, under its streets.
  */
 export function groundWork(piece: PieceSheet, places: PlaceSheet[]): (() => Part[])[] {
-  const { streets, opens, ground = 'grass' } = piece;
+  const { opens, ground = 'grass' } = piece;
+  const streets = piece.streets.filter(({ isTrail }) => !isTrail);
   const samples = streets.map((street) => sampleStreet(street, STREET_SPACING));
   const streetPoints = samples.flat();
   const junctions = findJunctions(streets, samples);

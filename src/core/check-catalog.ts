@@ -1,7 +1,7 @@
 import { findZone, listZones, roomSize, USUAL_ROOM, type Zone } from './areas';
 import { distanceBetween, toWorld } from './geometry';
 import { buildCityArea, buildRoomArea, isUncovered, SPEEDS } from './movement';
-import { SHAPE_NAMES, SLOT_NAMES, VARIANT_NAMES } from './names';
+import { CATCH_DRAWINGS, SHAPE_NAMES, SLOT_NAMES, VARIANT_NAMES } from './names';
 import { findBlockedSteps } from './playthrough';
 import type { Catalog, Change, Condition, Line, LookLayer, PlaceSheet, Point, SceneNode, ShapeName, SheetFolder, Spot, Step, StorySheet } from './sheets';
 import { EXIT_REACH, exitOf, frontOfPerson, nearestVisitable, visitUsableNode, type Visitable } from './spots';
@@ -382,10 +382,13 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     }
   }
 
+  const catchNumbers = new Set<number>();
   for (const { file, sheet } of sheetsOf('catches')) {
     checkText(file, 'name', sheet.name);
     checkText(file, 'text', sheet.text);
-    checkShape(file, 'shape', sheet.shape);
+    checkReference(file, 'drawing', 'il disegno', (CATCH_DRAWINGS as readonly string[]).includes(sheet.drawing), sheet.drawing);
+    if (catchNumbers.has(sheet.number)) report(file, 'number', `il numero ${sheet.number} è già di un'altra cattura`);
+    catchNumbers.add(sheet.number);
   }
 
   for (const { file, sheet } of sheetsOf('items')) {

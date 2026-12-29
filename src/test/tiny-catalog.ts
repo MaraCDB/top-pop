@@ -97,7 +97,11 @@ export function tinyCatalog(): Catalog {
     seasons: {},
     days: {},
     surprises: {},
-    catches: {},
+    catches: {
+      'shy-squid': { id: 'shy-squid', number: 9, name: 'Calamaro timido', drawing: 'music-tape', text: 'Si nasconde dietro un dito.' },
+      'old-comb': { id: 'old-comb', number: 2, name: 'Pettine vecchio', drawing: 'pajama-fish', text: 'Gli manca un dente.' },
+      'left-boot': { id: 'left-boot', number: 5, name: 'Stivale sinistro', drawing: 'sideways-crab', text: 'Il destro è a casa.' },
+    },
     items: {},
     texts: {},
   };

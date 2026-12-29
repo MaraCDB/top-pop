@@ -247,6 +247,7 @@ describe('shapes', () => {
     { name: 'roundabout-star', halfWidth: 2.6, halfDepth: 2.6 },
     { name: 'windmill', halfWidth: 0.9, halfDepth: 0.9 },
     { name: 'boat', halfWidth: 2.9, halfDepth: 1.95 },
+    { name: 'fishing-shop', halfWidth: 2.25, halfDepth: 2.15 },
     { name: 'sand-castle', halfWidth: 0.9, halfDepth: 0.9 },
     { name: 'beach-ball', halfWidth: 0.5, halfDepth: 0.5 },
     { name: 'cinema-corner', variant: 'covered', halfWidth: 2, halfDepth: 1.1 },

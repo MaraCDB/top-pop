@@ -204,6 +204,14 @@ describe('describeVisit', () => {
     }
   });
 
+  it('describes the fishing rod and the board of the catches, without a sentence', () => {
+    const state = { ...newGame(), unrolled: Object.keys(catalog.pieces) };
+    const describeKind = (kind: string) => describeVisit(listVisitables(catalog, state).find((visitable) => visitable.kind === kind)!, state, catalog, today);
+
+    expect(describeKind('fishing')).toEqual({ label: 'Pesca', title: 'Pesca', line: null });
+    expect(describeKind('catches')).toEqual({ label: 'Guarda: Bacheca delle catture', title: 'Bacheca delle catture', line: null });
+  });
+
   it('describes the roll of the piece still to be made', () => {
     const state = { ...newGame(), unrolled: Object.keys(catalog.pieces) };
     const nextRoll = listVisitables(catalog, state).find(({ kind }) => kind === 'next-roll')!;
