@@ -353,6 +353,8 @@ Proposte di Claude, da approvare:
 - Se sono fratelli, ognuno nasconde all'altro il suo segreto: Elio ha paura del mare aperto, il pescatore non riesce più a pescare. Tutti e due danno la colpa alla barca rotta. Quando la barca è pronta, le scuse finiscono insieme.
 - Da decidere: come sta insieme alla pesca semplice della prima versione, che resta.
 
+**Deciso da Mara il 29 dicembre 2026**: sulla spiaggia della prima versione c'è un negozietto di pesca, solo esterno, con la bacheca delle catture sulla facciata. È la futura casetta del vecchio pescatore. Fino ad allora lì non c'è nessuno, e nessun testo nomina lui, il fratello o l'allevamento.
+
 ## 5. Il pet
 
 **Deciso da Mara il 27 dicembre 2026**
