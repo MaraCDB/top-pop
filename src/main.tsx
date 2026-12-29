@@ -3,6 +3,7 @@ import './ui/frame.css';
 import './ui/interface.css';
 import { render } from 'preact';
 import { App } from './app/App';
+import { dropLeftoverEntry } from './app/back-button';
 import { loadCatalog } from './app/catalog';
 import { prefersLessMotion } from './app/device';
 import { createGame, type Game } from './app/game';
@@ -16,6 +17,8 @@ function startGame(storage: Storage | null, now: () => Date): Game {
   render(<App game={game} storage={storage} installer={installer} />, document.getElementById('app')!);
   return game;
 }
+
+dropLeftoverEntry();
 
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview')) {
   void import('./preview').then(({ openPreview, previewClock, previewStorage }) => openPreview(startGame(previewStorage(openStorage()), previewClock)));

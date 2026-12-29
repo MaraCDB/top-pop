@@ -2,6 +2,7 @@ import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { GuestName } from '../core/sheets';
 import { useTapSettle } from '../ui/use-tap-settle';
+import { watchBack } from './back-button';
 import type { Controls } from './controls';
 import type { Game } from './game';
 import { GUESTS } from './guests';
@@ -21,6 +22,7 @@ export interface GuestPlay {
 /**
  * Plays a guest game above the city: `guest` is the one that is open and `container` the element to draw for it, which the game fills.
  * While it is open it receives every key, and it pauses only when the page is hidden. It closes by itself, with an error, which leaves `hasFailed` true until `dismissFailure`, or when another tab has newer progress.
+ * The back button of the phone asks it to save and close, and the player is in the city again within one second.
  * `settleExit` wraps the handlers of what lies under the way out of the game: for 1000 ms after a game closes, for whatever reason, they do nothing.
  * What a game says after it is over changes nothing here, not even when it has been opened again.
  */
@@ -53,7 +55,9 @@ export function useGuest(game: Game, controls: Controls): GuestPlay {
     const disconnect = controls.connect({ steer() {}, confirm() {}, cancel() {}, key: handle.key });
     const followPage = () => handle.pause(document.visibilityState === 'hidden');
     document.addEventListener('visibilitychange', followPage);
+    const stopWatchingBack = watchBack(handle.leave);
     return () => {
+      stopWatchingBack();
       document.removeEventListener('visibilitychange', followPage);
       disconnect();
       if (!isOver) handle.close();

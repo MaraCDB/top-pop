@@ -45,6 +45,7 @@ export function openFlowerShopGuest({ container, game, onClose, onError }: Guest
   return {
     key: (key, isDown) => shop.key(KEYS[key], isDown),
     pause: shop.pause,
+    leave: shop.close,
     close() {
       isClosing = true;
       shop.close();

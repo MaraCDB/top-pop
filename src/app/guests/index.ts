@@ -6,6 +6,9 @@ import { openFlowerShopGuest } from './flower-shop';
 export interface GuestHandle {
   key(key: ControlKey, isDown: boolean): void;
   pause(isPaused: boolean): void;
+  /** Asks the game to save and close: the states it sends are still saved, and `onClose` follows within one second. */
+  leave(): void;
+  /** Closes the game: what it sends from now on changes nothing. */
   close(): void;
 }
 

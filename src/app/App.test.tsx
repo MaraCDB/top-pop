@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog, Spot, Step } from '../core/sheets';
 import { listVisitables, visitPlace } from '../core/spots';
@@ -1580,7 +1580,7 @@ describe('App', () => {
     const offered = listVisitables(withPot, newGame());
     const inFront = offered.find(({ id }) => id === POT.id)!.front;
     const openGuest = vi.mocked(GUESTS['flower-shop']);
-    const handle = { key: vi.fn(), pause: vi.fn(), close: vi.fn() };
+    const handle = { key: vi.fn(), pause: vi.fn(), leave: vi.fn(), close: vi.fn() };
     const guest = () => screen.queryByText(texts['guest-loading']);
     const sleeping = () => screen.queryByText(texts['guest-failed']);
     const ribbon = () => document.querySelector('.ribbon');
@@ -1604,11 +1604,27 @@ describe('App', () => {
       world.status.where = inFront;
     });
 
+    afterEach(() => {
+      cleanup();
+      vi.advanceTimersByTime(FRAME);
+    });
+
     async function playWithVasco() {
       const page = await play();
       fireEvent.click(potButton()!);
       wait();
       return page;
+    }
+
+    async function playInTheRealShop() {
+      const { openFlowerShopGuest } = await vi.importActual<typeof import('./guests/flower-shop')>('./guests/flower-shop');
+      openGuest.mockImplementation(openFlowerShopGuest);
+      await playWithVasco();
+      const source = document.querySelector('iframe')!.contentWindow!;
+      const posted = vi.spyOn(source, 'postMessage').mockImplementation(() => {});
+      const send = (type: string, state?: object) =>
+        act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: `flower-shop:${type}`, state }, origin: location.origin, source })));
+      return { send, messages: () => posted.mock.calls.map(([message]) => message) };
     }
 
     it('opens it from the thing in the room, alone on the screen, while the city stands still', async () => {
@@ -2011,19 +2027,63 @@ describe('App', () => {
     });
 
     it('ignores the state that the flower shop sends after the city has closed it', async () => {
-      const { openFlowerShopGuest } = await vi.importActual<typeof import('./guests/flower-shop')>('./guests/flower-shop');
-      openGuest.mockImplementation(openFlowerShopGuest);
-      await playWithVasco();
-      const source = document.querySelector('iframe')!.contentWindow!;
-      vi.spyOn(source, 'postMessage').mockImplementation(() => {});
-      const send = (state: object) =>
-        act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'flower-shop:state', state }, origin: location.origin, source })));
-      send(GARDEN);
+      const { send } = await playInTheRealShop();
+      send('state', GARDEN);
       expect(game.state.flowerShop.state).toEqual(GARDEN);
 
       saveInAnotherTab();
-      send({ ...GARDEN, garden: ['iris'] });
+      send('state', { ...GARDEN, garden: ['iris'] });
       expect(game.state.flowerShop.state).toEqual(GARDEN);
+    });
+
+    describe('and the back button of the phone', () => {
+      const LAST_GARDEN = { ...GARDEN, garden: ['iris'] };
+      const pressBack = () =>
+        act(() => {
+          history.back();
+          vi.advanceTimersByTime(FRAME);
+        });
+      const isMarked = () => history.state?.isGuestOpen === true;
+
+      beforeEach(() => history.pushState({ step: 'city' }, ''));
+
+      it('goes back to the city with the last state saved', async () => {
+        const { send, messages } = await playInTheRealShop();
+        expect(isMarked()).toBe(true);
+        send('ready');
+        send('state', GARDEN);
+        pressBack();
+        expect(messages().at(-1)).toMatchObject({ type: 'flower-shop:close' });
+
+        send('close', LAST_GARDEN);
+        expect(guest()).toBeNull();
+        expect(potButton()).toBeTruthy();
+        expect(JSON.parse(storage.getItem(SAVE_KEY)!).flowerShop.state).toEqual(LAST_GARDEN);
+        expect(history.state).toEqual({ step: 'city' });
+      });
+
+      it('goes back to the city within one second while the game is still loading', async () => {
+        await playInTheRealShop();
+        pressBack();
+        act(() => void vi.advanceTimersByTime(1000));
+        expect(guest()).toBeNull();
+        expect(sleeping()).toBeNull();
+        expect(potButton()).toBeTruthy();
+      });
+
+      it.each([
+        ['with its own button', () => act(() => setup().onClose())],
+        ['with an error', () => act(() => setup().onError())],
+        ['because another tab has newer progress', saveInAnotherTab],
+      ])('leaves no entry behind when the game closes %s', async (_, close) => {
+        await playWithVasco();
+        expect(isMarked()).toBe(true);
+        close();
+        expect(guest()).toBeNull();
+        act(() => void vi.advanceTimersByTime(FRAME));
+        expect(history.state).toEqual({ step: 'city' });
+        expect(handle.leave).not.toHaveBeenCalled();
+      });
     });
   });
 });

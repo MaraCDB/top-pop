@@ -148,6 +148,27 @@ describe('openFlowerShopGuest', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it('saves what the game sends after it was asked to leave, and tells when it closes', () => {
+    const { handle, receive, messages } = openShop();
+    handle.leave();
+    expect(messages()).toEqual([expect.objectContaining({ type: 'flower-shop:close' })]);
+    receive('state', { state: OLD_GARDEN });
+    expect(game.state.flowerShop.state).toEqual(OLD_GARDEN);
+    expect(onClose).not.toHaveBeenCalled();
+
+    receive('close', { state: GARDEN });
+    expect(game.state.flowerShop.state).toEqual(GARDEN);
+    vi.advanceTimersByTime(1000);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('tells within one second that it is closed when the game does not answer', () => {
+    openShop().handle.leave();
+    vi.advanceTimersByTime(1000);
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('changes nothing with an answer that comes after the city has closed it', () => {
     const { handle, receive } = openShop();
     handle.close();
