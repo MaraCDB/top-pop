@@ -61,7 +61,8 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 
 - **Edifici speciali futuri:** walkman = discoteca, carillon = luna park, macchina fotografica = capitali.
 - **Pet:** attività aperte, nessuna punizione per l'assenza.
-- **Idee per allargare il mondo** (27 dicembre 2026): storie, personaggi, giochi, pet, giornate e ordine delle uscite, in `docs/content/world-ideas.md`. Quello che è già deciso è nell'elenco in cima a quel file. Le ultime tre idee di Mara, il parcheggio, l'incrocio dei fiori e il tiro a canestro, aspettano il suo sì.
+- **Idee per allargare il mondo** (27 dicembre 2026): storie, personaggi, giochi, pet, giornate e ordine delle uscite, in `docs/content/world-ideas.md`. Quello che è già deciso è nell'elenco in cima a quel file. Due idee di Mara, l'incrocio dei fiori e il tiro a canestro, aspettano il suo sì.
+- **Top Parking in città** (disegno e piano approvati da Mara il 29 dicembre 2026): il gioco finito di `../top-parking` si apre come gioco ospite, sul modello di Vasco, da un cartello blu con la P al parcheggio. Arriva con la scuola, nel secondo capitolo: una maestra è rimasta bloccata e si libera vincendo il livello 9. Poi la sua auto resta in un posto libero del parcheggio. I progressi del Lab non si copiano. Quale maestra e i dialoghi si decidono con il disegno della scuola. Disegno: `docs/superpowers/specs/2026-12-29-top-parking-design.md`; piano: `docs/superpowers/plans/2026-12-29-top-parking.md`.
 - **Forse, idea di Mara** (27 dicembre 2026): qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
 
 ## Stato del gioco dei fiori (gruppo 1, 29 dicembre 2026)
@@ -143,3 +144,4 @@ Il piano è approvato e le storie sono su Workspace sotto TOP-1, una per fase: T
 4. TOP-9, fase F3: costruita e pubblicata il 28 dicembre 2026, con TOP-15 (stanze più grandi) e TOP-17 (schermo intero e installazione). Si chiude con la prova di Mara sul Pocophone.
 5. TOP-10, fase F4: in corso dal 29 dicembre 2026, con il sì di Mara. Niente va online prima del finale.
 6. TOP-16, gioco dei fiori: il gruppo 1 (si gioca dalla città) è costruito il 29 dicembre 2026; il gruppo 2 (vasi davanti al negozio e storia "Il girasole testardo") parte dopo la F4. Finito il gruppo 2 ci si ferma: con Mara si decide come fare la demo gratuita, la versione a pagamento e quella limitata sul sito. Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) viene dopo i fiori, con la cuccia in casa. "Torna al Lab" nella Scatola dei giochi è lavoro del suo agente (SCG-34).
+7. Top Parking: il gruppo 1 del piano (il tasto indietro del telefono chiude il gioco ospite, utile già per Vasco) può partire prima della scuola, quando Mara lo dice. Il gruppo 2 (il parcheggio) parte solo a scuola costruita e va online con lei. Ogni pubblicazione chiede un nuovo sì di Mara.
