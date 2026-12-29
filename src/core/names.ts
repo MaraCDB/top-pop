@@ -124,5 +124,8 @@ export const VARIANT_NAMES: Partial<Record<ShapeName, readonly string[]>> = {
   parrot: ['perched'],
 };
 
+export const GUEST_GAMES = ['flower-shop'] as const;
+
 export type ShapeName = (typeof SHAPE_NAMES)[number];
 export type SlotName = (typeof SLOT_NAMES)[number];
+export type GuestName = (typeof GUEST_GAMES)[number];

@@ -11,6 +11,7 @@ import { Curtain } from '../ui/Curtain';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
 import { FrameSwitch } from '../ui/FrameSwitch';
 import { FullScreenButton } from '../ui/FullScreenButton';
+import { GuestGame } from '../ui/GuestGame';
 import { HintLine } from '../ui/HintLine';
 import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
@@ -28,13 +29,14 @@ import type { Installer } from './install';
 import { startLoop } from './loop';
 import { useFrame } from './use-frame';
 import { useGameValue } from './use-game-value';
+import { useGuest } from './use-guest';
 import { useInstallInvite } from './use-install-invite';
 import { useStory } from './use-story';
 import { useUnrolling } from './use-unrolling';
 import { useVisits } from './use-visits';
 import { useWorld } from './use-world';
 
-type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story';
+type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story' | 'guest' | 'guest-failed';
 
 interface AppProps {
   game: Game;
@@ -53,6 +55,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
   const { isUnrolling, hasNews } = useUnrolling(world);
+  const { guest, hasFailed, container, open: openGuest, dismissFailure } = useGuest(game, controls);
   const { texts } = game.catalog;
 
   let screen: Screen = isUnrolling ? 'unrolling' : 'playing';
@@ -60,9 +63,11 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   if (!world || progress.done < progress.total) screen = 'loading';
   if (isLoopBroken) screen = 'broken';
   if (failure) screen = failure;
+  if (guest) screen = 'guest';
+  if (hasFailed) screen = 'guest-failed';
   const story = useStory(game, world, controls, screen);
   if (story.panel) screen = 'story';
-  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play);
+  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play, openGuest);
   if (opened) screen = 'visiting';
   const answerInstall = useInstallInvite({ game, world, installer, story, isTouch, isFree: screen === 'playing' && !isCovered, hasNews });
   const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story';
@@ -79,6 +84,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
     reloadPage();
   });
   const reload = settle(reloadPage);
+  const wakeUp = settle(dismissFailure);
   const goToSign = (sign: Sign) =>
     settle(() => {
       if (screen !== 'playing') return;
@@ -96,6 +102,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   useLayoutEffect(() => {
     if (screen === 'stale') return controls.connect({ steer() {}, confirm: continueHere, cancel() {} });
     if (screen === 'broken') return controls.connect({ steer() {}, confirm: reload, cancel() {} });
+    if (screen === 'guest-failed') return controls.connect({ steer() {}, confirm: wakeUp, cancel: wakeUp });
     if (screen === 'visiting') return controls.connect({ steer() {}, confirm: close, cancel: close });
     if (screen === 'unrolling' && world) return controls.connect({ steer() {}, confirm: world.skipShow, cancel() {} });
     if (screen === 'playing' && world) return controls.connect({ steer, confirm: openNear, cancel: place ? leave : stop });
@@ -114,17 +121,19 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   return (
     <>
       <DevelopmentRibbon texts={texts} />
-      <div class="first-row">
-        <BackToLab texts={texts} />
-        <FullScreenButton texts={texts} />
-      </div>
+      {screen !== 'guest' && (
+        <div class="first-row">
+          <BackToLab texts={texts} />
+          <FullScreenButton texts={texts} />
+        </div>
+      )}
       {frame && <FrameSwitch texts={texts} frame={frame} onChoose={chooseFrame} />}
       <ConsoleFrame controls={controls} frame={frame}>
         <canvas ref={canvas} role="img" aria-label={place ? game.catalog.places[place].name : texts['city-view']} onPointerDownCapture={dropEarlyTap(settle)} />
         {isRunning && world && !isUnrolling && <Signs catalog={game.catalog} signs={story.signs} world={world} isCalm={game.isCalm} placeSigns={placeSigns} onSign={goToSign} />}
         <Curtain isClosed={isCovered} />
         {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
-        {screen !== 'loading' && (
+        {screen !== 'loading' && screen !== 'guest' && (
           <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} onLeave={place && !isCovered ? leave : null} />
         )}
         {screen === 'playing' && <ClockButton texts={texts} time={time} onSwitch={switchTime} />}
@@ -135,6 +144,8 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
           <Visits texts={texts} near={isUnrolling ? null : describe(near)} opened={describe(opened)} isInterrupted={story.panel !== null} onOpen={openNear} onClose={close} />
         )}
         {story.panel && <StoryPanels catalog={game.catalog} controls={controls} story={story} onInstallAnswer={answerInstall} />}
+        {screen === 'guest' && <GuestGame texts={texts} container={container} />}
+        {screen === 'guest-failed' && <Notice text={texts['guest-failed']} action={texts['close-panel']} onAction={wakeUp} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}
         {screen === 'broken' && <Notice text={texts['broken-notice']} action={texts.reload} onAction={reload} />}
         {screen === 'undrawable' && (

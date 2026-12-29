@@ -314,6 +314,13 @@ describe('the home with a balcony', () => {
     ]);
   });
 
+  it('offers a thing that opens a guest game even when it has no sentence', () => {
+    const interior = { ...home.interior!, nodes: [{ id: 'flower-bench', shape: 'bush' as const, x: 0, z: 0, playsGame: 'flower-shop' as const }] };
+    const found = listVisitables({ ...real, places: { ...real.places, home: { ...home, interior } } }, newGame());
+
+    expect(found.find(({ id }) => id === 'flower-bench')).toMatchObject({ kind: 'node', front: { area: 'home' }, playsGame: 'flower-shop' });
+  });
+
   it('keeps a save made on the balcony, unless the home is closed or has no balcony', () => {
     const restore = (source: Catalog) => findSafeSpot(onBalcony, newGame(), source, buildCityArea(source, [], {}));
     const withHome = (changes: Partial<typeof home>) => ({ ...real, places: { park, home: { ...home, ...changes } } });

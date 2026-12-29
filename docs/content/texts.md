@@ -627,6 +627,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `look-at`: Guarda: {name}
 - `enter`: Entra: {name}
 - `talk-to`: Parla con {name}
+- `play-with`: Gioca con {name}
 - `pick-up`: Raccogli
 - `use`: Usa
 - `try-again`: Riprova: {title}
@@ -670,6 +671,8 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `continue-here`: Continua qui
 - `broken-notice`: Qualcosa si è inceppato. I tuoi progressi sono salvati.
 - `reload`: Ricarica
+- `guest-loading`: Vasco si sta lucidando il vaso…
+- `guest-failed`: Vasco fa un pisolino. Riprova tra poco.
 - `full-screen`: Schermo intero
 - `install-title`: Il gioco sul telefono
 - `install-question`: Vuoi mettere Top Pop Ville tra le app? Così lo ritrovi subito.

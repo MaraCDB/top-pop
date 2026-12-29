@@ -143,6 +143,70 @@ describe('createControls', () => {
     expect(next.steer).toHaveBeenLastCalledWith(RIGHT);
   });
 
+  describe('with commands that want the keys', () => {
+    const player = { steer: vi.fn(), confirm: vi.fn(), cancel: vi.fn(), key: vi.fn() };
+
+    afterEach(() => {
+      expect(player.steer).not.toHaveBeenCalled();
+      expect(player.confirm).not.toHaveBeenCalled();
+      expect(player.cancel).not.toHaveBeenCalled();
+    });
+
+    it('passes every key as it goes down and up, once per press', () => {
+      controls.connect(player);
+      for (const key of ['ArrowLeft', 'Enter', 'Escape']) {
+        keyDown(key);
+        keyDown(key, { repeat: true });
+        fireEvent.keyUp(window, { key });
+      }
+      controls.point(RIGHT);
+      controls.release('ArrowUp');
+
+      expect(player.key.mock.calls).toEqual([
+        ['ArrowLeft', true],
+        ['ArrowLeft', false],
+        ['Enter', true],
+        ['Enter', false],
+        ['Escape', true],
+        ['Escape', false],
+      ]);
+    });
+
+    it.each([
+      ['releaseAll', () => controls.releaseAll()],
+      ['the page that loses the focus', () => fireEvent.blur(window)],
+    ])('releases what is held with %s', (_, release) => {
+      controls.connect(player);
+      controls.press('ArrowLeft');
+      controls.press('Enter');
+      release();
+      controls.release('Enter');
+
+      expect(player.key.mock.calls).toEqual([
+        ['ArrowLeft', true],
+        ['Enter', true],
+        ['ArrowLeft', false],
+        ['Enter', false],
+      ]);
+    });
+
+    it('receives nothing of what was held before, and leaves nothing held to the next one', () => {
+      controls.press('ArrowRight');
+      const disconnect = controls.connect(player);
+      controls.release('ArrowRight');
+      expect(player.key).not.toHaveBeenCalled();
+
+      controls.press('ArrowUp');
+      disconnect();
+      expect(player.key.mock.calls).toEqual([
+        ['ArrowUp', true],
+        ['ArrowUp', false],
+      ]);
+      controls.connect(commands);
+      expect(commands.steer).toHaveBeenLastCalledWith(null);
+    });
+  });
+
   it('listens no longer after it is stopped', () => {
     keyDown('ArrowRight');
     stopListening();

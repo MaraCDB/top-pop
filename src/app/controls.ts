@@ -15,6 +15,7 @@ export interface Commands {
   steer(direction: Point | null): void;
   confirm(): void;
   cancel(): void;
+  key?(key: ControlKey, isDown: boolean): void;
 }
 
 export interface Controls {
@@ -33,44 +34,50 @@ const isOnButtonOrLink = ({ target }: Event) => target instanceof Element && tar
 /**
  * Creates the only place that turns the keyboard, the drawn pad and the joystick into commands: arrows and joystick steer, Enter (A) confirms and Escape (B) cancels.
  * The commands go to whoever is connected; what is held down passes on to the next one, and a disconnected one is told to stop.
- * Everything held down is released when the player leaves the page, or with `releaseAll`: an arrow still down counts again only after a new press.
+ * Commands with `key` receive every key as it goes down and up instead, and are never told to steer, confirm or cancel: nothing held passes on to them, and what they hold is released when they are disconnected.
+ * Everything held down is released when the player leaves the page, or with `releaseAll`: a key still down counts again only after a new press.
  */
 export function createControls(): Controls {
-  const held = new Set<Arrow>();
+  const held = new Set<ControlKey>();
   let pointed: Point | null = null;
   let commands: Commands | null = null;
 
   function direction(): Point | null {
     if (pointed) return pointed;
     const sum = { x: 0, z: 0 };
-    for (const arrow of held) {
-      sum.x += ARROWS[arrow].x;
-      sum.z += ARROWS[arrow].z;
+    for (const key of held) {
+      if (!isArrow(key)) continue;
+      sum.x += ARROWS[key].x;
+      sum.z += ARROWS[key].z;
     }
     const length = Math.hypot(sum.x, sum.z);
     return length === 0 ? null : { x: sum.x / length, z: sum.z / length };
   }
 
   function steer(): void {
-    commands?.steer(direction());
+    if (!commands?.key) commands?.steer(direction());
   }
 
   function press(key: ControlKey): void {
-    if (isArrow(key)) {
-      held.add(key);
-      steer();
-    } else if (key === 'Enter') commands?.confirm();
+    held.add(key);
+    if (commands?.key) commands.key(key, true);
+    else if (isArrow(key)) steer();
+    else if (key === 'Enter') commands?.confirm();
     else commands?.cancel();
   }
 
   function release(key: ControlKey): void {
-    if (isArrow(key) && held.delete(key)) steer();
+    if (!held.delete(key)) return;
+    if (commands?.key) commands.key(key, false);
+    else if (isArrow(key)) steer();
   }
 
   function releaseAll(): void {
+    const released = [...held];
     held.clear();
     pointed = null;
-    steer();
+    if (commands?.key) for (const key of released) commands.key(key, false);
+    else steer();
   }
 
   return {
@@ -82,10 +89,15 @@ export function createControls(): Controls {
       steer();
     },
     connect(next) {
+      if (next.key) {
+        held.clear();
+        pointed = null;
+      }
       commands = next;
       steer();
       return () => {
-        next.steer(null);
+        if (!next.key) next.steer(null);
+        else if (commands === next) releaseAll();
         if (commands === next) commands = null;
       };
     },

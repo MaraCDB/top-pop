@@ -168,6 +168,13 @@ describe('describeVisit', () => {
     expect(describeVisit(wardrobe, state, source, today)).toEqual({ label: 'Usa', title: 'Usa', line: null });
   });
 
+  it('offers to play with a thing that opens a guest game, unless a story needs it', () => {
+    const bench = { kind: 'node', id: 'wardrobe', front: { area: 'home', x: 0, z: 0 }, playsGame: 'flower-shop' } as const;
+
+    expect(describeVisit(bench, newGame(), catalog, today)).toEqual({ label: 'Gioca con Armadio', title: 'Armadio', line: null });
+    expect(describeVisit({ ...bench, isNeeded: true }, newGame(), catalog, today).label).toBe('Usa');
+  });
+
   it('offers to try a puzzle again with the title of its chapter', () => {
     const stories = { ...threeStoriesCatalog(), texts: catalog.texts };
     const state = playUntil(stories, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'sort-morning' });

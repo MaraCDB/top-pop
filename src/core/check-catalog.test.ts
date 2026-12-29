@@ -508,6 +508,40 @@ describe('checkCatalog', () => {
     });
   });
 
+  describe('a thing that opens a guest game', () => {
+    const game = { shape: 'bush', playsGame: 'flower-shop' } as const;
+
+    it('is accepted in a room without a sentence, but wants a name and a free way', () => {
+      const withGame = (node: Partial<SceneNode>) =>
+        checkCatalog(changed(({ places }) => void places.home.interior!.nodes.push({ id: 'pot', name: 'Vasco', x: 0, z: 0, ...game, ...node })));
+
+      expect(withGame({})).toEqual([]);
+      expect(withGame({ name: undefined })).toEqual(['places/home.json, campo interior.nodes.1.name: una cosa da guardare o da usare vuole un nome']);
+      expect(withGame({ x: -20 })).toEqual(['places/home.json, campo interior.nodes.1: "pot" irraggiungibile']);
+    });
+
+    it('is reported outside a room', () => {
+      const errors = checkCatalog(
+        changed(({ pieces, surprises }) => {
+          pieces.town.nodes[0].playsGame = 'flower-shop';
+          surprises.kite = {
+            id: 'kite',
+            at: { area: 'town', x: 4, z: 0 },
+            time: 'always',
+            node: { id: 'kite-node', x: 0, z: 0, ...game },
+            lines: ['Un aquilone!'],
+            sticker: 'Aquilone',
+            boardNote: 'Vola.',
+          };
+        }),
+      );
+      expect(errors).toEqual([
+        'pieces/town.json, campo nodes.0.playsGame: solo dentro un luogo un nodo apre un gioco',
+        'surprises/kite.json, campo node.playsGame: solo dentro un luogo un nodo apre un gioco',
+      ]);
+    });
+  });
+
   it('reports doors, residents, guides and objects that cannot be reached', () => {
     const errors = checkCatalog(
       changed((catalog) => {

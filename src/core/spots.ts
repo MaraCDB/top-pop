@@ -2,7 +2,7 @@ import { findZone, listZones, roomSize, type Zone } from './areas';
 import { distanceBetween, toLocal, toWorld } from './geometry';
 import { buildRoomArea, findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
 import { isAreaOpen } from './rules';
-import type { Block, Catalog, PieceSheet, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
+import type { Block, Catalog, GuestName, PieceSheet, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
 import { newGame, type GameState } from './state';
 import { residentSpot, scenesInProgress, stepsInProgress } from './story';
 
@@ -12,6 +12,7 @@ export interface Visitable {
   front: Spot;
   isNeeded?: true;
   leadsTo?: string;
+  playsGame?: GuestName;
 }
 
 export interface Passage {
@@ -147,10 +148,10 @@ export function visitNode(area: string, { id, shape, x, z, block, lines, variant
 /**
  * Returns a node as a thing to visit: the player stops in front of it, nearer in a room or on a balcony than in the city.
  */
-export function visitUsableNode(area: string, isRoom: boolean, isNeeded: boolean, { id, x, z, block, leadsTo }: SceneNode): Visitable {
+export function visitUsableNode(area: string, isRoom: boolean, isNeeded: boolean, { id, x, z, block, leadsTo, playsGame }: SceneNode): Visitable {
   const radius = block && 'radius' in block ? block.radius : 0;
   const front = isRoom || !block ? { x, z: z + (radius || STEP_BEFORE_PERSON) + STEP_BEFORE_FURNITURE } : frontOf({ x, z, block });
-  return { kind: 'node', id, front: { area, ...front }, ...(isNeeded && { isNeeded }), ...(leadsTo && { leadsTo }) };
+  return { kind: 'node', id, front: { area, ...front }, ...(isNeeded && { isNeeded }), ...(leadsTo && { leadsTo }), ...(playsGame && { playsGame }) };
 }
 
 function frontOfStairs({ id, nodes, entry }: Zone, end: Zone): Spot {
@@ -181,7 +182,7 @@ function visitActor({ kind, id, at, isNeeded }: Actor): Visitable {
 }
 
 /**
- * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the rolls of the pieces still closed, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. In a room and on a balcony the nodes with a sentence, the doors and the stairs are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
+ * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the rolls of the pieces still closed, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. In a room and on a balcony the nodes with a sentence, the doors, the stairs and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
  * `variants` are the ones of the look in force: what they hide is left out, and what a step needs is marked with `isNeeded`.
  */
 export function listVisitables(catalog: Catalog, state: GameState, variants: Record<string, string> = {}): Visitable[] {
@@ -201,7 +202,7 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
     .filter(({ id }) => isAreaOpen(state, catalog, id))
     .flatMap(listZones)
     .flatMap(({ id, nodes }) =>
-      withLook(nodes).flatMap((node) => (used.has(node.id) || node.lines || node.leadsTo ? visitUsableNode(id, true, used.has(node.id), node) : [])),
+      withLook(nodes).flatMap((node) => (used.has(node.id) || node.lines || node.leadsTo || node.playsGame ? visitUsableNode(id, true, used.has(node.id), node) : [])),
     );
   const puzzles = scenesInProgress(state, catalog).flatMap(({ story, step }): Visitable[] =>
     step.kind === 'order' ? [{ kind: 'order', id: story, front: step.guide, isNeeded: true }] : [],

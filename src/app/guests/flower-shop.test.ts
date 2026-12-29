@@ -1,0 +1,163 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newGame, type GameState } from '../../core/state';
+import { SAVE_KEY } from '../../save/storage';
+import { FakeStorage } from '../../test/fake-storage';
+import { loadCatalog } from '../catalog';
+import type { ControlKey } from '../controls';
+import { createGame, type Game } from '../game';
+import { openFlowerShopGuest } from './flower-shop';
+
+const LAB_KEY = 'fiori.v1';
+const GARDEN = { garden: ['rosa'], potStyles: [null], foundSeeds: ['rosa'], coins: 3 };
+const OLD_GARDEN = { garden: ['iris'], potStyles: [null], foundSeeds: [] };
+const catalog = loadCatalog();
+
+describe('openFlowerShopGuest', () => {
+  let storage: FakeStorage;
+  let game: Game;
+  let container: HTMLElement;
+  const onClose = vi.fn();
+  const onError = vi.fn();
+
+  const change = (changes: Partial<GameState>) => game.change((state) => ({ ...state, ...changes }));
+
+  function openShop() {
+    const handle = openFlowerShopGuest({ container, game, onClose, onError });
+    const iframe = container.querySelector<HTMLIFrameElement>('iframe:last-child')!;
+    const source = iframe.contentWindow!;
+    const sent = vi.spyOn(source, 'postMessage').mockImplementation(() => {});
+    const receive = (type: string, content: object = {}) =>
+      window.dispatchEvent(new MessageEvent('message', { data: { type: `flower-shop:${type}`, ...content }, origin: location.origin, source }));
+    return { handle, iframe, receive, messages: () => sent.mock.calls.map(([message]) => message) };
+  }
+
+  function startingMessage() {
+    const { receive, messages } = openShop();
+    receive('ready');
+    return messages()[0];
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    storage = new FakeStorage();
+    game = createGame(catalog, storage, () => new Date());
+    container = document.createElement('div');
+    document.body.append(container);
+  });
+
+  afterEach(() => {
+    vi.runAllTimers();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    container.remove();
+    localStorage.clear();
+  });
+
+  it('opens the copy of the game with the flowers, the seeds and the settings of the save', () => {
+    change({ flowerShop: { state: GARDEN, seeds: ['rosa', 'iris'] }, settings: { ...newGame().settings, muted: true, calm: true } });
+    const { iframe, receive, messages } = openShop();
+    receive('ready');
+
+    expect(iframe.getAttribute('src')).toBe('/flower-shop/index.html#incorporato');
+    expect(messages()).toEqual([expect.objectContaining({ type: 'flower-shop:open', state: GARDEN, seeds: ['rosa', 'iris'], sound: false, reducedMotion: true })]);
+  });
+
+  it('starts from nothing, with the sound, in a new game', () => {
+    expect(startingMessage()).toMatchObject({ state: null, seeds: [], sound: true, reducedMotion: false });
+  });
+
+  it('saves at once every state it receives, and leaves the seeds as they are', () => {
+    change({ flowerShop: { state: null, seeds: ['iris'] } });
+    openShop().receive('state', { state: GARDEN });
+
+    expect(game.state.flowerShop).toEqual({ state: GARDEN, seeds: ['iris'] });
+    expect(JSON.parse(storage.getItem(SAVE_KEY)!).flowerShop).toEqual({ state: GARDEN, seeds: ['iris'] });
+  });
+
+  it('refuses a state that is broken or that the save could not write, and the city goes on saving', () => {
+    change({ flowerShop: { state: OLD_GARDEN, seeds: [] } });
+    const cycle: Record<string, unknown> = { ...GARDEN };
+    cycle.itself = cycle;
+    const { receive } = openShop();
+    for (const state of [null, { garden: [] }, cycle, { ...GARDEN, coins: 3n }]) receive('state', { state });
+    expect(game.state.flowerShop.state).toEqual(OLD_GARDEN);
+
+    change({ items: ['lamp'] });
+    expect(game.saveStatus).toBe('saved');
+  });
+
+  it('gives the game its own names for the keys', () => {
+    const { handle, messages } = openShop();
+    const keys: ControlKey[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape'];
+    keys.forEach((key) => handle.key(key, true));
+    handle.key('Enter', false);
+
+    expect(messages().map(({ key, down }) => [key, down])).toEqual([
+      ['ArrowUp', true],
+      ['ArrowDown', true],
+      ['ArrowLeft', true],
+      ['ArrowRight', true],
+      ['a', true],
+      ['b', true],
+      ['a', false],
+    ]);
+  });
+
+  it('passes the pause on', () => {
+    const { handle, messages } = openShop();
+    handle.pause(true);
+    handle.pause(false);
+    expect(messages().map(({ type, on }) => [type, on])).toEqual([
+      ['flower-shop:pause', true],
+      ['flower-shop:pause', false],
+    ]);
+  });
+
+  it('starts from the flowers of the Lab only when the save has none, and never writes them', () => {
+    const labText = JSON.stringify(OLD_GARDEN);
+    localStorage.setItem(LAB_KEY, labText);
+    const shop = openShop();
+    shop.receive('ready');
+    expect(shop.messages()[0].state).toEqual(OLD_GARDEN);
+    shop.receive('state', { state: GARDEN });
+    expect(localStorage.getItem(LAB_KEY)).toBe(labText);
+
+    expect(startingMessage().state).toEqual(GARDEN);
+  });
+
+  it.each(['{broken', '[]', '"text"', '{"garden":[]}'])('starts from nothing when the Lab holds %s, and leaves it there', (labText) => {
+    localStorage.setItem(LAB_KEY, labText);
+    expect(startingMessage().state).toBeNull();
+    expect(localStorage.getItem(LAB_KEY)).toBe(labText);
+  });
+
+  it('starts from nothing when the browser denies the storage', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Access denied', 'SecurityError');
+    });
+    expect(startingMessage().state).toBeNull();
+  });
+
+  it('saves the last state and tells when the game closes by itself', () => {
+    openShop().receive('close', { state: GARDEN });
+    expect(game.state.flowerShop.state).toEqual(GARDEN);
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('changes nothing with an answer that comes after the city has closed it', () => {
+    const { handle, receive } = openShop();
+    handle.close();
+    receive('state', { state: GARDEN });
+    receive('close', { state: GARDEN });
+    expect(game.state.flowerShop.state).toBeNull();
+  });
+
+  it('tells an error before the closing', () => {
+    openShop().receive('error', { code: 'version' });
+    expect(onError).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onError.mock.invocationCallOrder[0]).toBeLessThan(onClose.mock.invocationCallOrder[0]);
+  });
+});

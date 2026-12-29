@@ -13,9 +13,11 @@ import { App } from './App';
 import { loadCatalog } from './catalog';
 import { hasRoomForFrames, hasTouch, onRoomForFramesChange, reloadPage } from './device';
 import { createGame, type Game } from './game';
+import { GUESTS } from './guests';
 import { createInstaller, type Installer } from './install';
 
 vi.mock('../scene/world', () => ({ createWorld: vi.fn() }));
+vi.mock('./guests', () => ({ GUESTS: { 'flower-shop': vi.fn() } }));
 vi.mock('./device', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./device')>()),
   hasTouch: vi.fn(),
@@ -1339,6 +1341,211 @@ describe('App', () => {
       act(() => void window.dispatchEvent(new Event('appinstalled')));
       expect(panel()).toBeTruthy();
       expect(game.state.installInvited).toBe(true);
+    });
+  });
+
+  describe('with a guest game', () => {
+    const POT = { id: 'flower-bench', name: 'Vasco', shape: 'bush', x: 0, z: 0, playsGame: 'flower-shop' } as const;
+    const GARDEN = { garden: ['rosa'], potStyles: [null], foundSeeds: [] };
+    const { home } = catalog.places;
+    const withPot: Catalog = { ...catalog, places: { ...catalog.places, home: { ...home, interior: { ...home.interior!, nodes: [POT] } } } };
+    const offered = listVisitables(withPot, newGame());
+    const inFront = offered.find(({ id }) => id === POT.id)!.front;
+    const openGuest = vi.mocked(GUESTS['flower-shop']);
+    const handle = { key: vi.fn(), pause: vi.fn(), close: vi.fn() };
+    const guest = () => screen.queryByText(texts['guest-loading']);
+    const sleeping = () => screen.queryByText(texts['guest-failed']);
+    const potButton = () => visitButton('Gioca con Vasco');
+    const setup = (opening = 0) => openGuest.mock.calls[opening][0];
+    const pressA = () => {
+      const button = document.querySelector('[data-key=Enter]')!;
+      fireEvent.pointerDown(button, { button: 0 });
+      fireEvent.pointerUp(button);
+    };
+
+    beforeEach(() => {
+      vi.spyOn(window, 'focus').mockImplementation(() => {});
+      openGuest.mockImplementation(({ container }) => {
+        container.append(document.createElement('iframe'));
+        return handle;
+      });
+      game = createGame(withPot, storage, () => new Date());
+      game.change((state) => ({ ...state, where: inFront }));
+      world.visitables = offered;
+      world.status.where = inFront;
+    });
+
+    async function playWithVasco() {
+      const page = await play();
+      fireEvent.click(potButton()!);
+      wait();
+      return page;
+    }
+
+    it('opens it from the thing in the room, alone on the screen, while the city stands still', async () => {
+      vi.mocked(hasTouch).mockReturnValue(true);
+      await playWithVasco();
+
+      expect(setup().game).toBe(game);
+      expect(setup().container.querySelector('iframe')).toBeTruthy();
+      expect(guest()).toBeTruthy();
+      expect(document.querySelector('.device')).toBeTruthy();
+      expect(document.querySelector('.first-row')).toBeNull();
+      expect(screen.queryAllByRole('button')).toEqual([]);
+      expect(screen.queryByRole('heading')).toBeNull();
+      expect(screen.queryByLabelText(texts.joystick)).toBeNull();
+      world.frame.mockClear();
+      vi.advanceTimersByTime(FRAME * 3);
+      expect(world.frame).not.toHaveBeenCalled();
+    });
+
+    it('opens once with two fast taps, also when the game sends its state', async () => {
+      await play();
+      const button = potButton()!;
+      act(() => {
+        button.click();
+        button.click();
+      });
+      pressA();
+      act(() => game.change((state) => ({ ...state, flowerShop: { ...state.flowerShop, state: GARDEN } })));
+      expect(openGuest).toHaveBeenCalledOnce();
+      expect(setup().container.querySelectorAll('iframe')).toHaveLength(1);
+    });
+
+    it('gives it the keys pressed from now on, and gives the city none of them back', async () => {
+      await play();
+      pressKey('Enter');
+      wait();
+      fireEvent.keyUp(window, { key: 'Enter' });
+      expect(openGuest).toHaveBeenCalledOnce();
+      expect(handle.key).not.toHaveBeenCalled();
+
+      world.steer.mockClear();
+      pressKey('ArrowLeft');
+      act(() => setup().onClose());
+      expect(handle.key.mock.calls).toEqual([
+        ['ArrowLeft', true],
+        ['ArrowLeft', false],
+      ]);
+      expect(world.steer.mock.calls.every(([direction]) => direction === null)).toBe(true);
+    });
+
+    it('pauses it only while the page is hidden', async () => {
+      await playWithVasco();
+      fireEvent.blur(window);
+      expect(handle.pause).not.toHaveBeenCalled();
+
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      fireEvent(document, new Event('visibilitychange'));
+      visibility.mockRestore();
+      fireEvent(document, new Event('visibilitychange'));
+      expect(handle.pause.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('goes back to the city where the player was, with the focus, when it closes', async () => {
+      await playWithVasco();
+      act(() => setup().onClose());
+
+      expect(guest()).toBeNull();
+      expect(potButton()).toBeTruthy();
+      expect(game.state.where).toEqual(inFront);
+      expect(window.focus).toHaveBeenCalledOnce();
+      expect(handle.close).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(FRAME * 3);
+      expect(world.frame).toHaveBeenCalled();
+    });
+
+    it('says that Vasco sleeps after an error, until A, which does not open the game again', async () => {
+      await playWithVasco();
+      act(() => {
+        setup().onError();
+        setup().onClose();
+      });
+      expect(guest()).toBeNull();
+      expect(sleeping()).toBeTruthy();
+      act(() => setup().onClose());
+      pressA();
+      await act(async () => {});
+      expect(sleeping()).toBeTruthy();
+
+      wait();
+      pressA();
+      await act(async () => {});
+      expect(sleeping()).toBeNull();
+      pressA();
+      await act(async () => {});
+      expect(openGuest).toHaveBeenCalledOnce();
+      expect(potButton()).toBeTruthy();
+    });
+
+    it('is not closed by the late answer of the game opened before', async () => {
+      await playWithVasco();
+      act(() => setup().onError());
+      wait();
+      fireEvent.click(screen.getByRole('button', { name: texts['close-panel'] }));
+      wait();
+      fireEvent.click(potButton()!);
+      expect(openGuest).toHaveBeenCalledTimes(2);
+
+      act(() => setup(0).onClose());
+      expect(guest()).toBeTruthy();
+      act(() => setup(1).onClose());
+      expect(guest()).toBeNull();
+    });
+
+    it('closes when another tab has newer progress, and does not come back', async () => {
+      await playWithVasco();
+      saveInAnotherTab();
+      expect(guest()).toBeNull();
+      expect(handle.close).toHaveBeenCalledOnce();
+      expect(screen.getByText(texts['stale-notice'])).toBeTruthy();
+      act(() => setup().onError());
+
+      wait();
+      fireEvent.click(screen.getByRole('button', { name: 'Continua qui' }));
+      expect(openGuest).toHaveBeenCalledOnce();
+      expect(guest()).toBeNull();
+      expect(sleeping()).toBeNull();
+    });
+
+    it('goes on when the city can no longer be drawn, and the notice waits for its end', async () => {
+      await playWithVasco();
+      sendWorldEvent({ type: 'failed' });
+      expect(guest()).toBeTruthy();
+      expect(handle.close).not.toHaveBeenCalled();
+
+      act(() => setup().onClose());
+      expect(screen.getByText(texts['broken-notice'])).toBeTruthy();
+    });
+
+    it('starts again in the city, with the last flowers received, when the page is loaded again', async () => {
+      const { unmount } = await playWithVasco();
+      act(() => setup().game.change((state) => ({ ...state, flowerShop: { ...state.flowerShop, state: GARDEN } })));
+      unmount();
+      expect(handle.close).toHaveBeenCalledOnce();
+
+      game = createGame(withPot, storage, () => new Date());
+      await play();
+      expect(guest()).toBeNull();
+      expect(potButton()).toBeTruthy();
+      expect(game.state.flowerShop.state).toEqual(GARDEN);
+      expect(game.state.where).toEqual(inFront);
+    });
+
+    it('ignores the state that the flower shop sends after the city has closed it', async () => {
+      const { openFlowerShopGuest } = await vi.importActual<typeof import('./guests/flower-shop')>('./guests/flower-shop');
+      openGuest.mockImplementation(openFlowerShopGuest);
+      await playWithVasco();
+      const source = document.querySelector('iframe')!.contentWindow!;
+      vi.spyOn(source, 'postMessage').mockImplementation(() => {});
+      const send = (state: object) =>
+        act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'flower-shop:state', state }, origin: location.origin, source })));
+      send(GARDEN);
+      expect(game.state.flowerShop.state).toEqual(GARDEN);
+
+      saveInAnotherTab();
+      send({ ...GARDEN, garden: ['iris'] });
+      expect(game.state.flowerShop.state).toEqual(GARDEN);
     });
   });
 });
