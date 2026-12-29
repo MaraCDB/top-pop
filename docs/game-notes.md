@@ -1,6 +1,6 @@
 # Appunti di progetto
 
-Aggiornati al 28 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1. Alla chiusura della F1 sono cambiati di nuovo: Mara ha approvato quelle aggiunte il 28 dicembre 2026. La sera del 27 Mara ha dato il sì alla F2, il 28 dicembre alla F3.
+Aggiornati al 29 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1. Alla chiusura della F1 sono cambiati di nuovo: Mara ha approvato quelle aggiunte il 28 dicembre 2026. La sera del 27 Mara ha dato il sì alla F2, il 28 dicembre alla F3.
 
 ## Deciso
 
@@ -30,7 +30,7 @@ Aggiornati al 28 dicembre 2026. Il design doc è stato approvato da Mara il 26 d
 - Sul telefono ci si muove con un joystick virtuale classico: il personaggio segue la direzione del dito. Il movimento per puntamento, come sul PC, sul telefono non va bene. Il joystick sta in basso a destra e il pulsante monopattino/a piedi in basso a sinistra: a sinistra Mara trovava scomodo il joystick, e dopo la prova sul telefono ha confermato il lato destro. Il posto del pulsante è approvato (28 dicembre 2026). Toccare un luogo, una persona o un segno porta ancora lì il personaggio, toccare la strada no; le frecce sullo schermo ci sono solo nella console su PC (27 dicembre 2026).
 - Su PC due pulsanti, "Telefono" e "Console", cambiano la vista come in Top-Pet. All'inizio c'è la console viola, uguale al mockup (27 dicembre 2026).
 - Un pulsante "Torna al Lab" riporta a https://lab.maramelchiori.it/. In Top-Pet c'è già (`1630cfa`); nella Scatola dei giochi lo mette il suo agente (SCG-34); KoKiWord Learn e Studio Magico restano come sono (27 dicembre 2026).
-- Fino all'uscita la pagina resta visibile ai motori di ricerca, con la fascia "gioco in sviluppo" in alto e il link a www.maramelchiori.it (27 dicembre 2026).
+- Fino all'uscita la pagina resta visibile ai motori di ricerca, con la fascia "gioco in sviluppo" in alto e il link a www.maramelchiori.it (27 dicembre 2026). La fascia si vede solo quando si gioca nella pagina del browser: non nel gioco installato, non a schermo intero e non mentre è aperto il gioco dei fiori (29 dicembre 2026).
 - Casa nella prima versione: armadio per cambiare il personaggio e balconata. Il pappagallino passa per un momento nel bosco di Teo. Top-Pet si integra dopo la F1. Tutte le decisioni sui pet sono in `docs/content/world-ideas.md` (27 dicembre 2026).
 - Schermata di caricamento: la città si costruisce a pezzi dietro una barra che avanza, così il telefono non resta fermo (27 dicembre 2026).
 - `publish.json`: la F1 cambia solo `build` e `output`. `card` resta, altrimenti il gioco sparisce dalla pagina iniziale del Lab (27 dicembre 2026).
@@ -60,6 +60,18 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 - **Pet:** attività aperte, nessuna punizione per l'assenza.
 - **Idee per allargare il mondo** (27 dicembre 2026): storie, personaggi, giochi, pet, giornate e ordine delle uscite, in `docs/content/world-ideas.md`. Quello che è già deciso è nell'elenco in cima a quel file. Le ultime tre idee di Mara, il parcheggio, l'incrocio dei fiori e il tiro a canestro, aspettano il suo sì.
 - **Forse, idea di Mara** (27 dicembre 2026): qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
+
+## Stato del gioco dei fiori (gruppo 1, 29 dicembre 2026)
+
+- Il negozio di Fiorenza si apre: dentro c'è il banco con Vasco, e toccarlo apre "Il vaso di Vasco". "Torna in città" riporta davanti al banco. Fiorenza sta fuori, vicino alla porta, solo di giorno: di notte il suo cartello offre di fare giorno, come per Teo e Nilo.
+- Il gioco è una copia di `../fiori` in `public/flower-shop`, aperta in un iframe dello stesso sito. Intanto il 3D si ferma. I progressi stanno nel salvataggio della città, campo `flowerShop`, con una seconda copia nella chiave `top-pop:flower-shop`. La prima volta si parte dalle piante già trovate nel gioco del Lab (`fiori.v1`), che la città legge soltanto.
+- Non pubblicare mai una copia del gioco più vecchia di quella online: potrebbe perdere le piante aggiunte dopo.
+- Per un secondo dopo la chiusura del gioco i link sotto l'uscita non rispondono: un doppio tocco su "Torna in città" portava al Lab.
+- Controlli: 1984 test, lint, typecheck e build verdi; revisione indipendente, revisione di sicurezza e prova nel browser a sette misure senza errori gravi aperti.
+- Non provato: telefono vero, Safari, Firefox, suoni a orecchio, schermo intero vero.
+- Da provare sul Pocophone: negozio e gioco in verticale e in orizzontale, schermo intero, doppio tocco su "Torna in città", gioco installato senza fascia, velocità davanti al negozio (la facciata ha 21.288 triangoli, la videoteca 4.840).
+- Da sistemare quando si cambierà `../fiori`: altezza minima di 340 px (a 568 x 320 resta da scorrere di 20 px; per Mara basta lo schermo intero); uscita coperta nell'erbario e dalle carte; nessuna pausa se si carica in una pagina nascosta; misure strette a 375 x 553; il ponte non controlla la versione dei messaggi, accetta lo stato prima di `open` e non verifica che `contentWindow` ci sia; la copia pubblicata, aperta da sola, scrive in `fiori.v1`.
+- Domanda aperta per Mara: dopo "Ricomincia da capo" (Task 22) i fiori ripartono di nuovo dalle piante del gioco del Lab. Va bene?
 
 ## Stato del gioco (fine della F3, 28 dicembre 2026)
 
@@ -126,4 +138,4 @@ Il piano è approvato e le storie sono su Workspace sotto TOP-1, una per fase: T
 2. TOP-7, fase F1: Task 2-7 fatti e pubblicati il 27 dicembre 2026. Mara l'ha provata sul telefono la sera stessa.
 3. TOP-8, fase F2: costruita il 27 e 28 dicembre 2026. Mara l'ha provata sul telefono; si chiude con la prova del bambino. Ogni fase dopo parte solo con un altro sì.
 4. TOP-9, fase F3: costruita e pubblicata il 28 dicembre 2026, con TOP-15 (stanze più grandi) e TOP-17 (schermo intero e installazione). Si chiude con la prova di Mara sul Pocophone. La F4 (TOP-10) aspetta il sì di Mara.
-5. Dopo la F3, in un ordine che decide Mara: integrare Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) e portare in città il gioco dei fiori (`../fiori`). "Torna al Lab" nella Scatola dei giochi è lavoro del suo agente (SCG-34).
+5. TOP-16, gioco dei fiori: il gruppo 1 (si gioca dalla città) è costruito il 29 dicembre 2026; il gruppo 2 (vasi davanti al negozio e storia "Il girasole testardo") parte dopo la F4. Finito il gruppo 2 ci si ferma: con Mara si decide come fare la demo gratuita, la versione a pagamento e quella limitata sul sito. Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) viene dopo i fiori, con la cuccia in casa. "Torna al Lab" nella Scatola dei giochi è lavoro del suo agente (SCG-34).

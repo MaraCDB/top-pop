@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-28-flower-shop-design.md`. In caso di dubbio vince la spec.
 
-Stato: **approvato da Mara il 29 dicembre 2026**, con le proposte alle tre domande del disegno. Si comincia dal gruppo 1.
+Stato: **approvato da Mara il 29 dicembre 2026**, con le proposte alle tre domande del disegno. Il gruppo 1 è costruito e controllato al computer il 29 dicembre 2026; manca la prova di Mara sul telefono. Il gruppo 2 parte dopo la F4.
 
 ## In breve, per Mara
 

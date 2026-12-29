@@ -288,7 +288,7 @@ L'anteprima gira sul PC di Mara e si apre anche dal telefono, sulla stessa rete 
 - Indirizzo: `https://lab.maramelchiori.it/top-pop/`. **[M]** Non cambia dopo l'uscita: cambiarlo romperebbe le installazioni sulla schermata Home e l'accesso ai salvataggi.
 - Il Lab pubblica da solo i repository GitHub pubblici con argomento `lab`, all'indirizzo `/<nome del repository in minuscolo>/`, circa 2 minuti dopo ogni push su `main`. Esegue lui la build, descritta in `publish.json` (`build` e `output: dist`), e passa il percorso in `PUBLISH_BASE_PATH`: i file costruiti non vanno nel repository. Il repository resta `top-pop`.
 - Tutto il lavoro si fa su `main` **[M]**: fino all'uscita l'indirizzo mostra il gioco in costruzione. La versione finale si pubblica con il sì di Mara.
-- Fino all'uscita la pagina resta visibile ai motori di ricerca e in alto scorre una fascia: dice che il gioco è in sviluppo e porta a `www.maramelchiori.it`. **[M]** Con "riduci movimento" sta ferma.
+- Fino all'uscita la pagina resta visibile ai motori di ricerca e in alto scorre una fascia: dice che il gioco è in sviluppo e porta a `www.maramelchiori.it`. **[M]** Con "riduci movimento" sta ferma. Dal 29 dicembre 2026 si vede solo nella pagina del browser: non nel gioco installato, non a schermo intero e non mentre è aperto un gioco ospite. **[M]**
 - Prima di pubblicare: controllare il nome su Google Play e nei registri dei marchi (UIBM, EUIPO). **[M]**
 
 ### 6.5 Velocità
