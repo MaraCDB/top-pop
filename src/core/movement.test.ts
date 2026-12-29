@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
-import { distanceBetween, isInside, smoothOutline, toLocal } from './geometry';
+import { distanceBetween, isInside, smoothOutline, toLocal, toWorld } from './geometry';
 import {
   buildCityArea,
   buildRoomArea,
@@ -81,6 +81,48 @@ describe('buildCityArea', () => {
     bench.variant = 'hidden';
     expect(buildCityArea(catalog, [], {}).obstacles).toEqual([]);
     expect(buildCityArea(catalog, [], { 'bench-1': 'painted' }).obstacles).toHaveLength(1);
+  });
+});
+
+describe('the water of the beach', () => {
+  const catalog = loadCatalog();
+  const { anchor, water = [] } = catalog.pieces.beach;
+  const area = buildCityArea(catalog, ['beach'], {});
+  const pools = water.map((pool) => ({ ...pool, ...toWorld(anchor, pool) }));
+  const joint = toWorld(anchor, { x: 0, z: 0 });
+  const endOfStrip = toWorld(anchor, { x: 32, z: 0 });
+  const isInWater = ({ x, z }: Point) => pools.some((pool) => Math.abs(x - pool.x) < pool.halfWidth && Math.abs(z - pool.z) < pool.halfDepth);
+  const paces = Object.values(SPEEDS.city).flatMap((speed) => [60, 30, 20].map((rate) => ({ speed, rate })));
+
+  it('is an obstacle only when the beach is open', () => {
+    expect(pools).toHaveLength(3);
+    expect(area.obstacles).toEqual(expect.arrayContaining(pools));
+    expect(buildCityArea(catalog, [], {}).obstacles).toHaveLength(area.obstacles.length - 3);
+  });
+
+  it.each(paces)('lets the player walk from the joint to the end of the pier, at speed $speed and $rate frames per second', ({ speed, rate }) => {
+    const path = steer(joint, WEST, area, 6, speed, 1 / rate);
+
+    expect(distanceBetween(path.at(-1)!, endOfStrip)).toBeLessThan(0.7);
+    expect(path.filter(isInWater)).toEqual([]);
+  });
+
+  it.each(paces)('never lets the player in, at speed $speed and $rate frames per second', ({ speed, rate }) => {
+    const onSand = [-13, -8, -3, -1.6, 0, 1.6, 3, 8, 13].map((z) => ({ x: 20, z }));
+    const onStrip = [24, 27, 30, 32].map((x) => ({ x, z: 0 }));
+    const directions = Array.from({ length: 16 }, (_, turn) => ({ x: Math.cos((turn * Math.PI) / 8), z: Math.sin((turn * Math.PI) / 8) }));
+    const paths = [...onSand, ...onStrip].flatMap((from) => directions.map((direction) => steer(toWorld(anchor, from), direction, area, 2, speed, 1 / rate)));
+
+    expect(paths.flat().filter(isInWater)).toEqual([]);
+  });
+
+  it.each(paces)('has a way from the town to the end of the pier, at speed $speed and $rate frames per second', ({ speed, rate }) => {
+    const { door } = catalog.places.home;
+    const route = findRoute(buildStreetGraph(Object.values(catalog.pieces)), door, endOfStrip, area);
+    const trip = simulateTrip(door, route, area, speed, 1 / rate);
+
+    expect(trip.ended).toBe('arrived');
+    expect(distanceBetween(trip.at, endOfStrip)).toBeLessThan(0.5);
   });
 });
 

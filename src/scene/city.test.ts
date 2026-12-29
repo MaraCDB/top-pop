@@ -9,10 +9,13 @@ import { newGame } from '../core/state';
 import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { useStep, withSteps } from '../test/with-steps';
+import { bakeParts } from './bake';
 import { createCity, listHiddenPlants, listPlants, type City } from './city';
+import { placement, placeParts } from './kit';
 import { startingQuality } from './quality';
 import { createPalette, outlineMaterial } from './palette';
 import type { Body } from './pick';
+import { shapes } from './shapes';
 import { LANTERN_FLAME, PARROT_NECK } from './shapes/wood';
 import { createSignTexture } from './sign-texture';
 
@@ -106,6 +109,19 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
 
     const { x, z } = toWorld(source.pieces.town.anchor, source.places.home.at);
     expect(boundsOf(bodies.find(({ id }) => id === 'home')!).containsPoint(new Vector3(x, 1, z))).toBe(true);
+  });
+
+  it.each([0, 180] as const)('draws a place with its front towards the viewer in a piece turned by %i degrees, also to tap it', async (angle) => {
+    const source = tinyCatalog();
+    source.pieces.town.anchor = { x: 100, z: 50, angle };
+    const { id, at, shape, name } = source.places.home;
+    const { x, z } = toWorld(source.pieces.town.anchor, at);
+    const [{ mesh }] = (await build(source)).bodies.filter((body) => body.id === id);
+    const drawn = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld).getAttribute('position').array;
+    const straight = bakeParts(placeParts(shapes[shape]({ label: name, crown: BASE_LOOK.crown }), placement([x, 0, z]))).fill.getAttribute('position').array;
+
+    expect(drawn).toHaveLength(straight.length);
+    expect(Math.max(...Array.from(drawn, (value, index) => Math.abs(value - straight[index])))).toBeLessThan(0.001);
   });
 
   it('draws only the first plants, and all of them again', async () => {

@@ -1,4 +1,4 @@
 {
   "id": "winter",
-  "layer": { "palette": { "grass": "#eef4f7", "grass-dark": "#d3e0ea" }, "crown": "snow" }
+  "layer": { "palette": { "grass": "#eef4f7", "grass-dark": "#d3e0ea", "beach-sand": "#eef4f7" }, "crown": "snow" }
 }

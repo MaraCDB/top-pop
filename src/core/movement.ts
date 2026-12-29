@@ -90,16 +90,17 @@ function placeBlock(anchor: Anchor, point: Point, block: Block): Point & Block {
 }
 
 /**
- * Builds the walkable city: the smoothed outline of every open piece and the obstacles of nodes and places, without those whose current variant is `hidden`.
+ * Builds the walkable city: the smoothed outline of every open piece and the obstacles of nodes and places, without those whose current variant is `hidden`, and of the water.
  */
 export function buildCityArea(catalog: Catalog, unrolled: string[], variants: Record<string, string>): CityArea {
   const pieces = openPieces(catalog, unrolled);
   const places = Object.values(catalog.places);
-  const obstacles = pieces.flatMap(({ id, anchor, nodes }) =>
-    [...nodes, ...places.filter(({ at }) => at.area === id).map((place) => ({ ...place, ...place.at }))].flatMap((item) =>
+  const obstacles = pieces.flatMap(({ id, anchor, nodes, water = [] }) => [
+    ...[...nodes, ...places.filter(({ at }) => at.area === id).map((place) => ({ ...place, ...place.at }))].flatMap((item) =>
       item.block && (variants[item.id] ?? item.variant) !== HIDDEN ? [placeBlock(anchor, item, item.block)] : [],
     ),
-  );
+    ...water.map((pool) => placeBlock(anchor, pool, pool)),
+  ]);
   return { kind: 'city', pieces: pieces.map(({ anchor, outline }) => ({ anchor, outline: smoothOutline(outline) })), obstacles };
 }
 

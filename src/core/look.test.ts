@@ -82,6 +82,15 @@ describe('layersFor', () => {
     expect(winter.crown).toBe('snow');
     expect(winter.palette['grass-dark']).not.toBe(BASE_LOOK.palette['grass-dark']);
   });
+
+  it('puts snow on the beach in winter, and not on the paths', () => {
+    const catalog = loadCatalog();
+    const [summerLook, winter] = [7, 1].map((month) => lookOf(start, catalog, new Date(2027, month - 1, 10)));
+
+    expect(summerLook.palette['beach-sand']).toBe(summerLook.palette.sand);
+    expect(winter.palette['beach-sand']).toBe('#eef4f7');
+    expect(winter.palette.sand).toBe(BASE_LOOK.palette.sand);
+  });
 });
 
 describe('listChangeableNodes', () => {

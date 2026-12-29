@@ -74,6 +74,7 @@ export const SLOT_NAMES = [
   'kerb',
   'white',
   'sand',
+  'beach-sand',
   'red',
   'blue',
   'yellow',

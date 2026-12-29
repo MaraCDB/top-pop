@@ -639,6 +639,24 @@ describe('checkCatalog', () => {
       expect(errorsAt(toKind, { cast: moved, guide: { area: 'town', x: 10, z: 4 } })).toEqual([]);
       expect(errorsAt(toKind, { cast: [{ resident: 'nilo', at: { area: 'home', x: 0, z: 3 } }] })).toEqual([tooFar]);
     });
+
+    it('is on the side of the viewer also on a piece turned by 180 degrees', () => {
+      const errorsWithGuide = (x: number, z: number) =>
+        checkCatalog(
+          changed((catalog) => {
+            catalog.pieces.town.streets[0].points = [
+              [-20, 0],
+              [18, 0],
+            ];
+            catalog.pieces.wood = { ...woodPiece({ x: -20, z: 0, angle: 180 }), opens: {} };
+            catalog.residents.nilo.at = { area: 'wood', x: 20, z: -3 };
+            talkStep(catalog).guide = { area: 'wood', x, z };
+          }),
+        );
+
+      expect(errorsWithGuide(21.7, -4.4)).toEqual([]);
+      expect(errorsWithGuide(18.3, -1.6)).toEqual([tooFar]);
+    });
   });
 
   describe('the usual lines', () => {

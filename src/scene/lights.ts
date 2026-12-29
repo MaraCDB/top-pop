@@ -30,9 +30,8 @@ export interface DropShadow {
 
 const GROUND_LIGHT = '#b9a9d8';
 const SHADOW_MAP_SIZE = 2048;
-const SHADOW_HALF_WIDTH = 78;
+const SHADOW_HALF_WIDTH = 90;
 const SHADOW_HALF_DEPTH = SHADOW_HALF_WIDTH * 0.8;
-const SHADOW_CENTER_X = 14;
 const SUN_OFFSET = { x: -42, y: 102, z: 72 };
 const FLOOR_HEIGHT = -2;
 const DROP_SHADOW_HEIGHT = 0.16;
@@ -45,8 +44,7 @@ export function addLights(scene: Scene, light: LightLook): Lights {
   const sky = new Color();
   const diffuse = new HemisphereLight('#ffffff', GROUND_LIGHT);
   const sun = new DirectionalLight();
-  sun.target.position.set(SHADOW_CENTER_X, 0, 0);
-  sun.position.set(SHADOW_CENTER_X + SUN_OFFSET.x, SUN_OFFSET.y, SUN_OFFSET.z);
+  sun.position.set(SUN_OFFSET.x, SUN_OFFSET.y, SUN_OFFSET.z);
   sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
   sun.shadow.normalBias = SHADOW_HALF_WIDTH * 0.002;
   Object.assign(sun.shadow.camera, {

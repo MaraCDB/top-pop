@@ -63,6 +63,14 @@ describe('parseSheets', () => {
     expect(errors.join('\n')).toContain('nodez');
   });
 
+  it('accepts sand and rectangles of water on a piece, and refuses another ground and round water', () => {
+    const errorsOf = (changes: object) => parseSheets({ 'pieces/town.json': { ...tinyCatalog().pieces.town, ...changes } }).errors;
+
+    expect(errorsOf({ ground: 'beach-sand', water: [{ x: 1, z: 2, halfWidth: 3, halfDepth: 4 }] })).toEqual([]);
+    expect(errorsOf({ ground: 'sand' })).toEqual([expect.stringContaining('pieces/town.json, campo ground: ')]);
+    expect(errorsOf({ water: [{ x: 1, z: 2, radius: 3 }] }).join()).toContain('pieces/town.json, campo water.0');
+  });
+
   it('accepts a room at least as large as the usual one, and refuses a smaller size', () => {
     const errorsOf = (width: number, depth: number) => {
       const home = tinyCatalog().places.home;

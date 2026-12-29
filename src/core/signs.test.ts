@@ -73,6 +73,15 @@ describe('visibleSigns', () => {
     expect(signOf('story-talk-nilo', moved.state, moved.catalog)!.spot).toEqual(at);
   });
 
+  it("stands on the side of the viewer at a friend's house of a turned piece", () => {
+    const { catalog: source, state } = withSteps(loadCatalog(), [talkStep('nilo')]);
+    const cabin = { id: 'cabin', shape: 'friend-house' as const, x: 12, z: 5, block: { radius: 2 }, lines: [{ text: 'Chiuso.' }] };
+    const pieces = { ...source.pieces, beach: { ...source.pieces.beach, nodes: [cabin] } };
+    const residents = { ...source.residents, nilo: { ...source.residents.nilo, home: 'cabin' } };
+
+    expect(signOf('story-talk-nilo', state, { ...source, pieces, residents })!.spot).toEqual({ area: 'beach', x: 12, z: expect.closeTo(1.5) });
+  });
+
   it('names the resident of the step, and the leader for a chapter to begin', () => {
     const { catalog: busy, state } = withSteps(loadCatalog(), [talkStep('baker')]);
     const stories = { 'story-talk-baker': { ...busy.stories['story-talk-baker'], leader: 'nilo' } };

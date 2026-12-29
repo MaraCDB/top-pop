@@ -322,7 +322,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
       ...places.map((place) => {
         const { id, name, shape, variant, at } = place;
         const cell = cellAt(piece, at);
-        return () => addItem(cell, { id, shape, variant, label: name, x: at.x, z: at.z });
+        return () => addItem(cell, { id, shape, variant, label: name, x: at.x, z: at.z, angle: -pieceRoot.rotation.y });
       }),
     );
     for (const node of piece.nodes) {

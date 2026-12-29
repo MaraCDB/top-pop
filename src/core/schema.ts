@@ -39,10 +39,8 @@ const line = z.strictObject({
     .optional(),
 });
 
-const block = z.union([
-  z.strictObject({ radius: z.number() }),
-  z.strictObject({ halfWidth: z.number(), halfDepth: z.number() }),
-]);
+const rectangleShape = { halfWidth: z.number(), halfDepth: z.number() };
+const block = z.union([z.strictObject({ radius: z.number() }), z.strictObject(rectangleShape)]);
 
 const sceneNode = z.strictObject({
   ...pointShape,
@@ -73,6 +71,8 @@ export const pieceSchema = z.strictObject({
     z.strictObject({ id: z.string(), points: z.array(z.tuple([z.number(), z.number()])), closed: z.boolean().optional() }),
   ),
   nodes: z.array(sceneNode),
+  ground: z.enum(['grass', 'beach-sand']).optional(),
+  water: z.array(z.strictObject({ ...pointShape, ...rectangleShape })).optional(),
   opens: condition,
   lockedLine: z.string(),
   readyLine: z.string().optional(),

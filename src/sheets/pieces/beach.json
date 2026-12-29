@@ -8,6 +8,12 @@
   ],
   "streets": [],
   "nodes": [],
+  "ground": "beach-sand",
+  "water": [
+    { "x": 30, "z": 9.1, "halfWidth": 7, "halfDepth": 7.1 },
+    { "x": 30, "z": -9.1, "halfWidth": 7, "halfDepth": 7.1 },
+    { "x": 35.1, "z": 0, "halfWidth": 2.1, "halfDepth": 2.1 }
+  ],
   "opens": { "stars": { "ines": 3 } },
   "lockedLine": "Questo pezzo di città è ancora chiuso."
 }

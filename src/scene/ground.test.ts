@@ -1,6 +1,7 @@
 import { Box3, BoxGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
+import { distanceBetween, isInside, smoothOutline } from '../core/geometry';
 import type { SlotName } from '../core/sheets';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { woodPiece } from '../test/wood-piece';
@@ -51,6 +52,45 @@ describe('groundWork', () => {
       const nearest = Math.min(...sand.map((part) => boundsOf([part], 'sand').distanceToPoint(middle)));
       expect(nearest, id).toBeLessThan(0.8);
     }
+  });
+});
+
+describe('the ground of the beach', () => {
+  const { beach, town, wood } = loadCatalog().pieces;
+  const parts = partsOf(beach, []);
+  const slotsOf = (list: typeof parts) => new Set(list.map(({ slot }) => slot));
+  const pools = parts.filter(({ slot }) => slot === 'water');
+
+  it('is sand and water, while town and wood keep their grass', () => {
+    expect(slotsOf(parts)).toEqual(new Set(['beach-sand', 'water']));
+    for (const piece of [town, wood]) {
+      const slots = slotsOf(partsOf(piece, []));
+      expect(slots).toContain('grass');
+      expect(slots).not.toContain('beach-sand');
+      expect(slots).not.toContain('water');
+    }
+  });
+
+  it('has flat water just above the sand, up to the rounded edge and never over it', () => {
+    const edge = smoothOutline(beach.outline);
+    const points = pools.flatMap(({ geometry }) => {
+      const positions = geometry.getAttribute('position');
+      return Array.from({ length: positions.count }, (_, index) => ({ x: positions.getX(index), y: positions.getY(index), z: positions.getZ(index) }));
+    });
+    const depths = points.map((point) => Math.min(...edge.map(([x, z]) => distanceBetween({ x, z }, point))));
+
+    expect(pools).toHaveLength(3);
+    expect(pools.some(({ outline }) => outline)).toBe(false);
+    expect(points.every((point) => point.y > 0 && point.y < 0.05 && isInside(edge, point))).toBe(true);
+    expect(Math.min(...depths)).toBeGreaterThan(0.45);
+    expect(Math.max(...points.map(({ x }) => x))).toBeGreaterThan(35);
+    for (const { geometry } of pools) expect(Array.from(geometry.getAttribute('normal').array).every((value, index) => Math.abs(value - (index % 3 === 1 ? 1 : 0)) < 0.001)).toBe(true);
+  });
+
+  it('leaves the strip of the pier free', () => {
+    const strip = new Box3(new Vector3(0, -1, -1.99), new Vector3(32.99, 1, 1.99));
+
+    expect(pools.map((pool) => boundsOf([pool], 'water').intersectsBox(strip))).toEqual([false, false, false]);
   });
 });
 

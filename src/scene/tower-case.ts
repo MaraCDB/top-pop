@@ -195,7 +195,7 @@ const miniatureWood = (crown: Crown): Part[] => [
 ];
 
 const miniatureBeach = (): Part[] => [
-  carpetPiece('sand', SIDE_PIECE, -SIDE_PIECE.x),
+  carpetPiece('beach-sand', SIDE_PIECE, -SIDE_PIECE.x),
   part(slab(1.7, SIDE_PIECE.depth, 0.05, 0.5), 'white', [-5.92, 0.02, 0], { ...TURNED_TO_FRONT, flat: true }),
   part(slab(1.5, SIDE_PIECE.depth, 0.08, 0.5), 'water', [-6.07, 0.03, 0], { ...TURNED_TO_FRONT, flat: true }),
   ...standing(-4.5, -0.6, [part(tube(0.03, 0.03, 0.7, 6), 'ink', [0, 0.35, 0], { flat: true }), part(cone(0.5, 0.3, 12), 'coral', [0, 0.8, 0])]),

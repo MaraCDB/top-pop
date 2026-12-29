@@ -11,6 +11,7 @@ export const DAY_COLORS: Record<SlotName, string> = {
   kerb: '#d9dde6',
   white: '#ffffff',
   sand: '#f0d9a4',
+  'beach-sand': '#f0d9a4',
   red: '#e5342b',
   blue: '#2f7fd6',
   yellow: '#ffc629',

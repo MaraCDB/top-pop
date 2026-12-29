@@ -26,9 +26,9 @@ export function missingTime(state: GameState, catalog: Catalog, story: string): 
 
 function homeFront(catalog: Catalog, home: string): Spot | null {
   if (Object.hasOwn(catalog.places, home)) return visitPlace(catalog.places[home]).front;
-  for (const { id, nodes } of Object.values(catalog.pieces)) {
+  for (const { id, anchor, nodes } of Object.values(catalog.pieces)) {
     const node = nodes.find((candidate) => candidate.id === home);
-    if (node) return visitNode(id, node)?.front ?? null;
+    if (node) return visitNode(id, node, anchor)?.front ?? null;
   }
   return null;
 }

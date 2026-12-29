@@ -29,6 +29,7 @@ describe('the scenery of the tower', () => {
     expect([locked, ready, open].map((slots) => slots.has('red'))).toEqual([true, true, false]);
     expect([locked, ready].map((slots) => slots.has('yellow'))).toEqual([true, false]);
     expect([locked, ready, open].map((slots) => slots.has('water'))).toEqual([false, false, true]);
+    expect([locked, ready, open].map((slots) => slots.has('beach-sand'))).toEqual([false, false, true]);
   });
 
   it('follows the season with its trees and the hour with its sky', () => {

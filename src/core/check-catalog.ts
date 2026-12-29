@@ -142,7 +142,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
   function checkMeeting(file: string, field: string, { guide, cast }: Step, resident: string) {
     const at = cast?.find((actor) => actor.resident === resident)?.at ?? catalog.residents[resident]?.at;
     if (!at || !isKnownArea(at.area) || !isKnownArea(guide.area)) return;
-    if (!isInReach(guide, { kind: 'resident', id: resident, front: frontOfPerson(at) })) {
+    if (!isInReach(guide, { kind: 'resident', id: resident, front: frontOfPerson(at, catalog.pieces[at.area]?.anchor) })) {
       report(file, `${field}.guide`, `la guida è troppo lontana da "${resident}"`);
     }
   }

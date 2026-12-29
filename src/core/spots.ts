@@ -2,7 +2,7 @@ import { findZone, listZones, roomSize, type Zone } from './areas';
 import { distanceBetween, toLocal, toWorld } from './geometry';
 import { buildRoomArea, findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
 import { isAreaOpen } from './rules';
-import type { Block, Catalog, GuestName, PieceSheet, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
+import type { Anchor, Block, Catalog, GuestName, PieceSheet, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
 import { newGame, type GameState } from './state';
 import { residentSpot, scenesInProgress, stepsInProgress } from './story';
 
@@ -87,11 +87,16 @@ export function exitOf(place: PlaceSheet): Spot {
   return { area: place.id, x: place.interior?.entry.x ?? 0, z: roomSize(place).depth - DOORMAT_BEFORE_EDGE };
 }
 
+function stepFrom({ x, z }: Point, offset: Point, anchor?: Anchor): Point {
+  const turned = anchor ? toLocal({ x: 0, z: 0, angle: anchor.angle }, offset) : offset;
+  return { x: x + turned.x, z: z + turned.z };
+}
+
 /**
- * Returns the point where the player stops in front of a building, in the coordinates of its piece.
+ * Returns the point where the player stops in front of a building, in the coordinates of its piece. With the anchor of the piece the point is on the side of the city that faces the viewer, however the piece is turned.
  */
-export function frontOf({ x, z, block }: Point & { block: Block }): Point {
-  return { x, z: z + ('radius' in block ? block.radius : block.halfDepth) + STEP_BEFORE_FRONT };
+export function frontOf({ x, z, block }: Point & { block: Block }, anchor?: Anchor): Point {
+  return stepFrom({ x, z }, { x: 0, z: ('radius' in block ? block.radius : block.halfDepth) + STEP_BEFORE_FRONT }, anchor);
 }
 
 /**
@@ -110,10 +115,10 @@ export function visitPlace({ id, at, door }: PlaceSheet): Visitable {
 }
 
 /**
- * Returns the point where the player stops near a resident: in front and to the left, so that the face of the resident stays in sight.
+ * Returns the point where the player stops near a resident: in front and to the left, so that the face of the resident stays in sight. A resident on a piece needs its anchor, one in a room has none.
  */
-export function frontOfPerson(at: Spot): Spot {
-  return { ...at, x: at.x - STEP_BESIDE_PERSON, z: at.z + STEP_BEFORE_PERSON };
+export function frontOfPerson(at: Spot, anchor?: Anchor): Spot {
+  return { ...at, ...stepFrom(at, { x: -STEP_BESIDE_PERSON, z: STEP_BEFORE_PERSON }, anchor) };
 }
 
 /**
@@ -138,19 +143,19 @@ export function wayTo(spot: Spot, where: Spot, catalog: Catalog): Spot {
 }
 
 /**
- * Returns the friend's house as a thing to visit, or null when it is hidden, not solid or has nothing to say. The nodes of other shapes are never visited.
+ * Returns the friend's house as a thing to visit, or null when it is hidden, not solid or has nothing to say. The nodes of other shapes are never visited. `anchor` is the one of the piece.
  */
-export function visitNode(area: string, { id, shape, x, z, block, lines, variant }: SceneNode): Visitable | null {
+export function visitNode(area: string, { id, shape, x, z, block, lines, variant }: SceneNode, anchor?: Anchor): Visitable | null {
   if (shape !== 'friend-house' || !block || !lines || variant === HIDDEN) return null;
-  return { kind: shape, id, front: { area, ...frontOf({ x, z, block }) } };
+  return { kind: shape, id, front: { area, ...frontOf({ x, z, block }, anchor) } };
 }
 
 /**
- * Returns a node as a thing to visit: the player stops in front of it, nearer in a room or on a balcony than in the city.
+ * Returns a node as a thing to visit: the player stops in front of it, nearer in a room or on a balcony than in the city. `anchor` is the one of the piece; a room and a balcony have none.
  */
-export function visitUsableNode(area: string, isRoom: boolean, isNeeded: boolean, { id, x, z, block, leadsTo, playsGame }: SceneNode): Visitable {
+export function visitUsableNode(area: string, isRoom: boolean, isNeeded: boolean, { id, x, z, block, leadsTo, playsGame }: SceneNode, anchor?: Anchor): Visitable {
   const radius = block && 'radius' in block ? block.radius : 0;
-  const front = isRoom || !block ? { x, z: z + (radius || STEP_BEFORE_PERSON) + STEP_BEFORE_FURNITURE } : frontOf({ x, z, block });
+  const front = isRoom || !block ? stepFrom({ x, z }, { x: 0, z: (radius || STEP_BEFORE_PERSON) + STEP_BEFORE_FURNITURE }, anchor) : frontOf({ x, z, block }, anchor);
   return { kind: 'node', id, front: { area, ...front }, ...(isNeeded && { isNeeded }), ...(leadsTo && { leadsTo }), ...(playsGame && { playsGame }) };
 }
 
@@ -176,8 +181,8 @@ export function listActors(catalog: Catalog, state: GameState): Actor[] {
   return [...residents, ...objects].filter(({ at }) => isAreaOpen(state, catalog, at.area));
 }
 
-function visitActor({ kind, id, at, isNeeded }: Actor): Visitable {
-  const front = kind === 'resident' ? frontOfPerson(at) : at;
+function visitActor({ kind, id, at, isNeeded }: Actor, { pieces }: Catalog): Visitable {
+  const front = kind === 'resident' ? frontOfPerson(at, pieces[at.area]?.anchor) : at;
   return { kind, id, front, ...(isNeeded && { isNeeded }) };
 }
 
@@ -196,7 +201,7 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
     .map((piece): Visitable => ({ kind: 'roll', id: piece.id, front: frontOfRoll(piece, catalog) }));
   const inPieces = open.flatMap((piece) => [
     ...withLook(places.filter(({ at }) => at.area === piece.id)).map(visitPlace),
-    ...withLook(piece.nodes).flatMap((node) => (used.has(node.id) ? visitUsableNode(piece.id, false, true, node) : (visitNode(piece.id, node) ?? []))),
+    ...withLook(piece.nodes).flatMap((node) => (used.has(node.id) ? visitUsableNode(piece.id, false, true, node, piece.anchor) : (visitNode(piece.id, node, piece.anchor) ?? []))),
   ]);
   const inRooms = places
     .filter(({ id }) => isAreaOpen(state, catalog, id))
@@ -207,7 +212,7 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
   const puzzles = scenesInProgress(state, catalog).flatMap(({ story, step }): Visitable[] =>
     step.kind === 'order' ? [{ kind: 'order', id: story, front: step.guide, isNeeded: true }] : [],
   );
-  return [...inPieces, ...rolls, ...inRooms, ...listActors(catalog, state).map(visitActor), ...puzzles];
+  return [...inPieces, ...rolls, ...inRooms, ...listActors(catalog, state).map((actor) => visitActor(actor, catalog)), ...puzzles];
 }
 
 /**

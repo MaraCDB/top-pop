@@ -1,5 +1,7 @@
-import { Box3, Color, DirectionalLight, HemisphereLight, Scene } from 'three';
+import { Box3, Color, DirectionalLight, HemisphereLight, Scene, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { loadCatalog } from '../app/catalog';
+import { smoothOutline, toWorld } from '../core/geometry';
 import { DAY_LIGHT } from '../core/look';
 import { addLights, createLampHalos } from './lights';
 
@@ -16,6 +18,19 @@ describe('addLights', () => {
     expect(sun.castShadow).toBe(false);
     useShadows(true);
     expect(sun.castShadow).toBe(true);
+  });
+
+  it('covers with its shadows the whole city with the beach and the wood open', () => {
+    const scene = new Scene();
+    addLights(scene, DAY_LIGHT);
+    scene.updateMatrixWorld();
+    const sun = scene.children.flatMap(({ children }) => children).find((node) => node instanceof DirectionalLight)!;
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.updateMatrices(sun);
+    const edges = Object.values(loadCatalog().pieces).flatMap(({ anchor, outline }) => smoothOutline(outline).map(([x, z]) => toWorld(anchor, { x, z })));
+    const points = [{ x: -86, z: 0 }, { x: 86, z: 0 }, ...edges];
+
+    expect(points.filter(({ x, z }) => !sun.shadow.getFrustum().containsPoint(new Vector3(x, 0, z)))).toEqual([]);
   });
 
   it('moves from the light of the day to the one of the night', () => {

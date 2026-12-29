@@ -5,9 +5,9 @@ import { threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { woodPiece } from '../test/wood-piece';
 import { buildCityArea } from './movement';
-import { canEnter, exitOf, findSafeSpot, frontOf, frontOfRoll, listActors, listVisitables, nearestVisitable, passageTo, toGround, visitNode, visitPlace, wayTo, type Visitable } from './spots';
+import { canEnter, exitOf, findSafeSpot, frontOf, frontOfPerson, frontOfRoll, listActors, listVisitables, nearestVisitable, passageTo, toGround, visitNode, visitPlace, wayTo, type Visitable } from './spots';
 import { playUntil } from './playthrough';
-import type { Catalog } from './sheets';
+import type { Anchor, Catalog, SceneNode, Spot } from './sheets';
 import { newGame } from './state';
 
 const tiny = tinyCatalog();
@@ -55,6 +55,24 @@ describe('frontOf', () => {
   it('stands 1.5 before the south side of the block', () => {
     expect(frontOf({ x: 3, z: -10, block: { halfWidth: 2.5, halfDepth: 2.1 } })).toEqual({ x: 3, z: -6.4 });
     expect(frontOf({ x: 3, z: -10, block: { radius: 1 } })).toEqual({ x: 3, z: -7.5 });
+  });
+
+  it('goes to the other side of the block in a piece turned by 180 degrees', () => {
+    const building = { x: 3, z: -10, block: { halfWidth: 2.5, halfDepth: 2.1 } };
+
+    expect(frontOf(building, { x: 40, z: 5, angle: 0 })).toEqual(frontOf(building));
+    expect(frontOf(building, { x: 40, z: 5, angle: 180 })).toEqual({ x: 3, z: expect.closeTo(-13.6) });
+  });
+});
+
+describe('frontOfPerson', () => {
+  it('is before the person and on their left, turned only by the anchor of a piece', () => {
+    const at = { area: 'wood', x: 10, z: -3 };
+    const usual = { area: 'wood', x: expect.closeTo(8.3), z: expect.closeTo(-1.6) };
+
+    expect(frontOfPerson(at)).toEqual(usual);
+    expect(frontOfPerson(at, { x: 50, z: 0, angle: 0 })).toEqual(usual);
+    expect(frontOfPerson(at, { x: -50, z: 0, angle: 180 })).toEqual({ area: 'wood', x: expect.closeTo(11.7), z: expect.closeTo(-4.4) });
   });
 });
 
@@ -196,6 +214,53 @@ describe('listVisitables', () => {
       { kind: 'object', id: 'spoon', front: { area: 'home', x: -2, z: 5 }, isNeeded: true },
     ]);
     expect(listVisitables(tiny, newGame()).some(({ isNeeded }) => isNeeded)).toBe(false);
+  });
+});
+
+describe('the stop points of the city', () => {
+  const lines = [{ text: 'Chiuso.' }];
+  const cityStep = (source: Catalog, front: Spot, thing: Spot) => {
+    const [stop, start] = [toGround(front, source).point, toGround(thing, source).point];
+    return { x: stop.x - start.x, z: stop.z - start.z };
+  };
+
+  it.each<Anchor['angle']>([0, 90, 180, 270])('are on the side of the viewer in a piece turned by %i degrees', (angle) => {
+    const nodes = [
+      { id: 'hut', shape: 'friend-house' as const, x: 20, z: 4, block: { radius: 2 }, lines },
+      { id: 'stall', shape: 'bench' as const, x: 12, z: 6, block: { radius: 1 } },
+      { id: 'net', shape: 'bench' as const, x: 8, z: -6 },
+    ];
+    const nilo = { ...tiny.residents.nilo, at: { area: 'wood', x: 10, z: -3 } };
+    const wide = { ...tiny, residents: { nilo }, pieces: { ...tiny.pieces, wood: { ...woodPiece({ x: -50, z: 0, angle }), nodes } } };
+    const busy = withSteps(wide, [useStep('stall'), useStep('net')]);
+    const things = new Map<string, Spot>([...nodes.map(({ id, x, z }): [string, Spot] => [id, { area: 'wood', x, z }]), ['nilo', nilo.at]]);
+    const steps = listVisitables(busy.catalog, { ...busy.state, unrolled: ['wood'] }).flatMap(({ id, front }) =>
+      things.has(id) ? [[id, cityStep(wide, front, things.get(id)!)]] : [],
+    );
+
+    expect(Object.fromEntries(steps)).toEqual({
+      hut: { x: expect.closeTo(0), z: expect.closeTo(3.5) },
+      stall: { x: expect.closeTo(0), z: expect.closeTo(2.5) },
+      net: { x: expect.closeTo(0), z: expect.closeTo(1.7) },
+      nilo: { x: expect.closeTo(-1.7), z: expect.closeTo(1.4) },
+    });
+  });
+
+  it('are the usual ones for the houses, the residents and the things to use of the real town and wood', () => {
+    const { town, wood } = loadCatalog().pieces;
+    const used = wood.nodes.filter(({ variant }) => variant !== 'hidden');
+    const busy = withSteps(loadCatalog(), used.map(({ id }) => useStep(id)));
+    const state = { ...busy.state, unrolled: ['wood'] };
+    const visitables = listVisitables(busy.catalog, state);
+    const depthOf = ({ block }: SceneNode) => (block ? ('radius' in block ? block.radius : block.halfDepth) + 1.5 : 1.7);
+    const before = (area: string, nodes: SceneNode[]) => nodes.map((node) => ({ id: node.id, front: { area, x: node.x, z: node.z + depthOf(node) } }));
+    const houses = before('town', town.nodes.filter(({ shape, block, lines: said }) => shape === 'friend-house' && block && said));
+    const people = listActors(busy.catalog, state).map(({ id, at }) => ({ id, front: { ...at, x: at.x - 1.7, z: at.z + 1.4 } }));
+
+    for (const list of [houses, people, used]) expect(list.length).toBeGreaterThan(0);
+    for (const { id, front } of [...houses, ...people, ...before('wood', used)]) {
+      expect(visitables.find((visitable) => visitable.id === id)?.front, id).toEqual({ ...front, x: expect.closeTo(front.x), z: expect.closeTo(front.z) });
+    }
   });
 });
 
