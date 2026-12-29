@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame, type GameState } from '../core/state';
 import type { GameEvent } from '../core/story';
-import { loadGame, SAVE_KEY } from '../save/storage';
+import { FLOWER_SHOP_KEY, loadGame, SAVE_KEY } from '../save/storage';
 import { FakeStorage } from '../test/fake-storage';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { createGame } from './game';
@@ -348,5 +348,71 @@ describe('createGame', () => {
 
     expect(game.saveStatus).toBe('saved');
     expect(loadGame(storage).state.items).toEqual(['lamp']);
+  });
+});
+
+describe('restartFlowerShop', () => {
+  const GARDEN = { garden: ['rosa'], potStyles: [null], foundSeeds: ['rosa'] };
+  const EMPTIED = { state: null, seeds: ['rosa'] };
+  const LAB_KEY = 'fiori.v1';
+  const LAB_TEXT = 'the flowers of the Lab';
+
+  function startWithFlowers() {
+    const storage = new FakeStorage({ [LAB_KEY]: LAB_TEXT });
+    const game = startGame(storage);
+    game.change((state) => ({ ...state, items: ['lamp'], flowerShop: { state: GARDEN, seeds: ['rosa'] } }));
+    const copy = () => JSON.parse(storage.getItem(FLOWER_SHOP_KEY)!);
+    return { storage, game, copy };
+  }
+
+  it('empties the flowers, keeps the seeds and everything else, and replaces the second copy', () => {
+    const { storage, game, copy } = startWithFlowers();
+    const before = game.state;
+    const read = vi.spyOn(storage, 'getItem');
+    storage.writes = [];
+    game.restartFlowerShop();
+
+    expect(game.state).toEqual({ ...before, flowerShop: EMPTIED, revision: before.revision + 1 });
+    expect(game.saveStatus).toBe('saved');
+    expect(loadGame(storage).state).toEqual(game.state);
+    expect(copy()).toEqual(EMPTIED);
+    expect(read).not.toHaveBeenCalledWith(LAB_KEY);
+    expect(storage.writes).not.toContain(LAB_KEY);
+    expect(storage.getItem(LAB_KEY)).toBe(LAB_TEXT);
+  });
+
+  it('empties the flowers in memory and leaves the second copy when the save fails', () => {
+    const { storage, game, copy } = startWithFlowers();
+    const write = storage.setItem.bind(storage);
+    vi.spyOn(storage, 'setItem').mockImplementation((key, value) => {
+      if (key === SAVE_KEY) throw new DOMException('Storage is full', 'QuotaExceededError');
+      write(key, value);
+    });
+    game.restartFlowerShop();
+
+    expect(game.saveStatus).toBe('failed');
+    expect(game.state.flowerShop).toEqual(EMPTIED);
+    expect(copy()).toEqual({ state: GARDEN, seeds: ['rosa'] });
+    expect(storage.getItem(LAB_KEY)).toBe(LAB_TEXT);
+  });
+
+  it('writes nothing when another tab has newer progress', () => {
+    const { storage, game, copy } = startWithFlowers();
+    startGame(storage).change(addItem('poster'));
+    storage.writes = [];
+    game.restartFlowerShop();
+
+    expect(game.saveStatus).toBe('stale');
+    expect(storage.writes).toEqual([]);
+    expect(copy()).toEqual({ state: GARDEN, seeds: ['rosa'] });
+  });
+
+  it('starts the flowers again without any storage', () => {
+    const game = startGame(null);
+    game.change((state) => ({ ...state, flowerShop: { state: GARDEN, seeds: ['rosa'] } }));
+    game.restartFlowerShop();
+
+    expect(game.saveStatus).toBe('failed');
+    expect(game.state.flowerShop).toEqual(EMPTIED);
   });
 });

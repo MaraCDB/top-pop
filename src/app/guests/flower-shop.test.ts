@@ -126,29 +126,19 @@ describe('openFlowerShopGuest', () => {
     ]);
   });
 
-  it('starts from the flowers of the Lab only when the save has none, and never writes them', () => {
+  it('starts from nothing when only the Lab has flowers, which it neither reads nor writes', () => {
     const labText = JSON.stringify(OLD_GARDEN);
     localStorage.setItem(LAB_KEY, labText);
-    const shop = openShop();
-    shop.receive('ready');
-    expect(shop.messages()[0].state).toEqual(OLD_GARDEN);
-    shop.receive('state', { state: GARDEN });
+    const read = vi.spyOn(Storage.prototype, 'getItem');
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    const { receive, messages } = openShop();
+    receive('ready');
+    receive('state', { state: GARDEN });
+
+    expect(messages()[0].state).toBeNull();
+    expect(read).not.toHaveBeenCalledWith(LAB_KEY);
+    expect(write).not.toHaveBeenCalledWith(LAB_KEY, expect.anything());
     expect(localStorage.getItem(LAB_KEY)).toBe(labText);
-
-    expect(startingMessage().state).toEqual(GARDEN);
-  });
-
-  it.each(['{broken', '[]', '"text"', '{"garden":[]}'])('starts from nothing when the Lab holds %s, and leaves it there', (labText) => {
-    localStorage.setItem(LAB_KEY, labText);
-    expect(startingMessage().state).toBeNull();
-    expect(localStorage.getItem(LAB_KEY)).toBe(labText);
-  });
-
-  it('starts from nothing when the browser denies the storage', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new DOMException('Access denied', 'SecurityError');
-    });
-    expect(startingMessage().state).toBeNull();
   });
 
   it('saves the last state and tells when the game closes by itself', () => {

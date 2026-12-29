@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { StoryPlay } from '../app/use-story';
 import type { Note } from '../core/hints';
 import type { Catalog, Time } from '../core/sheets';
@@ -8,6 +7,7 @@ import { MissionNote } from './MissionNote';
 import { OrderPanel } from './OrderPanel';
 import type { PanelControls } from './PanelFrame';
 import { TalkPanel } from './TalkPanel';
+import { useReturnFocus } from './use-return-focus';
 
 interface StoryPanelsProps {
   catalog: Catalog;
@@ -85,16 +85,6 @@ function OpenPanel({ catalog, controls, story, onInstallAnswer, onLeave }: Story
  * Shows the open panel of the stories, one after the other. When the last one closes the focus goes back to where it was before the first, unless the player leaves the note for a trip: then Enter must act on what they reach.
  */
 export function StoryPanels(props: StoryPanelsProps) {
-  const opener = useRef<Element | null>(document.activeElement);
-  const forgetOpener = () => {
-    opener.current = null;
-  };
-  useLayoutEffect(
-    () => () => {
-      const { current } = opener;
-      if (current instanceof HTMLElement && current.isConnected) current.focus();
-    },
-    [],
-  );
+  const forgetOpener = useReturnFocus();
   return <OpenPanel key={props.story.turn} {...props} onLeave={forgetOpener} />;
 }

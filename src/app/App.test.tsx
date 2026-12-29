@@ -1844,6 +1844,118 @@ describe('App', () => {
       });
     });
 
+    describe('with flowers already growing', () => {
+      const grown = { state: GARDEN, seeds: ['iris'] };
+      const benchPanel = () => screen.queryByRole('dialog', { name: texts['flowers-title'] });
+      const answer = (key: string) => fireEvent.click(screen.getByRole('button', { name: texts[key] }));
+      const savedFlowers = () => JSON.parse(storage.getItem(SAVE_KEY)!).flowerShop;
+
+      async function goToBench() {
+        game.change((state) => ({ ...state, flowerShop: grown }));
+        await playWithVasco();
+      }
+
+      function askToRestart() {
+        answer('flowers-restart');
+        wait();
+      }
+
+      it('asks first, while the city keeps moving behind', async () => {
+        await goToBench();
+
+        expect(benchPanel()).toBeTruthy();
+        expect(openGuest).not.toHaveBeenCalled();
+        expect(potButton()).toBeNull();
+        world.frame.mockClear();
+        vi.advanceTimersByTime(FRAME * 3);
+        expect(world.frame).toHaveBeenCalled();
+      });
+
+      it('opens the game with the same flowers for "Gioca"', async () => {
+        await goToBench();
+        answer('flowers-play');
+        await act(async () => {});
+
+        expect(openGuest).toHaveBeenCalledOnce();
+        expect(benchPanel()).toBeNull();
+        expect(guest()).toBeTruthy();
+        expect(game.state.flowerShop).toEqual(grown);
+      });
+
+      it('empties the flowers after the confirmation, and opens the game', async () => {
+        await goToBench();
+        askToRestart();
+        answer('flowers-restart-confirm');
+        await act(async () => {});
+
+        expect(openGuest).toHaveBeenCalledOnce();
+        expect(guest()).toBeTruthy();
+        expect(game.state.flowerShop).toEqual({ state: null, seeds: ['iris'] });
+        expect(savedFlowers()).toEqual({ state: null, seeds: ['iris'] });
+
+        act(() => setup().onClose());
+        wait();
+        fireEvent.click(potButton()!);
+        expect(openGuest).toHaveBeenCalledTimes(2);
+        expect(benchPanel()).toBeNull();
+      });
+
+      it.each<[string, () => unknown]>([
+        ['the button to close', () => answer('close')],
+        ['Esc', () => pressKey('Escape')],
+      ])('goes back to the city with %s, from both steps, with the focus on the button of the bench', async (_, close) => {
+        await goToBench();
+        for (const reach of [() => {}, askToRestart]) {
+          reach();
+          close();
+          await act(async () => {});
+
+          expect(benchPanel()).toBeNull();
+          expect(document.activeElement).toBe(potButton());
+          expect(game.state.flowerShop).toEqual(grown);
+          wait();
+          fireEvent.click(potButton()!);
+          wait();
+          expect(benchPanel()!.textContent).toContain(texts['flowers-question']);
+        }
+        expect(openGuest).not.toHaveBeenCalled();
+        expect(world.leave).not.toHaveBeenCalled();
+      });
+
+      it('comes after the story that needs the bench', async () => {
+        const { catalog: withStory, state } = withSteps(withPot, [useStep(POT.id)]);
+        game = createGame(withStory, storage, () => new Date());
+        game.change(() => ({ ...state, where: inFront, flowerShop: grown }));
+        world.visitables = listVisitables(withStory, state);
+        await play();
+        fireEvent.click(visitButton(texts.use)!);
+        await act(async () => {});
+
+        expect(panel()!.textContent).toContain('Fatto.');
+        expect(benchPanel()).toBeNull();
+        expect(openGuest).not.toHaveBeenCalled();
+      });
+
+      it('opens no game when starting again finds newer progress in another tab', async () => {
+        await goToBench();
+        askToRestart();
+        createGame(withPot, storage, () => new Date()).change((state) => ({ ...state, items: ['lamp'] }));
+        answer('flowers-restart-confirm');
+        await act(async () => {});
+
+        expect(screen.getByText(texts['stale-notice'])).toBeTruthy();
+        expect(benchPanel()).toBeNull();
+        expect(openGuest).not.toHaveBeenCalled();
+        expect(savedFlowers()).toEqual(grown);
+
+        wait();
+        fireEvent.click(screen.getByRole('button', { name: 'Continua qui' }));
+        await act(async () => {});
+        expect(openGuest).not.toHaveBeenCalled();
+        expect(benchPanel()).toBeNull();
+      });
+    });
+
     it('is not closed by the late answer of the game opened before', async () => {
       await playWithVasco();
       act(() => setup().onError());

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { describeVisit } from '../core/lines';
-import type { Point } from '../core/sheets';
+import type { GuestName, Point } from '../core/sheets';
 import type { Sign } from '../core/signs';
 import type { Visitable } from '../core/spots';
 import { openStorage } from '../save/storage';
@@ -11,6 +11,7 @@ import { ConsoleFrame } from '../ui/ConsoleFrame';
 import { Curtain } from '../ui/Curtain';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
 import { FishingPanel } from '../ui/FishingPanel';
+import { FlowerBenchPanel } from '../ui/FlowerBenchPanel';
 import { FrameSwitch } from '../ui/FrameSwitch';
 import { FullScreenButton } from '../ui/FullScreenButton';
 import { GuestGame } from '../ui/GuestGame';
@@ -39,7 +40,8 @@ import { useUnrolling } from './use-unrolling';
 import { useVisits, type PierPanel } from './use-visits';
 import { useWorld } from './use-world';
 
-type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story' | PierPanel | 'guest' | 'guest-failed';
+type CityPanel = PierPanel | 'flower-bench';
+type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story' | CityPanel | 'guest' | 'guest-failed';
 
 interface AppProps {
   game: Game;
@@ -56,7 +58,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   const { frame, chooseFrame } = useFrame(storage);
   const { world, progress, failure } = useWorld(canvas, game, !isTouch);
   const [isLoopBroken, setIsLoopBroken] = useState(false);
-  const [pierPanel, setPierPanel] = useState<PierPanel | null>(null);
+  const [cityPanel, setCityPanel] = useState<CityPanel | null>(null);
   const isRiding = useGameValue(game, ({ state }) => state.riding);
   const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
@@ -64,7 +66,7 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   const { guest, hasFailed, container, open: openGuest, dismissFailure, settleExit } = useGuest(game, controls);
   const { texts } = game.catalog;
 
-  let screen: Screen = isUnrolling ? 'unrolling' : (pierPanel ?? 'playing');
+  let screen: Screen = isUnrolling ? 'unrolling' : (cityPanel ?? 'playing');
   if (isStale) screen = 'stale';
   if (!world || progress.done < progress.total) screen = 'loading';
   if (isLoopBroken) screen = 'broken';
@@ -73,11 +75,15 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   if (hasFailed) screen = 'guest-failed';
   const story = useStory(game, world, controls, screen);
   if (story.panel) screen = 'story';
-  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play, openGuest, setPierPanel);
+  const openFromCity = (name: GuestName) => {
+    if (name === 'flower-shop' && game.state.flowerShop.state) setCityPanel('flower-bench');
+    else openGuest(name);
+  };
+  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play, openFromCity, setCityPanel);
   if (opened) screen = 'visiting';
   const answerInstall = useInstallInvite({ game, world, installer, story, isTouch, isFree: screen === 'playing' && !isCovered, hasNews });
-  const isAtPier = screen === 'fishing' || screen === 'catches';
-  const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story' || isAtPier;
+  const isAtCityPanel = screen === 'fishing' || screen === 'catches' || screen === 'flower-bench';
+  const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story' || isAtCityPanel;
   const hint = hasNews ? { goal: texts['new-piece'], hint: texts['new-piece-forever'] } : story.followed;
   const placeSigns = useRef<(() => void) | null>(null);
   const passFishingTime = useRef<((ms: number) => void) | null>(null);
@@ -93,7 +99,15 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   });
   const reload = settle(reloadPage);
   const wakeUp = settle(dismissFailure);
-  const closePier = settle(() => setPierPanel(null));
+  const closeCityPanel = settle(() => setCityPanel(null));
+  const playFlowers = () => {
+    setCityPanel(null);
+    if (game.saveStatus !== 'stale') openGuest('flower-shop');
+  };
+  const restartFlowers = () => {
+    game.restartFlowerShop();
+    playFlowers();
+  };
   const goToSign = (sign: Sign) =>
     settle(() => {
       if (screen !== 'playing') return;
@@ -156,15 +170,16 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
         {isRunning && <NoteButton texts={texts} isHidden={screen !== 'playing'} onOpen={settle(story.openNote)} />}
         {screen === 'playing' && hint && <HintLine goal={hint.goal} hint={hint.hint} />}
         {isRunning && (
-          <Visits texts={texts} near={isUnrolling ? null : describe(near)} opened={describe(opened)} isInterrupted={story.panel !== null || isAtPier} onOpen={openNear} onClose={close} />
+          <Visits texts={texts} near={isUnrolling ? null : describe(near)} opened={describe(opened)} isInterrupted={story.panel !== null || isAtCityPanel} onOpen={openNear} onClose={close} />
         )}
         {story.panel && <StoryPanels catalog={game.catalog} controls={controls} story={story} onInstallAnswer={answerInstall} />}
-        {screen === 'fishing' && <FishingPanel game={game} controls={controls} passTime={passFishingTime} onClose={closePier} />}
+        {screen === 'fishing' && <FishingPanel game={game} controls={controls} passTime={passFishingTime} onClose={closeCityPanel} />}
         {screen === 'catches' && (
-          <PanelFrame controls={controls} title={texts['catches-board']} closeLabel={texts.close} isScrolled onClose={closePier}>
+          <PanelFrame controls={controls} title={texts['catches-board']} closeLabel={texts.close} isScrolled onClose={closeCityPanel}>
             <CatchesPage catalog={game.catalog} state={game.state} />
           </PanelFrame>
         )}
+        {screen === 'flower-bench' && <FlowerBenchPanel texts={texts} controls={controls} onPlay={playFlowers} onRestart={restartFlowers} onClose={closeCityPanel} />}
         {screen === 'guest' && <GuestGame texts={texts} container={container} />}
         {screen === 'guest-failed' && <Notice text={texts['guest-failed']} action={texts['close-panel']} onAction={wakeUp} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}

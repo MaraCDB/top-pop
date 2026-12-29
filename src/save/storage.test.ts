@@ -4,7 +4,7 @@ import { newGame, type GameState } from '../core/state';
 import { FakeStorage } from '../test/fake-storage';
 import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
-import { BROKEN_KEY_PREFIX, FLOWER_SHOP_KEY, loadGame, openStorage, SAVE_KEY, saveGame } from './storage';
+import { BROKEN_KEY_PREFIX, FLOWER_SHOP_KEY, loadGame, openStorage, replaceFlowerShopCopy, SAVE_KEY, saveGame } from './storage';
 
 const v1 = { ...v1BeforeFlowers, flowerShop: NEW_FLOWER_SHOP };
 const FLOWERS: FlowerShopSave = {
@@ -220,6 +220,26 @@ describe('the second copy of the flower shop', () => {
 
     expect(saveGame(storage, { ...state, revision: 0, flowerShop: otherFlowers })).toBe('stale');
     expect(saveGame(storage, { ...state, flowerShop: NEW_FLOWER_SHOP })).toBe('saved');
+    expect(JSON.parse(storage.getItem(FLOWER_SHOP_KEY)!)).toEqual(FLOWERS);
+  });
+
+  it.each<[string, FlowerShopSave]>([
+    ['empty', NEW_FLOWER_SHOP],
+    ['with its seeds only', { state: null, seeds: ['pumpkin'] }],
+  ])('can be replaced by a flower shop %s, which is what a lost save then gets', (_, flowerShop) => {
+    const storage = savedWithFlowers();
+    replaceFlowerShopCopy(storage, flowerShop);
+    expect(JSON.parse(storage.getItem(FLOWER_SHOP_KEY)!)).toEqual(flowerShop);
+
+    storage.removeItem(SAVE_KEY);
+    expect(loadGame(storage).state.flowerShop).toEqual(flowerShop);
+  });
+
+  it('stays as it is, without an error, when it cannot be replaced', () => {
+    const storage = savedWithFlowers();
+    storage.isFull = true;
+
+    expect(() => replaceFlowerShopCopy(storage, NEW_FLOWER_SHOP)).not.toThrow();
     expect(JSON.parse(storage.getItem(FLOWER_SHOP_KEY)!)).toEqual(FLOWERS);
   });
 

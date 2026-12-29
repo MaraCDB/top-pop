@@ -1,7 +1,7 @@
 import type { Catalog } from '../core/sheets';
 import type { GameState } from '../core/state';
 import { advanceStory, type GameEvent, type StoryAction } from '../core/story';
-import { loadGame, saveGame, type SaveStatus } from '../save/storage';
+import { loadGame, replaceFlowerShopCopy, saveGame, type SaveStatus } from '../save/storage';
 
 const POSITION_SAVE_DELAY = 5000;
 
@@ -13,6 +13,7 @@ export interface Game {
   now(): Date;
   change(update: (state: GameState) => GameState): void;
   story(action: StoryAction): void;
+  restartFlowerShop(): void;
   continueHere(): void;
   subscribe(listener: () => void): () => void;
   onEvent(listener: (event: GameEvent) => void): () => void;
@@ -27,6 +28,7 @@ function isOnlyMoved(before: GameState, after: GameState): boolean {
  * `isCalm` is the choice of the player or, until there is one, `asksForLessMotion`, which comes from the device.
  * A change of position alone is written within 5 seconds, or as soon as the page is hidden.
  * `continueHere` takes the progress on the device after another tab has saved it.
+ * `restartFlowerShop` empties the flowers and keeps the seeds; once this is saved, also the second copy of the flowers forgets the old ones.
  * `story` applies an action of the player to the stories; the listeners of `onEvent` hear its events after the save. When one of them calls `story` again, the new events come after the ones still to send.
  * It listens to the page for as long as the page lives: create it once.
  */
@@ -108,6 +110,10 @@ export function createGame(catalog: Catalog, storage: Storage | null, now: () =>
       } finally {
         if (!isAlreadySending) pendingEvents.length = 0;
       }
+    },
+    restartFlowerShop() {
+      change((before) => ({ ...before, flowerShop: { ...before.flowerShop, state: null } }));
+      if (storage && saveStatus === 'saved') replaceFlowerShopCopy(storage, state.flowerShop);
     },
     continueHere() {
       const onDevice = loadGame(storage);

@@ -751,6 +751,13 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `reload`: Ricarica
 - `guest-loading`: Vasco si sta lucidando il vaso…
 - `guest-failed`: Vasco fa un pisolino. Riprova tra poco.
+- `flowers-title`: Il vaso di Vasco
+- `flowers-question`: Vasco ha tenuto da parte i tuoi fiori. Che cosa vuoi fare?
+- `flowers-play`: Gioca
+- `flowers-restart`: Ricomincia i fiori
+- `flowers-restart-question`: Vuoi ricominciare da capo? I fiori che hai trovato in città spariscono e non tornano più.
+- `flowers-keep`: No, tengo i miei fiori
+- `flowers-restart-confirm`: Sì, ricomincio
 - `full-screen`: Schermo intero
 - `install-title`: Il gioco sul telefono
 - `install-question`: Vuoi mettere Top Pop Ville tra le app? Così lo ritrovi subito.

@@ -50,13 +50,20 @@ function readFlowerShopCopy(storage: Storage | null): FlowerShopSave {
   }
 }
 
-function keepFlowerShopCopy(storage: Storage, flowerShop: FlowerShopSave): void {
-  if (flowerShop.state === null && flowerShop.seeds.length === 0) return;
+/**
+ * Writes the second copy of the flower shop as it is, also when it is empty, so that what it held before cannot come back from it. An error while writing is ignored.
+ */
+export function replaceFlowerShopCopy(storage: Storage, flowerShop: FlowerShopSave): void {
   try {
     storage.setItem(FLOWER_SHOP_KEY, JSON.stringify(flowerShop));
   } catch {
     return;
   }
+}
+
+function keepFlowerShopCopy(storage: Storage, flowerShop: FlowerShopSave): void {
+  if (flowerShop.state === null && flowerShop.seeds.length === 0) return;
+  replaceFlowerShopCopy(storage, flowerShop);
 }
 
 /**
