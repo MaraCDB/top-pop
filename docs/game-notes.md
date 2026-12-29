@@ -67,14 +67,14 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 ## Stato del gioco dei fiori (gruppo 1, 29 dicembre 2026)
 
 - Il negozio di Fiorenza si apre: dentro c'è il banco con Vasco, e toccarlo apre "Il vaso di Vasco". "Torna in città" riporta davanti al banco. Fiorenza sta fuori, vicino alla porta, solo di giorno: di notte il suo cartello offre di fare giorno, come per Teo e Nilo.
-- Il gioco è una copia di `../fiori` in `public/flower-shop`, aperta in un iframe dello stesso sito. Intanto il 3D si ferma. I progressi stanno nel salvataggio della città, campo `flowerShop`, con una seconda copia nella chiave `top-pop:flower-shop`. La prima volta si parte dalle piante già trovate nel gioco del Lab (`fiori.v1`), che la città legge soltanto.
+- Il gioco è una copia di `../fiori` in `public/flower-shop`, aperta in un iframe dello stesso sito. Intanto il 3D si ferma. I progressi stanno nel salvataggio della città, campo `flowerShop`, con una seconda copia nella chiave `top-pop:flower-shop`. La città non legge e non scrive il gioco del Lab (`fiori.v1`): la prima volta si parte dal banco vuoto (deciso da Mara il 29 dicembre 2026, costruito in `10ad66d`, non ancora online). Se ci sono già fiori, al banco un pannello chiede "Gioca" o "Ricomincia i fiori", con una conferma: ricominciare svuota solo i fiori della città e tiene i semi regalati dalle storie.
 - Non pubblicare mai una copia del gioco più vecchia di quella online: potrebbe perdere le piante aggiunte dopo.
 - Per un secondo dopo la chiusura del gioco i link sotto l'uscita non rispondono: un doppio tocco su "Torna in città" portava al Lab.
 - Controlli: 1984 test, lint, typecheck e build verdi; revisione indipendente, revisione di sicurezza e prova nel browser a sette misure senza errori gravi aperti.
 - Non provato: telefono vero, Safari, Firefox, suoni a orecchio, schermo intero vero.
 - Da provare sul Pocophone: negozio e gioco in verticale e in orizzontale, schermo intero, doppio tocco su "Torna in città", gioco installato senza fascia, velocità davanti al negozio (la facciata ha 21.288 triangoli, la videoteca 4.840).
 - Da sistemare quando si cambierà `../fiori`: altezza minima di 340 px (a 568 x 320 resta da scorrere di 20 px; per Mara basta lo schermo intero); uscita coperta nell'erbario e dalle carte; nessuna pausa se si carica in una pagina nascosta; misure strette a 375 x 553; il ponte non controlla la versione dei messaggi, accetta lo stato prima di `open` e non verifica che `contentWindow` ci sia; la copia pubblicata, aperta da sola, scrive in `fiori.v1`.
-- Domanda aperta per Mara: dopo "Ricomincia da capo" (Task 22) i fiori ripartono di nuovo dalle piante del gioco del Lab. Va bene?
+- Domanda chiusa: dopo "Ricomincia da capo" (Task 22) i fiori ripartono dal banco vuoto, perché la città non copia più le piante del gioco del Lab.
 
 ## Stato del gioco (fine della F3, 28 dicembre 2026)
 

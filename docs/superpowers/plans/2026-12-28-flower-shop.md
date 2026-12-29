@@ -194,7 +194,7 @@ Comincia dopo la chiusura della F4. Prima del Task 5 si ricontrollano posizioni 
 - Produces: `SHOP_SEEDS: readonly string[]`; `nextSeed(save: FlowerShopSave, favourite: string): string | null`; campo di capitolo `givesSeed?: string`; evento `{ type: 'seed'; seed: string | null }`.
 
 - [ ] **Step 1: regola.** `SHOP_SEEDS`, nell'ordine del gioco: `sunflower`, `cactus`, `strawberry`, `tulip`, `cotton`, `bellflower`, `pumpkin`, `pineapple`, `lavender`, `clover`. Già suoi: i primi due, `seeds` e `state.foundSeeds`. `nextSeed` dà il preferito se manca, altrimenti il primo che manca, altrimenti `null`.
-- [ ] **Step 2: capitolo.** Alla fine del capitolo, dopo i premi, il motore calcola il seme, lo aggiunge a `flowerShop.seeds` ed emette l'evento. `checkCatalog` rifiuta un `givesSeed` fuori da `SHOP_SEEDS`. Quando l'adattatore copia la partita del Lab, ogni seme di `flowerShop.seeds` che lì è già in `foundSeeds` si cambia con `nextSeed`; se non ne manca nessuno resta com'è.
+- [ ] **Step 2: capitolo.** Alla fine del capitolo, dopo i premi, il motore calcola il seme, lo aggiunge a `flowerShop.seeds` ed emette l'evento. `checkCatalog` rifiuta un `givesSeed` fuori da `SHOP_SEEDS`. (Dal 29 dicembre 2026 la città non copia più la partita del Lab: nessuna regola per i semi di quella copia.)
 - [ ] **Step 3: testi.** `seed-received`: "Hai ricevuto un seme: {name}! Portalo a Vasco."; `seeds-complete`: "Hai già tutti i semi del negozio: Fiorenza ti ringrazia con un inchino."; i dieci nomi italiani, uguali a quelli del gioco. Compaiono nel pannello di chiusura con `closingWith`.
 - [ ] **Step 4: test.**
 
@@ -204,7 +204,7 @@ expect(nextSeed({ state: gameWith({ foundSeeds: ['pumpkin'] }), seeds: ['strawbe
 expect(nextSeed({ state: null, seeds: [...SHOP_SEEDS] }, 'pumpkin')).toBeNull();
 ```
 
-  Il seme trovato nel gioco a capitolo iniziato non viene regalato di nuovo; il capitolo già finito non regala due volte; ogni seme ha un nome; una zucca regalata prima di copiare una partita del Lab che la contiene già diventa il primo seme che manca.
+  Il seme trovato nel gioco a capitolo iniziato non viene regalato di nuovo; il capitolo già finito non regala due volte; ogni seme ha un nome.
 - [ ] **Step 5: chiusura.** `feat: let a chapter give a flower seed`.
 
 ### Task 6: Vasi e fiori davanti al negozio

@@ -113,7 +113,7 @@ Il 29 dicembre 2026 Mara ha approvato il piano: valgono le proposte alle tre dom
 
 **2. Quando si apre il negozio?** Proposta: è aperto da subito, e la storia regala un seme. La vecchia proposta lo apriva alla fine della storia. Ma la storia arriva dopo: chi ha già piante e vasi troverebbe la porta chiusa. Alternativa: lo apre la storia, e allora negozio e storia devono uscire insieme, dopo la F4.
 
-**3. La città parte dalle piante già scoperte sul Lab?** Proposta: sì, una volta sola. La prima volta che si gioca dalla città, se nello stesso browser c'è già una partita del gioco da solo, la città la copia. Da lì in poi le due partite sono separate. Alternativa: in città si comincia sempre da capo.
+**3. La città parte dalle piante già scoperte sul Lab?** Proposta: sì, una volta sola. La prima volta che si gioca dalla città, se nello stesso browser c'è già una partita del gioco da solo, la città la copia. Da lì in poi le due partite sono separate. Alternativa: in città si comincia sempre da capo. **Cambiato da Mara il 29 dicembre 2026, dopo la prova sul telefono: vale l'alternativa.** Al banco c'è anche "Ricomincia i fiori", che svuota solo i fiori della città.
 
 ### Un sì unico al resto
 
