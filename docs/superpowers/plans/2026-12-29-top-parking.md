@@ -27,7 +27,7 @@ Stato: **in attesa del sì di Mara**.
 
 **Scelte del piano dove il disegno lasciava libertà**
 
-1. Il gioco e il dialogo con la maestra restano nello **stesso capitolo**. Il disegno proponeva due capitoli o un modo equivalente. Con due capitoli la maestra non ci sarebbe finché il secondo non comincia. Qui il passo del gioco porta con sé i suoi cambiamenti: appena è fatto compaiono insieme l'auto e la maestra.
+1. È **una missione sola**: vinto il livello 9, l'auto e la maestra compaiono insieme, a metà missione. Il disegno proponeva di dividerla in due, o un modo equivalente; ma con due missioni si vedrebbe l'auto senza la maestra finché la seconda non comincia.
 2. Il cartello sta al bordo sinistro del parcheggio, a x -7.3 e z 27.4. Misurato: restano 1,6 unità dal pino e 1,7 dalla prima auto, quindi si passa.
 3. Con il tasto indietro il gioco ha fino a un secondo per mandare l'ultimo stato. Così un livello vinto un attimo prima non si perde.
 4. Il gruppo 2 non comincia prima della scuola: ogni pubblicazione di altro lavoro porterebbe online anche il parcheggio.
@@ -72,6 +72,8 @@ Situazioni che il disegno nomina appena o non nomina, dalla più probabile. Ognu
 | `src/core/story.ts` | passo `play`, vittorie da riconoscere, cartello aperto o chiuso |
 | `src/core/{spots,lines,check-catalog}.ts` | cose all'aperto che aprono un gioco |
 | `src/scene/shapes/street.ts` | cartello e auto della maestra |
+
+**Parole:** per Mara e sullo schermo "capitolo" è una parte grande del gioco (primo, secondo). Qui una missione è un `chapter` del codice, e nei passi tecnici "capitolo" vuol dire sempre `chapter`.
 
 ## Tipi condivisi
 
@@ -284,8 +286,8 @@ expect(after).not.toHaveProperty('isNeeded');
 - Consumes: passo `play` e i suoi `changes` (Task 5), nodo `parking-sign` (Task 6), maestra e frasi dal disegno della scuola.
 
 - [ ] **Step 1: auto.** La forma `car` prende la variante `teacher`: carrozzeria `red` e, sul tetto, un disco bianco con una mela rossa e la foglia verde, come nel puzzle. Le altre auto non cambiano. Nodo `teacher-car` a x 0, z 27.6, `variant: "hidden"`, blocco 0.9 per 1.6: è il posto libero al centro.
-- [ ] **Step 2: capitolo**, in quest'ordine: il dialogo in cui qualcuno racconta che manca una maestra; `play` con `node: "parking-sign"`, `game: "top-parking"`, `level: "p035"` e `changes: [{ "node": "teacher-car", "variant": "teacher" }]`; `talk` con la maestra, con un `cast` che la mette nel posto libero accanto, a x -2.2, rivolta verso il lato aperto. Finito il capitolo la maestra va dove dice il disegno della scuola; l'auto resta.
-- [ ] **Step 3: test.** Prima della vittoria: niente auto, niente maestra nel parcheggio. Dopo `p035`: auto visibile e solida, maestra raggiungibile dal cartello, segno della storia su di lei. Capitolo finito e pagina ricaricata: l'auto c'è ancora e il cartello apre il gioco. `playthrough` finisce il capitolo nuovo. Giocatore a (0, 27.6) quando l'auto compare: con la croce verso il lato aperto ne esce, e al caricamento `findFreePoint` lo mette fuori.
+- [ ] **Step 2: missione**, in quest'ordine: il dialogo in cui qualcuno racconta che manca una maestra; `play` con `node: "parking-sign"`, `game: "top-parking"`, `level: "p035"` e `changes: [{ "node": "teacher-car", "variant": "teacher" }]`; `talk` con la maestra, con un `cast` che la mette nel posto libero accanto, a x -2.2, rivolta verso il lato aperto. Finita la missione la maestra va dove dice il disegno della scuola; l'auto resta.
+- [ ] **Step 3: test.** Prima della vittoria: niente auto, niente maestra nel parcheggio. Dopo `p035`: auto visibile e solida, maestra raggiungibile dal cartello, segno della storia su di lei. Missione finita e pagina ricaricata: l'auto c'è ancora e il cartello apre il gioco. `playthrough` finisce la missione nuova. Giocatore a (0, 27.6) quando l'auto compare: con la croce verso il lato aperto ne esce, e al caricamento `findFreePoint` lo mette fuori.
 - [ ] **Step 4: sguardo.** Schermate del parcheggio prima e dopo, di giorno e di notte, da computer e a 393x851. Si mandano a Mara.
 - [ ] **Step 5: chiusura.** `feat: free the teacher from the car park`.
 
