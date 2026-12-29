@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, MeshBasicMaterial, Vector3, type BufferGeometry, type Object3D } from 'three';
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3, type BufferAttribute, type BufferGeometry, type Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { listChangeableNodes, listUsedNodes } from '../core/look';
 import type { Catalog, Look, PieceSheet, Point, SceneNode, ShapeName } from '../core/sheets';
@@ -122,6 +122,13 @@ const isLamp = ({ shape, variant }: SceneNode) => (shape === 'street-lamp' && va
 const itemMatrix = ({ x, z, angle = 0, scale = 1 }: Item) => placement([x, 0, z], [0, angle, 0], [scale, scale, scale]);
 const vertexCount = (geometry: BufferGeometry) => geometry.index?.count ?? geometry.getAttribute('position').count;
 const withVertices = (geometries: BufferGeometry[]) => geometries.filter((geometry) => geometry.hasAttribute('position'));
+
+function boxAround(geometry: BufferGeometry): BufferGeometry {
+  const box = new Box3().setFromBufferAttribute(geometry.getAttribute('position') as BufferAttribute);
+  const size = box.getSize(new Vector3());
+  const centre = box.getCenter(new Vector3());
+  return new BoxGeometry(size.x, size.y, size.z).translate(centre.x, centre.y, centre.z);
+}
 
 function addFill(parent: Group, geometry: BufferGeometry, palette: Palette): Mesh {
   const mesh = new Mesh(geometry, palette.material);
@@ -289,7 +296,10 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     const baked = { id: item.id, at: { x: item.x, z: item.z }, ...bakeParts(parts) };
     if (order === undefined) cell.scenery.push(baked);
     else cell.plants.push({ ...baked, order });
-    if (touchable.has(item.id) || isVisitedShape(item.shape)) bodies.push(createBody(item.id, baked.fill, parent.matrixWorld));
+    if (touchable.has(item.id) || isVisitedShape(item.shape)) {
+      const touch = item.shape === 'fishing-rod' ? boxAround(baked.fill) : baked.fill;
+      bodies.push(createBody(item.id, touch, parent.matrixWorld));
+    }
     if (mover) addMover(parent, item, mover);
     for (const part of parts) if (part.sign) await addSign(parent, part);
   }

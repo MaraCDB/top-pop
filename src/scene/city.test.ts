@@ -1,4 +1,4 @@
-import { AdditiveBlending, Box3, Mesh, Texture, Vector3, type BufferAttribute, type Material, type Object3D } from 'three';
+import { AdditiveBlending, Box3, Mesh, Ray, Texture, Vector3, type BufferAttribute, type Material, type Object3D } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { toWorld } from '../core/geometry';
@@ -14,7 +14,7 @@ import { createCity, listHiddenPlants, listPlants, type City } from './city';
 import { placement, placeParts } from './kit';
 import { startingQuality } from './quality';
 import { createPalette, outlineMaterial } from './palette';
-import type { Body } from './pick';
+import { createBody, distanceTo, type Body } from './pick';
 import { shapes } from './shapes';
 import { LANTERN_FLAME, PARROT_NECK } from './shapes/wood';
 import { createSignTexture } from './sign-texture';
@@ -23,8 +23,8 @@ vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
 
 const catalog = loadCatalog();
 
-async function build(source = catalog, signal = new AbortController().signal, look = BASE_LOOK): Promise<City> {
-  const city = createCity(source, openPieces(source, []), createPalette(), look, signal);
+async function build(source = catalog, signal = new AbortController().signal, look = BASE_LOOK, unrolled: string[] = []): Promise<City> {
+  const city = createCity(source, openPieces(source, unrolled), createPalette(), look, signal);
   for (const step of city.groups.flat()) await step();
   return city;
 }
@@ -41,6 +41,15 @@ const boundsOf = ({ mesh }: Body) => new Box3().setFromBufferAttribute(mesh.geom
 
 const verticesDrawn = (root: Object3D) =>
   meshesOf(root).reduce((sum, { geometry }) => sum + Math.min(geometry.drawRange.count, geometry.index?.count ?? geometry.getAttribute('position').count), 0);
+
+async function buildBeachNode(id: string) {
+  const { bodies } = await build(catalog, undefined, undefined, ['beach']);
+  const body = bodies.find((candidate) => candidate.id === id)!;
+  const { x, z, angle = 0 } = catalog.pieces.beach.nodes.find((node) => node.id === id)!;
+  const standing = placement([x, 0, z], [0, angle, 0]);
+  const toScene = body.mesh.matrixWorld.clone().multiply(standing);
+  return { body, standing, toScene };
+}
 
 beforeEach(() => {
   vi.mocked(createSignTexture).mockImplementation(async () => new Texture() as Awaited<ReturnType<typeof createSignTexture>>);
@@ -93,6 +102,28 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
       const door = toWorld(catalog.pieces[front.area].anchor, front);
       expect(boundsOf(bodies.find((body) => body.id === id)!).distanceToPoint(new Vector3(door.x, 0, door.z)), id).toBeLessThan(4);
     }
+  });
+
+  it('takes a tap beside the thin stick of the fishing rod, but not one outside the box around it', async () => {
+    const { body, standing, toScene } = await buildBeachNode('fishing-rod');
+    const drawing = bakeParts(placeParts(shapes['fishing-rod']({ crown: BASE_LOOK.crown }), standing)).fill;
+    const drawn = createBody('drawing', drawing, body.mesh.matrixWorld);
+    const sideways = (y: number, z: number) => new Ray(new Vector3(10, y, z), new Vector3(-1, 0, 0)).applyMatrix4(toScene);
+
+    expect(distanceTo(sideways(1.6, 0.73), drawn.mesh)).not.toBeNull();
+    expect(distanceTo(sideways(2.6, 0.5), drawn.mesh)).toBeNull();
+    expect(distanceTo(sideways(2.6, 0.5), body.mesh)).not.toBeNull();
+    expect(distanceTo(sideways(3.4, 0.5), body.mesh)).toBeNull();
+    expect(distanceTo(sideways(2.6, -1.5), body.mesh)).toBeNull();
+  });
+
+  it('lets a tap through the gap beside the roof of the fishing shop', async () => {
+    const { body, toScene } = await buildBeachNode('fishing-shop');
+    const fromFront = (x: number, y: number) => new Ray(new Vector3(x, y, 10), new Vector3(0, 0, -1)).applyMatrix4(toScene);
+
+    expect(boundsOf(body).containsPoint(new Vector3(1.9, 3.3, 0).applyMatrix4(toScene))).toBe(true);
+    expect(distanceTo(fromFront(0, 1), body.mesh)).not.toBeNull();
+    expect(distanceTo(fromFront(1.9, 3.3), body.mesh)).toBeNull();
   });
 
   it('has a solid also for a node that a story asks to use', async () => {
