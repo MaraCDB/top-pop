@@ -199,7 +199,7 @@ La città cambia con le stagioni e gli eventi **[M]**. Come funziona **[P]**:
 
 - **Telefono [M]:** verticale e orizzontale, con il joystick virtuale per muoversi (sezione 5.3) e il tocco per il resto.
 - **PC [M]:** stessa pagina, dentro una finestra che simula una console, con croce direzionale e pulsanti A e B cliccabili oltre alla tastiera. Due pulsanti in alto a destra, "Telefono" e "Console", passano dalla console a un telefono dritto con il joystick e viceversa, come in Top-Pet. **[M]** (27 dicembre 2026) All'inizio c'è la console e la scelta resta sul dispositivo. **[P]**
-- **Torna al Lab:** un pulsante sempre visibile riporta a `https://lab.maramelchiori.it/`. **[M]** (27 dicembre 2026) Sta in alto a sinistra, anche durante il caricamento e gli avvisi. **[P]**
+- **Torna al Lab:** nel browser un pulsante sempre visibile, anche a schermo intero, riporta a `https://lab.maramelchiori.it/`. **[M]** (27 dicembre 2026) Sta in alto a sinistra, anche durante il caricamento e gli avvisi. **[P]** Nel gioco installato non c'è. **[M]** (29 dicembre 2026)
 - Schermate: titolo, città, luogo, mappa, biglietto della missione, bacheca, personaggio, casa in modalità arredo, album, impostazioni.
 - Impostazioni **[P]:** volume, movimento ridotto, testo più grande, copia dei progressi, ricomincia da capo (con doppia conferma).
 
@@ -329,6 +329,6 @@ Nessuna, al 28 dicembre 2026. Quel giorno Mara ha approvato i cinque dettagli sc
 2. **Pulsante monopattino/a piedi** (sezione 5.3): in basso a sinistra.
 3. **Balconata e armadio** (sezione 5.7): la balconata è una seconda zona piatta, raggiunta toccando la scala; un tocco sull'armadio apre la schermata del personaggio.
 4. **Vista su PC** (sezione 5.9): all'inizio c'è la console e la scelta resta sul dispositivo.
-5. **"Torna al Lab"** (sezione 5.9): in alto a sinistra, anche durante il caricamento e gli avvisi.
+5. **"Torna al Lab"** (sezione 5.9): in alto a sinistra, anche durante il caricamento e gli avvisi. Dal 29 dicembre 2026, per decisione di Mara, solo nel browser: nel gioco installato non c'è.
 
 Il 27 dicembre 2026 Mara aveva già approvato le sette case degli amici (sezione 5.2) e i dettagli del joystick (sezione 5.3), insieme al sì per la F1. Dopo la prova sul telefono ha confermato il joystick a destra.
