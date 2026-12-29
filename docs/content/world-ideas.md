@@ -271,11 +271,11 @@ Come la pesca: si gioca quando si vuole, non si perde, non danno monete. La prim
 | **L'allevamento dei pesci** | porto | Si fanno incontrare i pesci in una vasca e ne nascono di nuovi da collezionare |
 | **Tiro a canestro** | campo da basket | Si tira a canestro, e il canestro si sposta su e giù e a destra e sinistra: diventa sempre più difficile |
 
-**Il parcheggio** è un'idea di Mara del 27 dicembre 2026, non ancora approvata. Mara ha mostrato due giochi come spunto: una tavola con le auto da far scorrere e un labirinto in cui ogni auto va al suo posto. Proposta: la regola del primo con l'ambiente del secondo, cioè posti segnati, siepi e una sbarra che si alza quando l'uscita è libera. Arriverebbe dopo l'uscita, con disegni solo originali.
+**Il parcheggio** è un'idea di Mara del 27 dicembre 2026, approvata il 29 dicembre. Mara ha mostrato due giochi come spunto: una tavola con le auto da far scorrere e un labirinto in cui ogni auto va al suo posto. Proposta: la regola del primo con l'ambiente del secondo, cioè posti segnati, siepi e una sbarra che si alza quando l'uscita è libera. Arriverebbe dopo l'uscita, con disegni solo originali.
 
-Il 28 dicembre 2026 Mara ha cominciato il gioco del parcheggio come gioco da solo, in una sessione a parte. Il suo ingresso in Top Pop Ville aspetta un altro sì.
+Il 28 dicembre 2026 Mara ha cominciato il gioco del parcheggio come gioco da solo, in una sessione a parte. Il gioco è finito e online nel Lab. Il 29 dicembre 2026 Mara ha approvato il disegno e il piano per portarlo in città: `docs/superpowers/specs/2026-12-29-top-parking-design.md` e `docs/superpowers/plans/2026-12-29-top-parking.md`.
 
-Idea di Mara del 28 dicembre 2026 per una missione, da approvare con il resto: qualcuno è rimasto incastrato nel parcheggio, magari un'insegnante che per questo arriva per ultima a scuola. Il giocatore sposta le auto e la fa uscire. Risolto questo primo schema, il gioco del parcheggio resta sbloccato e si può giocare liberamente. Da decidere: quale insegnante, e se la missione arriva insieme alla scuola.
+Idea di Mara del 28 dicembre 2026 per una missione, approvata il 29 dicembre: qualcuno è rimasto incastrato nel parcheggio, magari un'insegnante che per questo arriva per ultima a scuola. Il giocatore sposta le auto e la fa uscire. Risolto questo primo schema, il gioco del parcheggio resta sbloccato e si può giocare liberamente. Deciso: arriva con la scuola, si apre da un cartello blu con la P e la maestra si libera vincendo il livello 9. Da decidere con il disegno della scuola: quale maestra, e i dialoghi.
 
 **L'incrocio dei fiori** è un'idea di Mara del 27 dicembre 2026, non ancora approvata. Dal fioraio si incrociano i semi, che si trovano nelle missioni oppure in giro per la città e nel bosco, e ogni incrocio può svelare una pianta nuova da collezionare. Lo spunto è un gioco "tipo Plant Tycoon": da lì si prendono l'incrocio e la raccolta delle piante scoperte. Nome e disegni saranno originali.
 
@@ -437,7 +437,7 @@ Niente di urgente: queste risposte servono quando si progetta il pezzo che rigua
    - quali giochi e quali vestiti di Top-Pet si possono usare dentro Top Pop Ville?
 5. **I nomi** dei personaggi nuovi sono provvisori.
 6. **La parola "walkman"** negli appunti è un marchio Sony: nel gioco propongo "mangianastri con le cuffie".
-7. **Il parcheggio** della sezione 4: si fa? Con la regola delle auto che scorrono?
+7. **Il parcheggio** della sezione 4: deciso il 29 dicembre 2026, arriva con la scuola.
 8. **L'incrocio dei fiori** della sezione 4: si fa? I semi restano per sempre o si consumano? Va bene senza vendere le piante e senza aspettare che crescano?
 9. **Il tiro a canestro** della sezione 4: si fa? Come si tira sul telefono, qual è il premio, come finisce una partita e in quale uscita arriva?
 10. **L'allevamento dei pesci** della sezione 4: si fa anche dentro il gioco, al porto, o solo da solo sul Lab? Come si chiama il pescatore?

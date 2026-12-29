@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-29-top-parking-design.md`. In caso di dubbio vince la spec.
 
-Stato: **in attesa del sì di Mara**.
+Stato: **approvato da Mara il 29 dicembre 2026**. Ogni pubblicazione chiede un sì suo.
 
 ## In breve, per Mara
 
