@@ -94,6 +94,15 @@ describe('createRoll', () => {
     expect(ribbon.visible).toBe(false);
   });
 
+  it('has neither padlock nor ribbon when it is plain', () => {
+    const plain = createRoll(woodPiece(), createPalette(), 'plain');
+
+    expect(meshesOf(plain)).toHaveLength(2);
+    expect(sizeOf(plain)).toBeLessThan(sizeOf(createRoll(woodPiece(), createPalette(), 'ready')));
+    expect(sizeOf(plain)).toBeLessThan(sizeOf(createRoll(woodPiece(), createPalette(), 'locked')));
+    expect(() => plain.animate(0.4)).not.toThrow();
+  });
+
   it('goes away once the contents are up', () => {
     const roll = createRoll(woodPiece(), createPalette(), 'ready');
     const [axis] = roll.root.children;

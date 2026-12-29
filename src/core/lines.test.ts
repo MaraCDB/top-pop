@@ -203,4 +203,11 @@ describe('describeVisit', () => {
       expect(describeId(id)).toEqual({ label: 'Guarda il rotolo', title: 'Zona arrotolata', line: catalog.pieces[id].lockedLine });
     }
   });
+
+  it('describes the roll of the piece still to be made', () => {
+    const state = { ...newGame(), unrolled: Object.keys(catalog.pieces) };
+    const nextRoll = listVisitables(catalog, state).find(({ kind }) => kind === 'next-roll')!;
+
+    expect(describeVisit(nextRoll, state, catalog, today)).toEqual({ label: 'Guarda il rotolo', title: 'Zona arrotolata', line: 'Il prossimo pezzo è ancora in lavorazione.' });
+  });
 });

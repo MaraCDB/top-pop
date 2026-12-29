@@ -1,4 +1,4 @@
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, InstancedMesh, MeshBasicMaterial, Object3D } from 'three';
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, InstancedMesh, MeshBasicMaterial, Object3D, type ColorRepresentation } from 'three';
 import type { Point } from '../core/sheets';
 
 export interface Flock {
@@ -8,6 +8,7 @@ export interface Flock {
 }
 
 const BIRDS = 16;
+const BIRD_COLOR = '#ffb020';
 const FLAPS = 9;
 const FLIGHT = { x: -16, y: 20, z: -20 };
 const LATEST_START = 0.3;
@@ -23,11 +24,11 @@ function birdGeometry(): BufferGeometry {
 }
 
 /**
- * Creates the flock that takes off from the middle of a new piece; `fly` goes from 0 to 1 and the birds are out of sight at both ends. One drawing for all of them.
+ * Creates the flock that takes off from the middle of a new piece; `fly` goes from 0 to 1 and the birds are out of sight at both ends. One drawing for all of them, in one colour.
  */
-export function createFlock({ x, z }: Point): Flock {
+export function createFlock({ x, z }: Point, color: ColorRepresentation = BIRD_COLOR): Flock {
   const geometry = birdGeometry();
-  const material = new MeshBasicMaterial({ color: '#ffb020', side: DoubleSide });
+  const material = new MeshBasicMaterial({ color, side: DoubleSide });
   const mesh = new InstancedMesh(geometry, material, BIRDS);
   mesh.frustumCulled = false;
   const bird = new Object3D();

@@ -1,4 +1,4 @@
-import { Matrix4, Scene, Vector3, type Material } from 'three';
+import { Matrix4, Scene, Vector3, type Material, type MeshBasicMaterial } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { createFlock } from './particles';
 
@@ -23,6 +23,14 @@ describe('createFlock', () => {
     expect(averageHeight()).toBeGreaterThan(low);
     fly(1);
     expect(seen()).toEqual([]);
+  });
+
+  it('is the yellow flock of the wood, unless another colour is asked', () => {
+    const colorOf = ({ mesh: flock }: ReturnType<typeof createFlock>) => (flock.material as MeshBasicMaterial).color.getHexString();
+
+    expect(mesh.count).toBe(16);
+    expect(colorOf(createFlock({ x: 0, z: 0 }))).toBe('ffb020');
+    expect(colorOf(createFlock({ x: 0, z: 0 }, '#7f93b2'))).toBe('7f93b2');
   });
 
   it('leaves the scene and frees what it has on the graphics card', () => {

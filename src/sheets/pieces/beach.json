@@ -7,7 +7,33 @@
     [27, 16], [34, 12], [36, 0], [34, -12], [27, -16], [16, -15.4], [5, -16]
   ],
   "streets": [],
-  "nodes": [],
+  "nodes": [
+    { "id": "beach-pier", "shape": "pier", "x": 27, "z": 0 },
+    { "id": "beach-umbrella-1", "shape": "beach-umbrella", "x": 1.9, "z": -11.4, "angle": 3.4, "color": "coral", "block": { "radius": 0.35 } },
+    { "id": "beach-umbrella-2", "shape": "beach-umbrella", "x": 3.6, "z": -6.9, "angle": 2.9, "color": "blue", "block": { "radius": 0.35 } },
+    { "id": "beach-umbrella-3", "shape": "beach-umbrella", "x": 5.7, "z": -11.9, "angle": 3.1, "color": "yellow", "block": { "radius": 0.35 } },
+    { "id": "beach-umbrella-4", "shape": "beach-umbrella", "x": 7.5, "z": -7.3, "angle": 3.5, "color": "purple", "block": { "radius": 0.35 } },
+    { "id": "beach-umbrella-5", "shape": "beach-umbrella", "x": 9.4, "z": -11.5, "angle": 2.9, "color": "green", "block": { "radius": 0.35 } },
+    { "id": "beach-umbrella-6", "shape": "beach-umbrella", "x": 11.3, "z": -6.8, "angle": 3.2, "color": "orange", "block": { "radius": 0.35 } },
+    { "id": "beach-umbrella-7", "shape": "beach-umbrella", "x": 13.3, "z": -11.8, "angle": 3.4, "color": "teal", "block": { "radius": 0.35 } },
+    { "id": "beach-towel-1", "shape": "beach-towel", "x": 3.1, "z": -12.2, "angle": 0.2, "color": "yellow" },
+    { "id": "deck-chair-1", "shape": "deck-chair", "x": 4.7, "z": -7.4, "angle": 2.8, "color": "coral", "block": { "radius": 0.9 } },
+    { "id": "beach-towel-2", "shape": "beach-towel", "x": 6.9, "z": -12.8, "angle": -0.2, "color": "teal" },
+    { "id": "beach-towel-3", "shape": "beach-towel", "x": 8.7, "z": -8.1, "angle": 0.1, "color": "pink" },
+    { "id": "deck-chair-2", "shape": "deck-chair", "x": 10.5, "z": -12, "angle": 3.4, "color": "blue", "block": { "radius": 0.9 } },
+    { "id": "beach-towel-4", "shape": "beach-towel", "x": 12.5, "z": -7.6, "angle": -0.15, "color": "purple" },
+    { "id": "deck-chair-3", "shape": "deck-chair", "x": 14.4, "z": -12.3, "angle": 3, "color": "yellow", "block": { "radius": 0.9 } },
+    { "id": "beach-lamp-1", "shape": "street-lamp", "x": 1.5, "z": 3.6, "block": { "radius": 0.3 } },
+    { "id": "beach-lamp-2", "shape": "street-lamp", "x": 17, "z": 11.9, "block": { "radius": 0.3 } },
+    { "id": "beach-lamp-3", "shape": "street-lamp", "x": 20.2, "z": -4.4, "block": { "radius": 0.3 } },
+    { "id": "beach-lamp-4", "shape": "street-lamp", "x": 24, "z": 2.9, "block": { "radius": 0.3 } },
+    { "id": "beach-lamp-5", "shape": "street-lamp", "x": 30.4, "z": 2.9, "block": { "radius": 0.3 } },
+    { "id": "beach-castle", "shape": "sand-castle", "x": 20.4, "z": -14.5, "angle": 3.1416, "block": { "radius": 0.9 } },
+    { "id": "beach-ball", "shape": "beach-ball", "x": 15.2, "z": -4.2, "block": { "radius": 0.5 } },
+    { "id": "beach-shell-1", "shape": "shell", "x": 22.2, "z": -7.4, "angle": 2.6 },
+    { "id": "beach-shell-2", "shape": "shell", "x": 21.6, "z": 11.9, "angle": 3.8, "color": "cream" },
+    { "id": "beach-shell-3", "shape": "shell", "x": 1.4, "z": -4.6, "angle": 3, "color": "cream" }
+  ],
   "ground": "beach-sand",
   "water": [
     { "x": 30, "z": 9.1, "halfWidth": 7, "halfDepth": 7.1 },
@@ -15,5 +41,13 @@
     { "x": 35.1, "z": 0, "halfWidth": 2.1, "halfDepth": 2.1 }
   ],
   "opens": { "stars": { "ines": 3 } },
-  "lockedLine": "Questo pezzo di città è ancora chiuso."
+  "lockedLine": "Questo pezzo di città è ancora chiuso.",
+  "show": {
+    "pop": [
+      "beach-umbrella-1", "beach-umbrella-2", "beach-umbrella-3", "beach-umbrella-4",
+      "beach-umbrella-5", "beach-umbrella-6", "beach-umbrella-7"
+    ],
+    "finish": "wave"
+  },
+  "winterShow": { "pop": [], "finish": "gulls" }
 }

@@ -1,5 +1,5 @@
 import { findZone } from './areas';
-import { openPieces } from './movement';
+import { isEveryPieceOpen, openPieces } from './movement';
 import type { Catalog, Chapter, Condition, StorySheet } from './sheets';
 import type { GameState, StoryProgress } from './state';
 
@@ -95,6 +95,13 @@ export function rollStatus(state: GameState, catalog: Catalog, piece: string): '
   if (isPieceOpen(state, catalog, piece)) return 'open';
   const sheet = catalog.pieces[piece];
   return sheet && isMet(state, catalog, sheet.opens) ? 'ready' : 'locked';
+}
+
+/**
+ * Tells whether the roll of the piece still to be made waits to the north of the town: only when every piece of the catalog is open.
+ */
+export function isNextRollVisible({ unrolled }: GameState, catalog: Catalog): boolean {
+  return isEveryPieceOpen(catalog, unrolled);
 }
 
 /**

@@ -65,6 +65,14 @@ export const SHAPE_NAMES = [
   'flower-buckets',
   'watering-can',
   'leafy-plant',
+  'pier',
+  'boat',
+  'beach-umbrella',
+  'beach-towel',
+  'deck-chair',
+  'sand-castle',
+  'beach-ball',
+  'shell',
 ] as const;
 
 export const SLOT_NAMES = [

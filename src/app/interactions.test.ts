@@ -129,6 +129,7 @@ describe('interactWithRoll', () => {
   it('answers also to a visit, and leaves the sentence of a closed roll to the visits', () => {
     expect(visit('roll', 'wood', ready, catalog)).toMatchObject({ panel: { kind: 'unroll', piece: 'wood' } });
     expect(visit('roll', 'wood', newGame(), catalog)).toBeNull();
+    expect(visit('next-roll', 'next-roll', { ...newGame(), unrolled: ['wood', 'beach'] }, catalog)).toBeNull();
   });
 });
 

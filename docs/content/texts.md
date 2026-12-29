@@ -476,6 +476,10 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - Frase (da 1 stelle con nilo): Il fornaio ha chiamato un panino «Nilo». È tondo, morbido e sembra che rida.
 - Frase (da 3 stelle con nilo): In vetrina c’è una brioche a forma di cono gelato. È un regalo per Nilo.
 
+## Barca (`places/boat`)
+
+- Quando è chiuso: La barca è in riparazione: c'è ancora un buco grande come una pizza.
+
 ## Fioraio (`places/flower-shop`)
 
 - `flower-shelf`, nome: Mensola dei vasi
@@ -663,6 +667,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `back-to-city`: Torna in città
 - `look-at-roll`: Guarda il rotolo
 - `rolled-zone`: Zona arrotolata
+- `next-roll`: Il prossimo pezzo è ancora in lavorazione.
 - `unroll`: Srotola
 - `later`: Più tardi
 - `new-piece`: Un pezzo di città nuovo,

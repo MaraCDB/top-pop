@@ -86,6 +86,8 @@ export function describeVisit({ kind, id, front, isNeeded, leadsTo, playsGame }:
     }
     case 'roll':
       return { label: texts['look-at-roll'], title: texts['rolled-zone'], line: pieces[id].lockedLine };
+    case 'next-roll':
+      return { label: texts['look-at-roll'], title: texts['rolled-zone'], line: texts['next-roll'] };
     default: {
       const { lines = [] } = pieces[front.area].nodes.find((node) => node.id === id)!;
       const title = texts['friend-house'];

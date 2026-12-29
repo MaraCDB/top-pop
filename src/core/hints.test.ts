@@ -93,5 +93,6 @@ describe('missionNotes', () => {
     const ready = reach('nilo', 'nilo-3');
     expect(missionNotes(ready, catalog)).toContainEqual({ kind: 'roll', piece: 'wood' });
     expect(missionNotes({ ...ready, unrolled: ['wood'] }, catalog)).not.toContainEqual({ kind: 'roll', piece: 'wood' });
+    expect(missionNotes({ ...ready, unrolled: ['wood', 'beach'] }, catalog).filter(({ kind }) => kind === 'roll')).toEqual([]);
   });
 });

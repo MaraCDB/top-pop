@@ -185,22 +185,23 @@ describe('nearestVisitable', () => {
 });
 
 describe('listVisitables', () => {
-  it('takes the roll of a closed piece, and the things of the piece once it is open', () => {
+  it('takes the roll of a closed piece, the things of the piece once it is open, and the next roll when no piece is closed', () => {
     const hut = { id: 'hut', shape: 'friend-house' as const, x: 6, z: 0, block: { radius: 1 }, lines: [{ text: 'Chiuso.' }] };
     const wide = { ...tiny, pieces: { ...tiny.pieces, wood: { ...woodPiece(), nodes: [hut] } } };
     const ids = (unrolled: string[]) => listVisitables(wide, { ...newGame(), unrolled }).map(({ id }) => id);
 
     expect(ids([])).toEqual(['home', 'wood', 'nilo']);
-    expect(ids(['wood'])).toEqual(['home', 'hut', 'nilo']);
+    expect(ids(['wood'])).toEqual(['home', 'hut', 'next-roll', 'nilo']);
+    expect(listVisitables(wide, { ...newGame(), unrolled: ['wood'] }).find(({ kind }) => kind === 'next-roll')!.front).toMatchObject({ area: 'town', x: 2 });
   });
 
   it('leaves out what the look hides', () => {
     const hut = { id: 'hut', shape: 'friend-house' as const, x: 6, z: 0, block: { radius: 1 }, lines: [{ text: 'Chiuso.' }] };
     const town = { ...tiny.pieces.town, nodes: [hut] };
-    const ids = (variants: Record<string, string>) => listVisitables({ ...tiny, pieces: { town } }, newGame(), variants).map(({ id }) => id);
+    const ids = (variants: Record<string, string>) => listVisitables({ ...tiny, pieces: { town, wood: woodPiece() } }, newGame(), variants).map(({ id }) => id);
 
-    expect(ids({})).toEqual(['home', 'hut', 'nilo']);
-    expect(ids({ hut: 'hidden' })).toEqual(['home', 'nilo']);
+    expect(ids({})).toEqual(['home', 'hut', 'wood', 'nilo']);
+    expect(ids({ hut: 'hidden' })).toEqual(['home', 'wood', 'nilo']);
   });
 
   it('adds who and what the steps in progress need, in the city and in the rooms, and marks it', () => {

@@ -8,7 +8,9 @@ import {
   buildRoomArea,
   createWalker,
   findFreePoint,
+  isEveryPieceOpen,
   isWayClear,
+  NEXT_ROLL,
   SPEEDS,
   staysOnCarpet,
   stepWalker,
@@ -17,6 +19,7 @@ import {
   type Walker,
 } from './movement';
 import type { Block, Point, RoomSize, SceneNode } from './sheets';
+import { frontOfRoll } from './spots';
 import { buildStreetGraph, findRoute } from './streets';
 import { simulateTrip } from './trips';
 
@@ -31,7 +34,8 @@ function townArea(obstacles: CityArea['obstacles'] = []): CityArea {
 }
 
 function twoPieceCatalog(wood = woodPiece()) {
-  return { ...tinyCatalog(), pieces: { town: { ...loadCatalog().pieces.town, nodes: [] }, wood }, places: {} };
+  const { town, beach } = loadCatalog().pieces;
+  return { ...tinyCatalog(), pieces: { town: { ...town, nodes: [] }, wood, beach }, places: {} };
 }
 
 function roomWith(blocks: (Point & Block)[], variant?: string, size?: RoomSize): RoomArea {
@@ -62,6 +66,7 @@ describe('buildCityArea', () => {
     catalog.places.home.block = block;
     catalog.pieces.wood = woodPiece({ x: 20, z: 0, angle: 90 });
     catalog.pieces.wood.nodes = [{ id: 'log', shape: 'fence', x: 10, z: 2, block }];
+    catalog.pieces.beach = woodPiece({ x: -20, z: 0, angle: 180 });
 
     expect(buildCityArea(catalog, [], {}).obstacles).toEqual([
       { x: 0, z: -6, radius: 1 },
@@ -74,6 +79,7 @@ describe('buildCityArea', () => {
 
   it('leaves out what is hidden now', () => {
     const catalog = tinyCatalog();
+    catalog.pieces.wood = woodPiece();
     const [bench] = catalog.pieces.town.nodes;
     bench.block = { radius: 1 };
     expect(buildCityArea(catalog, [], { 'bench-1': 'hidden' }).obstacles).toEqual([]);
@@ -97,7 +103,7 @@ describe('the water of the beach', () => {
   it('is an obstacle only when the beach is open', () => {
     expect(pools).toHaveLength(3);
     expect(area.obstacles).toEqual(expect.arrayContaining(pools));
-    expect(buildCityArea(catalog, [], {}).obstacles).toHaveLength(area.obstacles.length - 3);
+    expect(buildCityArea(catalog, [], {}).obstacles.filter(({ x, z }) => pools.some((pool) => pool.x === x && pool.z === z))).toEqual([]);
   });
 
   it.each(paces)('lets the player walk from the joint to the end of the pier, at speed $speed and $rate frames per second', ({ speed, rate }) => {
@@ -123,6 +129,40 @@ describe('the water of the beach', () => {
 
     expect(trip.ended).toBe('arrived');
     expect(distanceBetween(trip.at, endOfStrip)).toBeLessThan(0.5);
+  });
+});
+
+describe('the next roll', () => {
+  const catalog = loadCatalog();
+  const everyPiece = Object.keys(catalog.pieces);
+  const area = buildCityArea(catalog, everyPiece, {});
+  const isInRoll = ({ x, z }: Point) => x > -14 && x < 18 && z < -31.96;
+  const directions = Array.from({ length: 16 }, (_, turn) => ({ x: Math.cos((turn * Math.PI) / 8), z: Math.sin((turn * Math.PI) / 8) }));
+  const starts = Array.from({ length: 10 }, (_, index) => ({ x: index * 4 - 16, z: -25 }));
+  const paces = Object.values(SPEEDS.city).flatMap((speed) => [60, 30, 20].map((rate) => ({ speed, rate })));
+
+  it('waits only when every piece is open', () => {
+    expect(isEveryPieceOpen(catalog, [])).toBe(false);
+    expect(isEveryPieceOpen(catalog, ['wood'])).toBe(false);
+    expect(isEveryPieceOpen(catalog, ['wood', 'beach'])).toBe(true);
+    expect(buildCityArea(catalog, ['wood'], {}).obstacles.some(isInRoll)).toBe(false);
+    expect(area.obstacles.some(isInRoll)).toBe(true);
+  });
+
+  it.each(paces)('never lets the player in, at speed $speed and $rate frames per second', ({ speed, rate }) => {
+    const paths = starts.flatMap((from) => directions.map((direction) => steer(from, direction, area, 3, speed, 1 / rate)));
+
+    expect(paths.flat().filter(isInRoll)).toEqual([]);
+  });
+
+  it.each(paces)('is reached from the home, at speed $speed and $rate frames per second', ({ speed, rate }) => {
+    const { door } = catalog.places.home;
+    const front = frontOfRoll(NEXT_ROLL, catalog);
+    const trip = simulateTrip(door, findRoute(buildStreetGraph(Object.values(catalog.pieces)), door, front, area), area, speed, 1 / rate);
+
+    expect(front.area).toBe('town');
+    expect(trip.ended).toBe('arrived');
+    expect(distanceBetween(trip.at, front)).toBeLessThan(0.5);
   });
 });
 

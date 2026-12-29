@@ -1,7 +1,8 @@
+import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { distanceBetween, isInside, smoothOutline } from '../core/geometry';
-import type { Block, Line, PieceSheet, Point } from '../core/sheets';
+import type { Crown, Line, PieceSheet } from '../core/sheets';
 import { findZone, listZones } from '../core/areas';
 import { describeVisit } from '../core/lines';
 import { buildRoomArea, createWalker, openPieces, SPEEDS, stepWalker } from '../core/movement';
@@ -9,14 +10,13 @@ import { EXIT_REACH, exitOf, listVisitables } from '../core/spots';
 import { isAreaOpen } from '../core/rules';
 import { newGame } from '../core/state';
 import { sampleStreet } from '../core/streets';
+import { placement, placeParts } from '../scene/kit';
+import { shapes } from '../scene/shapes';
 import { ROLL_LENGTH } from '../scene/shapes/props';
-
-type Solid = Point & { id: string; block: Block };
+import { gapBetween, gapToPoints, isWedge, NARROWEST_GAP, pairsOf, solidPlacesIn, solidsOf, WALKABLE_SCALE, type Solid } from '../test/solids';
 
 const ASPHALT_HALF_WIDTH = 2.7;
 const KERB_HALF_WIDTH = 3.15;
-const NARROWEST_GAP = 1.5;
-const WALKABLE_SCALE = 0.96;
 const PLAYER_RADIUS = 0.7;
 const SQUARE_BLOCK = { halfWidth: 3, halfDepth: 2 };
 
@@ -25,14 +25,12 @@ const { pieces, places } = catalog;
 const { nodes, outline } = pieces.town;
 
 const pointsOf = (piece: PieceSheet) => piece.streets.flatMap((street) => sampleStreet(street, 0.25));
-const solidsOf = (piece: PieceSheet) => piece.nodes.flatMap(({ id, x, z, block }): Solid[] => (block ? [{ id, x, z, block }] : []));
 
 const streetPoints = pointsOf(pieces.town);
 const edge = smoothOutline(outline).map(([x, z]) => ({ x: x * WALKABLE_SCALE, z: z * WALKABLE_SCALE }));
 
 const solidNodes = solidsOf(pieces.town);
-const placesIn = (area: string) => Object.values(places).flatMap(({ id, at, block }): Solid[] => (block && at.area === area ? [{ id, x: at.x, z: at.z, block }] : []));
-const solidPlaces = placesIn('town');
+const solidPlaces = solidPlacesIn(catalog, 'town');
 const solids = [...solidPlaces, ...solidNodes];
 const byShape = (...shapes: string[]) => nodes.filter(({ shape }) => shapes.includes(shape));
 const withId = (ids: string[]) => solids.filter(({ id }) => ids.includes(id));
@@ -42,21 +40,6 @@ const hills = withId(byShape('hill').map(({ id }) => id));
 const buildings = [...solidPlaces, ...withId(byShape('friend-house').map(({ id }) => id))];
 const [squareNode] = byShape('square');
 const square: Solid = { ...squareNode, block: SQUARE_BLOCK };
-
-const sizeOf = (block: Block) => ('radius' in block ? { halfWidth: 0, halfDepth: 0, radius: block.radius } : { ...block, radius: 0 });
-
-function gapBetween(first: Point & { block: Block }, second: Point & { block: Block }): number {
-  const a = sizeOf(first.block);
-  const b = sizeOf(second.block);
-  const gapX = Math.abs(first.x - second.x) - a.halfWidth - b.halfWidth;
-  const gapZ = Math.abs(first.z - second.z) - a.halfDepth - b.halfDepth;
-  return Math.hypot(Math.max(0, gapX), Math.max(0, gapZ)) - a.radius - b.radius;
-}
-
-const gapToPoints = (solid: Solid, points: Point[]) => Math.min(...points.map((point) => gapBetween(solid, { ...point, block: { radius: 0 } })));
-const isWedge = (gap: number) => gap > 0 && gap < NARROWEST_GAP;
-const pairsOf = (firsts: Solid[], seconds: Solid[]) =>
-  firsts.flatMap((first) => seconds.filter(({ id }) => id !== first.id).map((second) => ({ pair: `${first.id} ${second.id}`, gap: gapBetween(first, second) })));
 
 describe('the town', () => {
   it('has every place where it belongs', () => {
@@ -70,6 +53,7 @@ describe('the town', () => {
       bakery: ['shop', 'town', -29.25, 8.5],
       'flower-shop': ['room', 'town', -44, 8.5],
       tower: ['room', 'wood', 10, -10.2],
+      boat: ['soon', 'beach', 18.5, 8],
     });
   });
 
@@ -143,9 +127,28 @@ describe('the town', () => {
 
     const placesInSight = Object.values(places).filter(({ variant }) => variant !== 'hidden');
 
-    expect(visits.filter(({ front }) => front.area in pieces)).toHaveLength(placesInSight.length + byShape('friend-house').length);
+    expect(visits.filter(({ front }) => front.area in pieces)).toHaveLength(placesInSight.length + byShape('friend-house').length + 1);
+    expect(visits.filter(({ kind }) => kind === 'next-roll').map(({ line }) => line)).toEqual(['Il prossimo pezzo è ancora in lavorazione.']);
     expect(visits.filter(isPassage).map(({ id }) => id)).toEqual(expect.arrayContaining(['home', 'park', 'home-door', 'home-stairs', 'home-stairs-down']));
     expect(visits.filter((visit) => ![visit.label, visit.title, ...(isPassage(visit) ? [] : [visit.line])].every((text) => text?.trim())).map(({ id }) => id)).toEqual([]);
+  });
+
+  it('keeps the space of the next roll free to the north, in every season', () => {
+    const space = { minX: -14, maxX: 18, maxZ: -31.96 };
+    const crowns: Crown[] = ['green', 'blossom', 'autumn', 'snow'];
+    const boundsOf = ({ shape, x, z, angle = 0, scale = 1, variant, color }: (typeof nodes)[number], crown: Crown) =>
+      placeParts(shapes[shape]({ crown, variant, color }), placement([x, 0, z], [0, angle, 0], [scale, scale, scale])).reduce(
+        (bounds, { geometry }) => bounds.union(new Box3().setFromArray(geometry.getAttribute('position').array)),
+        new Box3(),
+      );
+    const crossing = nodes.filter((node) =>
+      crowns.some((crown) => {
+        const { min, max } = boundsOf(node, crown);
+        return min.z < space.maxZ && max.x > space.minX && min.x < space.maxX;
+      }),
+    );
+
+    expect(crossing.map(({ id }) => id)).toEqual([]);
   });
 
   it('starts the game on the carpet, away from every obstacle', () => {
@@ -175,7 +178,7 @@ describe('the rolled pieces', () => {
 });
 
 describe('the wood', () => {
-  const [tower] = placesIn('wood');
+  const [tower] = solidPlacesIn(catalog, 'wood');
   const { wood } = pieces;
   const woodSolids = solidsOf(wood);
   const woodStreet = pointsOf(wood);
@@ -209,7 +212,7 @@ describe('the plants without a block', () => {
   it.each(Object.values(pieces).map((piece) => ({ piece, id: piece.id })))('do not stand inside an obstacle or one inside the other in $id', ({ piece }) => {
     const SHARED = 0.4;
     const plants = piece.nodes.filter(({ shape, block }) => !block && ['bush', 'flower'].includes(shape)).map((plant): Solid => ({ ...plant, block: { radius: 0 } }));
-    const obstacles = [...solidsOf(piece), ...placesIn(piece.id)];
+    const obstacles = [...solidsOf(piece), ...solidPlacesIn(catalog, piece.id)];
 
     expect(pairsOf(plants, obstacles).filter(({ gap }) => gap <= 0)).toEqual([]);
     expect(pairsOf(plants, plants).filter(({ gap }) => gap < SHARED)).toEqual([]);

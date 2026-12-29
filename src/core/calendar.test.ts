@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dayKey, seasonOf } from './calendar';
+import { loadCatalog } from '../app/catalog';
+import { chooseShow, dayKey, seasonOf } from './calendar';
+import type { SeasonId } from './sheets';
 
 describe('seasonOf', () => {
   it.each([
@@ -15,6 +17,18 @@ describe('seasonOf', () => {
   ])('month %i day %i is in %s, from the first to the last minute', (month, day, season) => {
     expect(seasonOf(new Date(2027, month - 1, day, 0, 0))).toBe(season);
     expect(seasonOf(new Date(2027, month - 1, day, 23, 59))).toBe(season);
+  });
+});
+
+describe('chooseShow', () => {
+  const { beach, wood, town } = loadCatalog().pieces;
+  const seasons: SeasonId[] = ['winter', 'spring', 'summer', 'autumn'];
+
+  it('gives the winter show only in winter, and only to a piece that has one', () => {
+    expect(seasons.map((season) => chooseShow(beach, season)?.finish)).toEqual(['gulls', 'wave', 'wave', 'wave']);
+    expect(seasons.map((season) => chooseShow(wood, season))).toEqual(seasons.map(() => wood.show));
+    expect(wood.show?.finish).toBe('birds');
+    expect(chooseShow(town, 'winter')).toBeUndefined();
   });
 });
 

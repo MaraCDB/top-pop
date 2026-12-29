@@ -41,6 +41,12 @@ export const SPEEDS = {
   room: { riding: 8.5, walking: 4.5 },
 };
 
+/**
+ * The roll to the north of the town that waits for a piece still to be made: it is no piece of the catalog.
+ */
+export const NEXT_ROLL: Pick<PieceSheet, 'id' | 'anchor'> = { id: 'next-roll', anchor: { x: 2, z: -33, angle: 90 } };
+
+const NEXT_ROLL_BLOCK: Point & Rectangle = { x: 1.56, z: 0, halfWidth: 2.6, halfDepth: 16 };
 const HIDDEN = 'hidden';
 const MAX_FRAME_SECONDS = 0.05;
 const PLAYER_RADIUS = 0.7;
@@ -78,6 +84,13 @@ export function openPieces(catalog: Catalog, unrolled: string[]): PieceSheet[] {
     .map(([, piece]) => piece);
 }
 
+/**
+ * Tells whether no piece of the catalog is still rolled up.
+ */
+export function isEveryPieceOpen(catalog: Catalog, unrolled: string[]): boolean {
+  return openPieces(catalog, unrolled).length === Object.keys(catalog.pieces).length;
+}
+
 function placeBlock(anchor: Anchor, point: Point, block: Block): Point & Block {
   const center = toWorld(anchor, point);
   if (isRound(block)) return { ...center, radius: block.radius };
@@ -90,7 +103,7 @@ function placeBlock(anchor: Anchor, point: Point, block: Block): Point & Block {
 }
 
 /**
- * Builds the walkable city: the smoothed outline of every open piece and the obstacles of nodes and places, without those whose current variant is `hidden`, and of the water.
+ * Builds the walkable city: the smoothed outline of every open piece and the obstacles of nodes and places, without those whose current variant is `hidden`, of the water and, when every piece is open, of the next roll.
  */
 export function buildCityArea(catalog: Catalog, unrolled: string[], variants: Record<string, string>): CityArea {
   const pieces = openPieces(catalog, unrolled);
@@ -101,7 +114,11 @@ export function buildCityArea(catalog: Catalog, unrolled: string[], variants: Re
     ),
     ...water.map((pool) => placeBlock(anchor, pool, pool)),
   ]);
-  return { kind: 'city', pieces: pieces.map(({ anchor, outline }) => ({ anchor, outline: smoothOutline(outline) })), obstacles };
+  return {
+    kind: 'city',
+    pieces: pieces.map(({ anchor, outline }) => ({ anchor, outline: smoothOutline(outline) })),
+    obstacles: isEveryPieceOpen(catalog, unrolled) ? [...obstacles, placeBlock(NEXT_ROLL.anchor, NEXT_ROLL_BLOCK, NEXT_ROLL_BLOCK)] : obstacles,
+  };
 }
 
 function roomBounds(place: PlaceSheet): Bounds {

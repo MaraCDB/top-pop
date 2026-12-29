@@ -76,6 +76,8 @@ export function interact(visitable: Visitable, state: GameState, catalog: Catalo
     }
     case 'roll':
       return interactWithRoll(id, state, catalog);
+    case 'next-roll':
+      return null;
   }
 }
 

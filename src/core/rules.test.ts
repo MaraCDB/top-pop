@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { playUntil } from './playthrough';
-import { availableChapter, cityLevel, isAreaOpen, isMet, isStoryOver, nextHelp, rollStatus, starsOf, unrollPiece } from './rules';
+import { availableChapter, cityLevel, isAreaOpen, isMet, isNextRollVisible, isStoryOver, nextHelp, rollStatus, starsOf, unrollPiece } from './rules';
 import { newGame } from './state';
 
 const catalog = threeStoriesCatalog();
@@ -88,6 +88,13 @@ describe('rolls', () => {
     expect(unrollPiece(start, catalog, 'wood')).toBe(start);
     expect(unrollPiece(woodOpen, catalog, 'wood')).toBe(woodOpen);
     expect(unrollPiece(start, catalog, 'town')).toBe(start);
+  });
+});
+
+describe('isNextRollVisible', () => {
+  it('is true only when no piece is left to open', () => {
+    expect([start, niloDone, woodOpen].map((state) => isNextRollVisible(state, catalog))).toEqual([false, false, false]);
+    expect(isNextRollVisible(unrollPiece(playUntil(catalog, woodOpen, { story: 'ines', chapter: 'ines-3' }), catalog, 'beach'), catalog)).toBe(true);
   });
 });
 

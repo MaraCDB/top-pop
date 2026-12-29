@@ -7,7 +7,7 @@ import { createBody, type Body } from './pick';
 import { shapes } from './shapes';
 import { ROLL_CENTRE, ROLL_RADIUS } from './shapes/props';
 
-export type RollStatus = 'locked' | 'ready';
+export type RollStatus = 'locked' | 'ready' | 'plain';
 
 export interface RollPose {
   front: number;
@@ -58,10 +58,10 @@ export function popTimes(count: number): number[] {
 }
 
 /**
- * Creates the rolled up carpet of a piece, at its anchor. A locked one has a padlock, which faces the camera on every side of the city; the ribbon of a ready one moves with `animate`.
+ * Creates the rolled up carpet of a piece, at its anchor. A locked one has a padlock, which faces the camera on every side of the city; the ribbon of a ready one moves with `animate`; a plain one has neither.
  * `untie` takes the ribbon away, from 0 to 1; `setPose` rolls the carpet and makes the roll vanish while the contents come up.
  */
-export function createRoll({ id, anchor }: PieceSheet, palette: Palette, status: RollStatus): Roll {
+export function createRoll({ id, anchor }: Pick<PieceSheet, 'id' | 'anchor'>, palette: Palette, status: RollStatus): Roll {
   const root = new Group();
   root.position.set(anchor.x, 0, anchor.z);
   root.rotation.y = (anchor.angle * Math.PI) / 180;
@@ -114,7 +114,7 @@ export function createRoll({ id, anchor }: PieceSheet, palette: Palette, status:
 
   return {
     root,
-    body: createBody(id, bakeParts(['carpet', 'lock'].flatMap(partsOf)).fill, axis.matrixWorld),
+    body: createBody(id, bakeParts((status === 'plain' ? ['carpet'] : ['carpet', 'lock']).flatMap(partsOf)).fill, axis.matrixWorld),
     setStatus,
     animate(seconds) {
       const beat = seconds * SWAYS_PER_SECOND * Math.PI * 2;

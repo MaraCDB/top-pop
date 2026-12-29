@@ -111,7 +111,7 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     expect(boundsOf(bodies.find(({ id }) => id === 'home')!).containsPoint(new Vector3(x, 1, z))).toBe(true);
   });
 
-  it.each([0, 180] as const)('draws a place with its front towards the viewer in a piece turned by %i degrees, also to tap it', async (angle) => {
+  it.each([0, 90, 180] as const)('draws a place with its front towards the viewer in a piece turned by %i degrees, also to tap it', async (angle) => {
     const source = tinyCatalog();
     source.pieces.town.anchor = { x: 100, z: 50, angle };
     const { id, at, shape, name } = source.places.home;
@@ -146,7 +146,7 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     for (const step of wood.groups.flat()) await step();
     const pictures = () => meshesOf(wood.root).filter(({ visible }) => visible).map(({ geometry }) => Array.from(geometry.getAttribute('position').array));
     const drawn = pictures();
-    const reveal = wood.reveal();
+    const reveal = wood.reveal(catalog.pieces.wood.show!.pop);
     expect(pictures()).not.toEqual(drawn);
 
     reveal.setFront(Infinity);
@@ -165,7 +165,7 @@ describe('createCity', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     expect(pools.length).toBeGreaterThan(0);
     expect(areLit()).toBe(true);
 
-    const reveal = wood.reveal();
+    const reveal = wood.reveal(catalog.pieces.wood.show!.pop);
     reveal.setRise(0.2);
     expect(areLit()).toBe(false);
     reveal.setRise(0.4);

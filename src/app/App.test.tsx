@@ -695,6 +695,24 @@ describe('App', () => {
       expect(screen.queryByRole('button', { name: texts.unroll })).toBeNull();
     });
 
+    it('of the piece still to be made only says so, and changes nothing', async () => {
+      game = createGame(catalog, storage, () => new Date());
+      game.change((state) => ({ ...state, unrolled: ['wood', 'beach'] }));
+      await play();
+      world.visitables = listVisitables(catalog, game.state);
+      const nextRoll = world.visitables.find(({ kind }) => kind === 'next-roll')!;
+      moveTo(nextRoll.front);
+      const { unrolled, stories } = game.state;
+      click(texts['look-at-roll']);
+      await act(async () => {});
+      wait();
+      expect(panel()!.textContent).toContain(texts['rolled-zone']);
+      expect(panel()!.textContent).toContain('Il prossimo pezzo è ancora in lavorazione.');
+      expect(screen.queryByRole('button', { name: texts.unroll })).toBeNull();
+      expect(world.unroll).not.toHaveBeenCalled();
+      expect(game.state).toMatchObject({ unrolled, stories });
+    });
+
     it('that is ready is saved open before the show, and nothing covers the show', async () => {
       await openRoll(readyCatalog);
       expect(panel()!.textContent).toContain(wood.readyLine);

@@ -1,6 +1,7 @@
 import { SHAPE_NAMES } from '../../core/names';
 import type { ShapeName } from '../../core/sheets';
 import type { ShapeBuilder } from '../kit';
+import { beachBall, beachTowel, beachUmbrella, boat, deckChair, pier, sandCastle, shell } from './beach';
 import { friendHouse, house, tower } from './buildings';
 import { flowerBench, flowerBuckets, flowerShelf, leafyPlant, wateringCan } from './flower-shop';
 import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
@@ -82,6 +83,14 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'flower-buckets': flowerBuckets,
   'watering-can': wateringCan,
   'leafy-plant': leafyPlant,
+  pier,
+  boat,
+  'beach-umbrella': beachUmbrella,
+  'beach-towel': beachTowel,
+  'deck-chair': deckChair,
+  'sand-castle': sandCastle,
+  'beach-ball': beachBall,
+  shell,
 };
 
 const hideable =

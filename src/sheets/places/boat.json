@@ -1,0 +1,12 @@
+{
+  "id": "boat",
+  "name": "Barca",
+  "kind": "soon",
+  "at": { "area": "beach", "x": 18.5, "z": 8 },
+  "door": { "x": 18.5, "z": 4.8 },
+  "shape": "boat",
+  "block": { "halfWidth": 2.9, "halfDepth": 1.95 },
+  "opens": {},
+  "lockedLine": "La barca è in riparazione: c'è ancora un buco grande come una pizza.",
+  "lines": []
+}

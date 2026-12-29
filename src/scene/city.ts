@@ -11,6 +11,7 @@ import { outlineMaterial, type Palette } from './palette';
 import { createBody, type Body } from './pick';
 import { shownPlants, type Quality } from './quality';
 import { createReveal, POP_LENGTH, type Reveal, type RisingVertices } from './reveal';
+import { createFoam, type Foam } from './sea';
 import { shapes } from './shapes';
 import { WINDMILL_HUB } from './shapes/props';
 import { LANTERN_FLAME, PARROT_NECK } from './shapes/wood';
@@ -27,7 +28,7 @@ export interface City {
   animate(seconds: number): void;
   showPlants(quality: Pick<Quality, 'trees'>): void;
   showOutlines(outlines: Quality['outlines'], at: Point): void;
-  reveal(): Reveal;
+  reveal(pop: string[]): Reveal;
 }
 
 interface Mover {
@@ -181,7 +182,7 @@ function drawCell({ parent, plantCount, scenery, plants }: Cell, palette: Palett
  * Prepares the drawing of some pieces of the city. Nothing is built until the `groups` of steps run, in order: ground, buildings, plants, objects, then the merge into square cells, which keeps few draw calls and lets the camera skip what it does not see.
  * The nodes that a look can change stay out of the cells, each with its own meshes: `applyLook` draws again those whose variant is new and tells whether there were any. The crown of the plants is the one of the starting look.
  * `bodies` fills up while the buildings are made. When the signal stops the work, the signs still being drawn are thrown away.
- * `reveal` hides everything and returns what brings it out again, for the show of a piece that unrolls.
+ * `reveal` hides everything and returns what brings it out again, for the show of a piece that unrolls: the things in `pop` come up one after another.
  */
 export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Palette, look: Look, signal: AbortSignal): City {
   const root = new Group();
@@ -192,6 +193,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
   const changeable = listChangeableNodes(catalog);
   const looseNodes: LooseNode[] = [];
   const halos: Mesh[] = [];
+  const foams: Foam[] = [];
   const grounds: BufferGeometry[] = [];
   let { variants } = look;
   let drawnCells: DrawnCell[] = [];
@@ -259,6 +261,13 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     pieceRoots.get(id)!.add(halo);
   }
 
+  function addFoam(piece: PieceSheet) {
+    const foam = createFoam(piece, palette);
+    if (!foam) return;
+    foams.push(foam);
+    pieceRoots.get(piece.id)!.add(foam.mesh);
+  }
+
   async function addSign(parent: Group, { geometry, sign }: Part) {
     const map = await createSignTexture(sign!);
     if (signal.aborted || !parent.parent) map.dispose();
@@ -316,6 +325,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
         ];
         grounds.push(...drawings.map(({ geometry }) => geometry));
         addHalo(piece);
+        addFoam(piece);
       },
     );
     buildings.push(
@@ -362,6 +372,7 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
     },
     animate(seconds) {
       for (const { pivot, turn } of turning) turn(pivot, seconds);
+      for (const foam of foams) foam.animate(seconds);
     },
     showPlants(quality) {
       for (const { fill, outline, stops, plantCount } of drawnCells) {
@@ -378,9 +389,9 @@ export function createCity(catalog: Catalog, pieces: PieceSheet[], palette: Pale
         if (outline) outline.visible = outlines === 'all' || (outlines === 'near' && bounds.distanceToPoint(player) < NEAR_OUTLINES);
       }
     },
-    reveal() {
+    reveal(pop) {
       const contents = drawnCells.flatMap((cell) => cell.contents);
-      const { setFront, setRise } = createReveal(grounds, contents, pieces.flatMap(({ show }) => show?.pop ?? []));
+      const { setFront, setRise } = createReveal(grounds, contents, pop);
       const moving = new Set([...grounds, ...contents.map(({ geometry }) => geometry)]);
       const extras: Mesh[] = [];
       root.traverse((node) => {

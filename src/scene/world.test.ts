@@ -1,8 +1,8 @@
-import { Mesh, Texture, Vector3, type Color, type PerspectiveCamera, type Scene } from 'three';
+import { InstancedMesh, Mesh, Texture, Vector3, type Color, MeshToonMaterial, type DataTexture, type MeshBasicMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { createGame, type Game } from '../app/game';
-import { distanceBetween } from '../core/geometry';
+import { distanceBetween, toWorld } from '../core/geometry';
 import { BASE_LOOK } from '../core/look';
 import { buildCityArea, isWayClear, openPieces } from '../core/movement';
 import type { Spot, Step } from '../core/sheets';
@@ -14,6 +14,7 @@ import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { listHiddenPlants } from './city';
 import { createPlaceView } from './place-view';
+import { slotCoordinate } from './palette';
 import { startingQuality } from './quality';
 import { LANTERN_FLAME } from './shapes/wood';
 import { createSignTexture } from './sign-texture';
@@ -1123,6 +1124,9 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     const readyCatalog = { ...catalog, pieces: { ...catalog.pieces, wood: { ...catalog.pieces.wood, opens: { cityLevel: 0 } } } };
     const nearRoll: Spot = { area: 'town', x: 46, z: 0 };
     const inWood: Spot = { area: 'wood', x: 12, z: 0 };
+    const SUMMER = new Date(2027, 6, 15);
+    const WINTER = new Date(2026, 11, 29);
+    const flockColors = () => scene.children.flatMap((node) => (node instanceof InstancedMesh ? [(node.material as MeshBasicMaterial).color.getHexString()] : []));
     const setCalm = (calm: boolean) => game.change((state) => ({ ...state, settings: { ...state.settings, calm } }));
     const openWood = () => game.change((state) => unrollPiece(state, game.catalog, 'wood'));
     const shows = () => events.filter(({ type }) => type === 'unrolling' || type === 'unrolled').map(({ type }) => type);
@@ -1340,6 +1344,173 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
       world.unroll('wood');
       world.unroll('moon');
       expect(shows()).toEqual([]);
+    });
+
+    it('lets the yellow birds go in the wood, in winter too', async () => {
+      game = createGame(readyCatalog, new FakeStorage(), () => WINTER);
+      game.change((state) => ({ ...state, where: nearRoll }));
+      const world = await openPrepared();
+      openWood();
+      world.unroll('wood');
+      play(world, 1);
+      expect(flockColors()).toEqual(['ffb020']);
+      await playShow(world);
+      expect(flockColors()).toEqual([]);
+    });
+
+    describe('the last one, the beach', () => {
+      const lastCatalog = { ...catalog, pieces: { ...catalog.pieces, beach: { ...catalog.pieces.beach, opens: { cityLevel: 0 } } } };
+      const nearBeach: Spot = { area: 'town', x: -46, z: 0 };
+      const onBeach: Spot = { area: 'beach', x: 12, z: 0 };
+      const northOfTown: Spot = { area: 'town', x: 2, z: -26 };
+      const openBeach = () => game.change((state) => unrollPiece(state, game.catalog, 'beach'));
+      const nextRolls = (world: World) => world.visitables.filter(({ kind }) => kind === 'next-roll').map(({ id }) => id);
+      const nextRollInScene = () => scene.children.filter(({ position }) => position.x === 2 && position.z === -33);
+
+      function startAt(date: Date, unrolled: string[] = ['wood'], where = nearBeach) {
+        game = createGame(lastCatalog, new FakeStorage(), () => date);
+        game.change((state) => ({ ...state, unrolled, where }));
+      }
+
+      async function startShow(): Promise<{ world: World; added: Object3D[] }> {
+        const world = await openPrepared();
+        openBeach();
+        const before = [...scene.children];
+        world.unroll('beach');
+        play(world, 1);
+        return { world, added: scene.children.filter((node) => !before.includes(node)) };
+      }
+
+      it('ends its show with the wave in summer, that is freed, and then the next roll waits to the north', async () => {
+        startAt(SUMMER);
+        const { world, added } = await startShow();
+        const [wave] = added.filter((node) => node instanceof Mesh);
+        const freed = vi.fn();
+        wave.geometry.addEventListener('dispose', freed);
+        expect(added).toHaveLength(2);
+        expect(flockColors()).toEqual([]);
+        expect(nextRollInScene()).toEqual([]);
+
+        await playShow(world);
+        expect(freed).toHaveBeenCalledOnce();
+        expect(scene.children).not.toContain(wave);
+        expect(nextRollInScene()).toHaveLength(1);
+        expect(nextRolls(world)).toEqual(['next-roll']);
+        expect(rolls(world)).toEqual([]);
+        world.goTo(onBeach);
+        play(world, 6);
+        expect(distanceBetween(world.status.where, onBeach)).toBeLessThan(0.5);
+      });
+
+      it('ends its show with the gulls in winter, that are freed also when a tap ends it', async () => {
+        startAt(WINTER);
+        const { world, added } = await startShow();
+        const [gulls] = added.filter((node) => node instanceof InstancedMesh);
+        const freed = vi.fn();
+        gulls.geometry.addEventListener('dispose', freed);
+        expect(flockColors()).toEqual(['7f93b2']);
+
+        play(world, 3);
+        world.skipShow();
+        expect(shows()).toEqual(['unrolling', 'unrolled']);
+        expect(freed).toHaveBeenCalledOnce();
+        expect(flockColors()).toEqual([]);
+        expect(nextRollInScene()).toHaveLength(1);
+      });
+
+      it.each([
+        ['summer', SUMMER],
+        ['winter', WINTER],
+      ])('has neither wave nor gulls in a calm game, in %s', async (_, date) => {
+        startAt(date);
+        const world = await openPrepared();
+        setCalm(true);
+        openBeach();
+        const before = [...scene.children];
+        world.unroll('beach');
+        world.frame(FRAME);
+        const added = scene.children.filter((node) => !before.includes(node));
+
+        expect(shows()).toEqual(['unrolling', 'unrolled']);
+        expect(added.filter((node) => node instanceof Mesh)).toEqual([]);
+        expect(nextRollInScene()).toHaveLength(1);
+      });
+
+      it('has the next roll from the start and after a lost graphics context, but never in a room', async () => {
+        startAt(SUMMER, ['wood', 'beach'], northOfTown);
+        const world = await open();
+        const saved = game.state;
+        expect(nextRollInScene()).toHaveLength(1);
+
+        canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+        canvas.dispatchEvent(new Event('webglcontextrestored'));
+        await settle();
+        world.frame(FRAME);
+        expect(nextRollInScene()).toHaveLength(1);
+        expect(nextRolls(world)).toEqual(['next-roll']);
+        expect(game.state.unrolled).toEqual(saved.unrolled);
+
+        game.change((state) => ({ ...state, where: parkEntry }));
+        world.frame(FRAME);
+        expect(nextRollInScene().map(({ visible }) => visible)).toEqual([false]);
+      });
+
+      it('sends the player in front of the next roll that was tapped, and never into it', async () => {
+        startAt(SUMMER, ['wood', 'beach'], { ...northOfTown, x: 8, z: -20 });
+        const world = await open();
+        tap(world.project({ area: 'town', x: 2, z: -33 }, 1));
+        expect(events).toEqual([{ type: 'tapped', target: { kind: 'next-roll', id: 'next-roll' } }]);
+        play(world, 4);
+        expect(events[1]).toEqual({ type: 'arrived', target: { kind: 'next-roll', id: 'next-roll' } });
+
+        world.steer({ x: 0, z: -1 });
+        play(world, 2);
+        expect(world.status.where.z).toBeGreaterThan(-31.96);
+      });
+
+      it('closes the umbrellas and whitens the sand when the winter comes to the open beach', async () => {
+        let today = new Date(2026, 11, 20, 23, 59);
+        game = createGame(lastCatalog, new FakeStorage(), () => today);
+        game.change((state) => ({ ...state, unrolled: ['wood', 'beach'], where: onBeach }));
+        const world = await open();
+        const umbrella = catalog.pieces.beach.nodes.find(({ id }) => id === 'beach-umbrella-4')!;
+        const { x, z } = toWorld(catalog.pieces.beach.anchor, umbrella);
+        const canopyWidth = () => {
+          const reaches = [0];
+          const corner = new Vector3();
+          scene.updateMatrixWorld();
+          scene.traverse((node) => {
+            if (!(node instanceof Mesh) || node instanceof InstancedMesh || !node.visible) return;
+            const positions = node.geometry.getAttribute('position');
+            for (let index = 0; index < positions.count; index += 1) {
+              corner.fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld);
+              const reach = Math.hypot(corner.x - x, corner.z - z);
+              if (reach < 1.9 && corner.y > 2 && corner.y < 3) reaches.push(reach);
+            }
+          });
+          return Math.max(...reaches);
+        };
+        const sandColor = () => {
+          const colors = new Set<string>();
+          scene.traverse((node) => {
+            const map = node instanceof Mesh && node.material instanceof MeshToonMaterial ? (node.material.map as DataTexture | null) : null;
+            if (!map?.image?.data) return;
+            const start = Math.floor(slotCoordinate('beach-sand') * map.image.width) * 4;
+            colors.add([...(map.image.data as Uint8ClampedArray)].slice(start, start + 3).map((value) => value.toString(16).padStart(2, '0')).join(''));
+          });
+          return [...colors];
+        };
+        expect(canopyWidth()).toBeGreaterThan(1.5);
+        expect(sandColor()).toEqual([BASE_LOOK.palette['beach-sand'].slice(1)]);
+
+        today = new Date(2026, 11, 21);
+        world.frame(FRAME);
+        await settle();
+        world.frame(FRAME);
+        expect(world.status.where).toEqual(onBeach);
+        expect(canopyWidth()).toBeLessThan(0.8);
+        expect(sandColor()).toEqual(['eef4f7']);
+      });
     });
   });
 });

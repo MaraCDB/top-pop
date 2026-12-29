@@ -1,3 +1,4 @@
+import { Mesh } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { woodPiece } from '../test/wood-piece';
 import { createPalette } from './palette';
@@ -44,6 +45,20 @@ describe('createUnrollShow', () => {
     expect(asked).toBeGreaterThan(30);
     expect(asked).toBeLessThan(3.9 / STEP);
     expect(play(2)).toBe(0);
+  });
+
+  it('ends with any finale: it plays from the first moment to the last, and is freed when the show finishes', () => {
+    const finale = { mesh: new Mesh(), fly: vi.fn(), dispose: vi.fn() };
+    const show = createUnrollShow(LENGTH, createRoll(woodPiece(), createPalette(), 'ready'), { setFront: vi.fn(), setRise: vi.fn() }, finale);
+    show.advance(STEP);
+    expect(finale.fly).toHaveBeenLastCalledWith(0);
+    expect(show.isOver).toBe(false);
+    show.advance(Infinity);
+    expect(finale.fly).toHaveBeenLastCalledWith(1);
+    expect(show.isOver).toBe(true);
+    expect(finale.dispose).not.toHaveBeenCalled();
+    show.finish();
+    expect(finale.dispose).toHaveBeenCalledOnce();
   });
 
   it('leaves the piece complete also when it is stopped halfway', () => {

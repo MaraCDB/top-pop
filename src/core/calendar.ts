@@ -1,4 +1,4 @@
-import type { SeasonId } from './sheets';
+import type { PieceSheet, SeasonId, UnrollShow } from './sheets';
 
 const SEASON_STARTS: { season: SeasonId; from: number }[] = [
   { season: 'winter', from: 1221 },
@@ -13,6 +13,13 @@ const SEASON_STARTS: { season: SeasonId; from: number }[] = [
 export function seasonOf(date: Date): SeasonId {
   const day = (date.getMonth() + 1) * 100 + date.getDate();
   return SEASON_STARTS.find(({ from }) => day >= from)?.season ?? 'winter';
+}
+
+/**
+ * Returns the show that opens a piece in a season: in winter its winter show, when it has one, otherwise the usual one. It is undefined when the piece opens without a show.
+ */
+export function chooseShow({ show, winterShow }: Pick<PieceSheet, 'show' | 'winterShow'>, season: SeasonId): UnrollShow | undefined {
+  return season === 'winter' ? (winterShow ?? show) : show;
 }
 
 /**

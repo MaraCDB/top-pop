@@ -116,6 +116,27 @@ describe('shapes', () => {
     expect(slotsOf(shapes.tree({ crown: 'green' }))).toEqual(new Set(['wood', 'leaves']));
   });
 
+  it('opens the umbrella of the beach, and closes it under a little snow in winter', () => {
+    const umbrella = (crown: Crown) => shapes['beach-umbrella']({ crown, color: 'coral' });
+    const widthOf = (crown: Crown) => boundsOf(umbrella(crown)).max.x;
+    const isSnowOnTop = (crown: Crown) => {
+      const highest = umbrella(crown).reduce((best, item) => (boundsOf([item]).max.y > boundsOf([best]).max.y ? item : best));
+      return highest.slot === 'white';
+    };
+
+    expect(widthOf('green')).toBeGreaterThan(1.5);
+    expect([widthOf('blossom'), widthOf('autumn')]).toEqual([widthOf('green'), widthOf('green')]);
+    expect(widthOf('snow')).toBeLessThan(0.7);
+    expect(isSnowOnTop('snow')).toBe(true);
+    expect(slotsOf(umbrella('snow'))).toContain('coral');
+  });
+
+  it('keeps the pier low, so that feet and wheels stay on it', () => {
+    const boards = shapes.pier({ crown: 'green' }).filter(({ slot }) => slot === 'butter' || slot === 'sand');
+
+    expect(boundsOf(boards).max.y).toBeCloseTo(0.1, 2);
+  });
+
   it.each(['windmill', 'roundabout-star', 'roll'] as const)('splits %s into groups that move apart', (name) => {
     const whole = shapes[name]({ crown: 'green' });
     const groups = VARIANTS[name]!.map((variant) => shapes[name]({ crown: 'green', variant }));
@@ -209,6 +230,9 @@ describe('shapes', () => {
     { name: 'notice-board', halfWidth: 1.2, halfDepth: 0.4 },
     { name: 'roundabout-star', halfWidth: 2.6, halfDepth: 2.6 },
     { name: 'windmill', halfWidth: 0.9, halfDepth: 0.9 },
+    { name: 'boat', halfWidth: 2.9, halfDepth: 1.95 },
+    { name: 'sand-castle', halfWidth: 0.9, halfDepth: 0.9 },
+    { name: 'beach-ball', halfWidth: 0.5, halfDepth: 0.5 },
   ] as const)('keeps $name $variant inside its obstacle, below the height of a walker', ({ name, halfWidth, halfDepth, ...rest }) => {
     const variant = 'variant' in rest ? rest.variant : undefined;
     const footprint = footprintOf(shapes[name]({ crown: 'green', variant, label: 'Prova' }));

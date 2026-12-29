@@ -1,13 +1,13 @@
 import { findZone, listZones, roomSize, type Zone } from './areas';
 import { distanceBetween, toLocal, toWorld } from './geometry';
-import { buildRoomArea, findFreePoint, openPieces, staysOnCarpet, type CityArea } from './movement';
-import { isAreaOpen } from './rules';
+import { buildRoomArea, findFreePoint, NEXT_ROLL, openPieces, staysOnCarpet, type CityArea } from './movement';
+import { isAreaOpen, isNextRollVisible } from './rules';
 import type { Anchor, Block, Catalog, GuestName, PieceSheet, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
 import { newGame, type GameState } from './state';
 import { residentSpot, scenesInProgress, stepsInProgress } from './story';
 
 export interface Visitable {
-  kind: 'place' | 'friend-house' | 'roll' | 'resident' | 'object' | 'node' | 'order';
+  kind: 'place' | 'friend-house' | 'roll' | 'next-roll' | 'resident' | 'object' | 'node' | 'order';
   id: string;
   front: Spot;
   isNeeded?: true;
@@ -102,7 +102,7 @@ export function frontOf({ x, z, block }: Point & { block: Block }, anchor?: Anch
 /**
  * Returns the spot where the player stops in front of a piece still rolled up: on the starting piece, just before the edge where the roll waits.
  */
-export function frontOfRoll({ anchor }: PieceSheet, catalog: Catalog): Spot {
+export function frontOfRoll({ anchor }: Pick<PieceSheet, 'anchor'>, catalog: Catalog): Spot {
   const [start] = openPieces(catalog, []);
   return { area: start.id, ...toLocal(start.anchor, toWorld(anchor, IN_FRONT_OF_ROLL)) };
 }
@@ -187,7 +187,7 @@ function visitActor({ kind, id, at, isNeeded }: Actor, { pieces }: Catalog): Vis
 }
 
 /**
- * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the rolls of the pieces still closed, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. In a room and on a balcony the nodes with a sentence, the doors, the stairs and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
+ * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the rolls of the pieces still closed or, when none is left, the next roll, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. In a room and on a balcony the nodes with a sentence, the doors, the stairs and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
  * `variants` are the ones of the look in force: what they hide is left out, and what a step needs is marked with `isNeeded`.
  */
 export function listVisitables(catalog: Catalog, state: GameState, variants: Record<string, string> = {}): Visitable[] {
@@ -199,6 +199,7 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
   const rolls = Object.values(catalog.pieces)
     .filter((piece) => !open.includes(piece))
     .map((piece): Visitable => ({ kind: 'roll', id: piece.id, front: frontOfRoll(piece, catalog) }));
+  const nextRolls: Visitable[] = isNextRollVisible(state, catalog) ? [{ kind: 'next-roll', id: NEXT_ROLL.id, front: frontOfRoll(NEXT_ROLL, catalog) }] : [];
   const inPieces = open.flatMap((piece) => [
     ...withLook(places.filter(({ at }) => at.area === piece.id)).map(visitPlace),
     ...withLook(piece.nodes).flatMap((node) => (used.has(node.id) ? visitUsableNode(piece.id, false, true, node, piece.anchor) : (visitNode(piece.id, node, piece.anchor) ?? []))),
@@ -212,7 +213,7 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
   const puzzles = scenesInProgress(state, catalog).flatMap(({ story, step }): Visitable[] =>
     step.kind === 'order' ? [{ kind: 'order', id: story, front: step.guide, isNeeded: true }] : [],
   );
-  return [...inPieces, ...rolls, ...inRooms, ...listActors(catalog, state).map((actor) => visitActor(actor, catalog)), ...puzzles];
+  return [...inPieces, ...rolls, ...nextRolls, ...inRooms, ...listActors(catalog, state).map((actor) => visitActor(actor, catalog)), ...puzzles];
 }
 
 /**

@@ -1,7 +1,12 @@
-import { MathUtils } from 'three';
-import type { Flock } from './particles';
+import { MathUtils, type Mesh } from 'three';
 import type { Reveal } from './reveal';
 import { rollPose, type Roll } from './roll';
+
+export interface Finale {
+  mesh: Mesh;
+  fly(share: number): void;
+  dispose(): void;
+}
 
 export interface UnrollShow {
   readonly front: number;
@@ -17,15 +22,15 @@ const FLIGHT_SECONDS = 2.6;
 const SHADOW_SECONDS = 1 / 15;
 
 /**
- * Plays the show of a piece already drawn: the ribbon comes off, the carpet unrolls along its `length`, the contents come up and the flock, if there is one, flies away.
+ * Plays the show of a piece already drawn: the ribbon comes off, the carpet unrolls along its `length`, the contents come up and the finale, if there is one, plays: birds that fly away or a wave.
  * `advance` tells whether the shadows must be drawn again; with `Infinity` the show goes straight to its end. `front` is how far the carpet reaches.
- * `finish` leaves the piece complete, at any moment of the show, and frees the roll and the flock.
+ * `finish` leaves the piece complete, at any moment of the show, and frees the roll and the finale.
  */
-export function createUnrollShow(length: number, roll: Roll, reveal: Reveal, flock: Flock | null): UnrollShow {
+export function createUnrollShow(length: number, roll: Roll, reveal: Reveal, finale: Finale | null): UnrollShow {
   let time = 0;
   let shadowAge = 0;
   let pose = rollPose(0, length);
-  let flight = flock ? 0 : 1;
+  let flight = finale ? 0 : 1;
 
   return {
     get front() {
@@ -47,9 +52,9 @@ export function createUnrollShow(length: number, roll: Roll, reveal: Reveal, flo
       roll.setPose(pose);
       reveal.setFront(pose.rise > 0 ? Infinity : pose.front);
       reveal.setRise(pose.rise);
-      if (flock) {
+      if (finale) {
         flight = MathUtils.clamp((rolling - UNROLL_SECONDS) / FLIGHT_SECONDS, 0, 1);
-        flock.fly(flight);
+        finale.fly(flight);
       }
       if (!wasMoving || (pose.rise < 1 && shadowAge < SHADOW_SECONDS)) return false;
       shadowAge = 0;
@@ -59,7 +64,7 @@ export function createUnrollShow(length: number, roll: Roll, reveal: Reveal, flo
       reveal.setFront(Infinity);
       reveal.setRise(1);
       roll.dispose();
-      flock?.dispose();
+      finale?.dispose();
     },
   };
 }

@@ -11,7 +11,7 @@ const KERB_WIDTH = STREET_WIDTH + 0.9;
 export const CARPET_THICKNESS = 2;
 const CARPET_BEVEL = 0.5;
 const STREET_SPACING = 0.5;
-const HEIGHTS = { sand: 0.01, path: 0.02, water: 0.03, kerb: 0.03, asphalt: 0.07, marking: 0.11 };
+export const HEIGHTS = { sand: 0.01, path: 0.02, water: 0.03, foam: 0.05, kerb: 0.03, asphalt: 0.07, marking: 0.11 };
 const DASH = { every: 6, length: 3, width: 0.28 };
 const JUNCTION_REACH = 1.6;
 const JUNCTION_CLEARANCE = 4;
@@ -60,15 +60,28 @@ function cutAlong(points: Vector2[], depthInside: (point: Vector2) => number): V
   });
 }
 
-function layWater({ x, z, halfWidth, halfDepth }: Pool, top: Vector2[]): Part {
+function outlinePool({ x, z, halfWidth, halfDepth }: Pool, top: Vector2[]): Vector2[] {
   const sides = [
     (point: Vector2) => point.x - (x - halfWidth),
     (point: Vector2) => x + halfWidth - point.x,
     (point: Vector2) => point.y + z + halfDepth,
     (point: Vector2) => halfDepth - z - point.y,
   ];
-  const surface = new ShapeGeometry(new Shape(sides.reduce(cutAlong, top)));
-  return part(surface, 'water', [0, HEIGHTS.water, 0], { ...FLAT, rotation: LYING });
+  return sides.reduce(cutAlong, top);
+}
+
+const edgeOf = ({ outline }: Pick<PieceSheet, 'outline'>) => smoothOutline(outline).map(([x, z]) => new Vector2(x, -z));
+
+/**
+ * Returns the outline of each rectangle of water of a piece, cut along the flat top of its carpet, as points (x, -z).
+ */
+export function waterOutlines(piece: Pick<PieceSheet, 'outline' | 'water'>): Vector2[][] {
+  const top = flatTop(edgeOf(piece));
+  return (piece.water ?? []).map((pool) => outlinePool(pool, top));
+}
+
+function layWater(outline: Vector2[]): Part {
+  return part(new ShapeGeometry(new Shape(outline)), 'water', [0, HEIGHTS.water, 0], { ...FLAT, rotation: LYING });
 }
 
 function flattenJoint(geometry: BufferGeometry): void {
@@ -144,18 +157,15 @@ function layPath(place: PlaceSheet, streetPoints: StreetPoint[]): Part {
 /**
  * Returns the pieces of work that build the ground of a carpet: the carpet itself with its water, one street at a time, then crossings and paths to the doors. A place that is not a shop has a path as long as the way to the street, and a crossing there. A piece that opens later is flat on the side of its anchor, where it meets the city, and one that is not grass lies just above the grass of the city, under its streets.
  */
-export function groundWork({ outline, streets, opens, ground = 'grass', water = [] }: PieceSheet, places: PlaceSheet[]): (() => Part[])[] {
+export function groundWork(piece: PieceSheet, places: PlaceSheet[]): (() => Part[])[] {
+  const { streets, opens, ground = 'grass' } = piece;
   const samples = streets.map((street) => sampleStreet(street, STREET_SPACING));
   const streetPoints = samples.flat();
   const junctions = findJunctions(streets, samples);
   const hasStreets = streetPoints.length > 0;
   const crossings = hasStreets ? places.filter((place) => !isShopHouse(place)).map(({ door }) => nearestOf(streetPoints, door)) : [];
   return [
-    () => {
-      const edge = smoothOutline(outline).map(([x, z]) => new Vector2(x, -z));
-      const top = flatTop(edge);
-      return [carpet(edge, ground, isRolledAtFirst({ opens })), ...water.map((pool) => layWater(pool, top))];
-    },
+    () => [carpet(edgeOf(piece), ground, isRolledAtFirst({ opens })), ...waterOutlines(piece).map(layWater)],
     ...samples.filter((points) => points.length > 0).map((points) => () => paveStreet(points, junctions, crossings)),
     () => [...crossings.flatMap(paintCrossing), ...(hasStreets ? places.map((place) => layPath(place, streetPoints)) : [])],
   ];
