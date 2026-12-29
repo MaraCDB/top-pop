@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-28-flower-shop-design.md`. In caso di dubbio vince la spec.
 
-Stato: **bozza, aspetta il sì di Mara**. Prima del sì non si scrive codice.
+Stato: **approvato da Mara il 29 dicembre 2026**, con le proposte alle tre domande del disegno. Si comincia dal gruppo 1.
 
 ## In breve, per Mara
 
@@ -21,7 +21,6 @@ Stato: **bozza, aspetta il sì di Mara**. Prima del sì non si scrive codice.
 
 **Quando servirà una tua risposta**
 
-- Adesso: le tre domande della sezione 6 del disegno e il sì a disegno e piano.
 - Fine del gruppo 1: il sì a pubblicare, poi la prova sul Pocophone.
 - Fine del gruppo 2: lo stesso.
 

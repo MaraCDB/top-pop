@@ -1,6 +1,6 @@
 # Il vaso di Vasco in città: disegno
 
-28 dicembre 2026. Stato: **bozza, aspetta il sì di Mara**. Prima del sì non si scrive codice.
+28 dicembre 2026. Stato: **approvato da Mara il 29 dicembre 2026**.
 
 Si legge insieme alla spec della città, `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`, che resta valida per tutto quello che qui non cambia. Il piano è in `docs/superpowers/plans/2026-12-28-flower-shop.md`.
 
@@ -103,7 +103,9 @@ Da Mara, il 27 e 28 dicembre 2026. Non si richiede.
 - Il nome Fiorenza.
 - Prima i fiori, poi Top-Pet, che si aprirà dalla cuccia in casa: la cuccia si aggiunge nel piano di Top-Pet.
 
-## 6. Che cosa deve approvare Mara
+## 6. Che cosa ha approvato Mara
+
+Il 29 dicembre 2026 Mara ha approvato il piano: valgono le proposte alle tre domande e tutto l'elenco che segue.
 
 ### Tre domande
 
