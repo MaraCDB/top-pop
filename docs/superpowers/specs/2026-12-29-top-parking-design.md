@@ -1,6 +1,6 @@
 # Top Parking in città: disegno
 
-29 dicembre 2026. Stato: **da approvare**.
+29 dicembre 2026. Stato: **approvato da Mara il 29 dicembre 2026**.
 
 Si legge insieme alla spec della città, `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`, e al disegno del negozio di Vasco, `docs/superpowers/specs/2026-12-28-flower-shop-design.md`, che ha già costruito la strada per i giochi ospiti.
 
@@ -83,9 +83,9 @@ Da Mara, il 29 dicembre 2026:
 - il gioco resta anche nel Lab, e il suo sorgente sta solo in `../top-parking`;
 - la difficoltà è approvata e i livelli non si toccano.
 
-## 6. Che cosa propongo io
+## 6. Proposte approvate da Mara
 
-Un sì al disegno approva anche questi punti:
+Il 29 dicembre 2026 Mara ha approvato anche questi punti:
 
 1. il tasto indietro del telefono, come in 4.4, anche per Vasco;
 2. il cartello chiuso con una frase prima della missione, e sempre aperto dopo;
