@@ -1,0 +1,45 @@
+.measure {
+  position: fixed;
+  top: 45%;
+  left: max(8px, env(safe-area-inset-left));
+  z-index: 1;
+  width: 160px;
+  max-height: 50%;
+  overflow: hidden;
+  transform: translateY(-50%);
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #23264de6;
+  color: #fff;
+  font: 11px/1.3 monospace;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+@media (max-height: 480px) {
+  .measure {
+    top: 168px;
+    width: 300px;
+    max-height: calc(100% - 228px);
+    transform: none;
+    column-count: 2;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 600px) and (pointer: fine) {
+  .measure {
+    top: 40px;
+    left: 160px;
+    width: 640px;
+    transform: none;
+    column-count: 4;
+  }
+}
+
+.signs {
+  z-index: 2;
+}

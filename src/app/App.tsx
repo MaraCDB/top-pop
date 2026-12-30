@@ -3,6 +3,7 @@ import { describeVisit } from '../core/lines';
 import type { GuestName, Point } from '../core/sheets';
 import type { Sign } from '../core/signs';
 import type { Visitable } from '../core/spots';
+import type { World } from '../scene/world';
 import { openStorage } from '../save/storage';
 import { BackToLab } from '../ui/BackToLab';
 import { CatchesPage } from '../ui/CatchesPage';
@@ -47,9 +48,10 @@ interface AppProps {
   game: Game;
   storage?: Storage | null;
   installer?: Installer | null;
+  onCity?: (world: World, canvas: HTMLCanvasElement) => () => void;
 }
 
-export function App({ game, storage = openStorage(), installer = null }: AppProps) {
+export function App({ game, storage = openStorage(), installer = null, onCity }: AppProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [controls] = useState(createControls);
   const [isTouch] = useState(hasTouch);
@@ -124,6 +126,8 @@ export function App({ game, storage = openStorage(), installer = null }: AppProp
   useEffect(() => controls.listenToKeyboard(), [controls]);
 
   useEffect(() => onBrowserBarsChange(setHasBars), []);
+
+  useEffect(() => (world ? onCity?.(world, canvas.current!) : undefined), [world]);
 
   useLayoutEffect(() => {
     if (screen === 'stale') return controls.connect({ steer() {}, confirm: continueHere, cancel() {} });

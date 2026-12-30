@@ -1,7 +1,7 @@
 import './app/fonts.css';
 import './ui/frame.css';
 import './ui/interface.css';
-import { render } from 'preact';
+import { render, type ComponentProps } from 'preact';
 import { App } from './app/App';
 import { dropLeftoverEntry } from './app/back-button';
 import { loadCatalog } from './app/catalog';
@@ -12,16 +12,20 @@ import { openStorage } from './save/storage';
 
 const installer = createInstaller();
 
-function startGame(storage: Storage | null, now: () => Date): Game {
+function startGame(storage: Storage | null, now: () => Date, extras: Pick<ComponentProps<typeof App>, 'installer' | 'onCity'> = { installer }): Game {
   const game = createGame(loadCatalog(), storage, now, prefersLessMotion());
-  render(<App game={game} storage={storage} installer={installer} />, document.getElementById('app')!);
+  render(<App game={game} storage={storage} {...extras} />, document.getElementById('app')!);
   return game;
 }
 
 dropLeftoverEntry();
 
-if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview')) {
+const query = new URLSearchParams(window.location.search);
+
+if (import.meta.env.DEV && query.has('preview')) {
   void import('./preview').then(({ openPreview, previewClock, previewStorage }) => openPreview(startGame(previewStorage(openStorage()), previewClock)));
+} else if (query.has('fps')) {
+  void import('./measure').then(({ measureCity, measureStorage }) => startGame(measureStorage(loadCatalog()), () => new Date(), { installer: null, onCity: measureCity }));
 } else {
   startGame(openStorage(), () => new Date());
 }
