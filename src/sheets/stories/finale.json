@@ -1,0 +1,147 @@
+{
+  "id": "finale",
+  "kind": "finale",
+  "leader": "ines",
+  "signObject": "screen",
+  "signAt": { "area": "beach", "x": 6.5, "z": 11.7 },
+  "chapters": [
+    {
+      "id": "finale-1",
+      "title": "Il cinema sulla spiaggia",
+      "condition": { "unrolled": "beach" },
+      "time": "night",
+      "steps": [
+        {
+          "id": "cinema-ines",
+          "kind": "talk",
+          "goal": "Vai da Ines sulla spiaggia: ha un’idea per questa sera.",
+          "hints": ["La spiaggia è in fondo alla strada, a sinistra della città.", "Ines è sulla sabbia, sopra il molo, vicino a due pali di legno."],
+          "guide": { "area": "beach", "x": 8.2, "z": 10.3 },
+          "cast": [
+            { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
+            { "resident": "teo", "at": { "area": "beach", "x": 12.9, "z": 11.2 } },
+            { "resident": "nilo", "at": { "area": "beach", "x": 13, "z": 9 } },
+            { "resident": "baker", "at": { "area": "beach", "x": 3.6, "z": 9.6 } },
+            { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
+            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 6.4 } },
+            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+          ],
+          "resident": "ines",
+          "lines": [
+            "Eccoti! Ho un’idea: guardiamo il film della mia cassetta qui, davanti al mare vero.",
+            "L’ho copiato su due bobine: con il proiettore diventa grande come una casa.",
+            "Sono venuti tutti: Teo, Nilo, Duilio, Pia, Rocco e Fiorenza.",
+            "Però il telo è per terra e le sedie sono ancora chiuse. Prepariamo il cinema insieme?"
+          ]
+        },
+        {
+          "id": "cinema-cloth",
+          "kind": "use",
+          "goal": "Tira su il telo bianco del cinema, tra i due pali.",
+          "hints": ["Il telo è piegato sulla sabbia, accanto a Ines.", "Mettiti in mezzo ai due pali di legno con la pallina gialla."],
+          "guide": { "area": "beach", "x": 9.25, "z": 10.95 },
+          "cast": [
+            { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
+            { "resident": "teo", "at": { "area": "beach", "x": 12.9, "z": 11.2 } },
+            { "resident": "nilo", "at": { "area": "beach", "x": 13, "z": 9 } },
+            { "resident": "baker", "at": { "area": "beach", "x": 3.6, "z": 9.6 } },
+            { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
+            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 6.4 } },
+            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+          ],
+          "node": "beach-screen",
+          "changes": [{ "node": "beach-screen", "variant": "hung" }],
+          "line": "Oh, issa! Il telo sale e si gonfia come una vela. Per fortuna non parte."
+        },
+        {
+          "id": "cinema-lead",
+          "kind": "find",
+          "goal": "Il proiettore è senza corrente: cerca la prolunga arancione sulla spiaggia.",
+          "hints": ["Passa dietro al proiettore e vai verso gli ombrelloni.", "Guarda vicino al pallone a spicchi, dall’altra parte del molo."],
+          "guide": { "area": "beach", "x": 10, "z": 0 },
+          "cast": [
+            { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
+            { "resident": "teo", "at": { "area": "beach", "x": 12.9, "z": 11.2 } },
+            { "resident": "nilo", "at": { "area": "beach", "x": 13, "z": 9 } },
+            { "resident": "baker", "at": { "area": "beach", "x": 11.1, "z": 4.3 } },
+            { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
+            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 6.4 } },
+            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+          ],
+          "object": "extension-lead",
+          "shape": "extension-lead",
+          "at": { "area": "beach", "x": 13.2, "z": -3.2 },
+          "changes": [{ "node": "beach-projector", "variant": "plugged" }],
+          "line": "Trovata! Un granchio la usava come altalena. Adesso il proiettore ha la corrente."
+        },
+        {
+          "id": "cinema-chairs",
+          "kind": "order",
+          "goal": "Sistema le file del cinema, così tutti vedono il film.",
+          "hints": ["Se uno alto si siede davanti, chi è piccolo vede solo la sua schiena.", "Le sedie piccole vanno vicino al telo. Il proiettore va dietro a tutti."],
+          "guide": { "area": "beach", "x": 11.4, "z": -0.5 },
+          "cast": [
+            { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
+            { "resident": "teo", "at": { "area": "beach", "x": 12.9, "z": 11.2 } },
+            { "resident": "nilo", "at": { "area": "beach", "x": 13, "z": 9 } },
+            { "resident": "baker", "at": { "area": "beach", "x": 11.1, "z": 4.3 } },
+            { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
+            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 6.4 } },
+            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+          ],
+          "prompt": "Chi sta dietro deve vedere sopra chi sta davanti. Tocca prima quello che va più vicino al telo.",
+          "pieces": [
+            { "id": "small", "text": "Le sedie gialle: sono le più basse." },
+            { "id": "tall", "text": "Le sedie rosse: sono alte." },
+            { "id": "projector", "text": "Il proiettore: la sua luce passa sopra tutte le teste." }
+          ],
+          "changes": [{ "node": "beach-chairs", "variant": "rows" }]
+        },
+        {
+          "id": "cinema-snack",
+          "kind": "choose",
+          "goal": "Torna da Ines: manca solo lo spuntino per il film.",
+          "hints": ["Ines è vicino al telo.", "Scegli quello che ti piace di più: vanno bene tutti."],
+          "guide": { "area": "beach", "x": 8.2, "z": 10.3 },
+          "cast": [
+            { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
+            { "resident": "teo", "at": { "area": "beach", "x": 12.6, "z": 5 } },
+            { "resident": "nilo", "at": { "area": "beach", "x": 13.1, "z": 10.2 } },
+            { "resident": "baker", "at": { "area": "beach", "x": 3.6, "z": 9.6 } },
+            { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
+            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 7.4 } },
+            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+          ],
+          "resident": "ines",
+          "question": "Il cinema è quasi pronto! Che cosa mangiamo durante il film?",
+          "options": [
+            { "id": "ice-cream", "text": "Il gelato di Nilo", "reply": "Nilo ha già riempito otto coni. Dice di leccare piano, così durano fino alla fine. Ora accendi il proiettore!" },
+            { "id": "pizza", "text": "La pizza di Rocco", "reply": "Rocco l’ha lanciata in aria ed è atterrata in otto fette, una a testa. Ora accendi il proiettore!" },
+            { "id": "focaccia", "text": "La focaccia di Duilio", "reply": "Duilio lo sapeva: se c’è il mare, ci vuole la focaccia. È ancora calda! Ora accendi il proiettore!" }
+          ]
+        },
+        {
+          "id": "cinema-film",
+          "kind": "use",
+          "goal": "Accendi il proiettore: comincia il film!",
+          "hints": ["Il proiettore è sulla cassa di legno, dietro le sedie.", "È dalla parte opposta del telo, verso il molo."],
+          "guide": { "area": "beach", "x": 9.25, "z": 2.02 },
+          "cast": [
+            { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
+            { "resident": "teo", "at": { "area": "beach", "x": 12.6, "z": 5 }, "isTurned": true },
+            { "resident": "nilo", "at": { "area": "beach", "x": 13.1, "z": 10.2 }, "isTurned": true },
+            { "resident": "baker", "at": { "area": "beach", "x": 3.6, "z": 9.6 }, "isTurned": true },
+            { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 }, "isTurned": true },
+            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 7.4 }, "isTurned": true },
+            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 }, "isTurned": true }
+          ],
+          "node": "beach-projector",
+          "changes": [{ "node": "beach-screen", "variant": "lit" }, { "node": "beach-projector", "variant": "on" }],
+          "line": "Clic! La città dall’alto, il bosco e poi il mare: quello del film e quello vero, dietro il telo. Chissà chi l’ha filmato!"
+        }
+      ],
+      "changes": [],
+      "rewards": ["directors-chair"]
+    }
+  ]
+}

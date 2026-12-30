@@ -2,6 +2,64 @@
 
 Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheets`, non qui.
 
+## Storia di Ines (`stories/finale`)
+
+### 1. Il cinema sulla spiaggia
+
+#### `cinema-ines`
+
+- Obiettivo: Vai da Ines sulla spiaggia: ha un’idea per questa sera.
+- Aiuto: La spiaggia è in fondo alla strada, a sinistra della città.
+- Aiuto: Ines è sulla sabbia, sopra il molo, vicino a due pali di legno.
+- Ines: Eccoti! Ho un’idea: guardiamo il film della mia cassetta qui, davanti al mare vero.
+- Ines: L’ho copiato su due bobine: con il proiettore diventa grande come una casa.
+- Ines: Sono venuti tutti: Teo, Nilo, Duilio, Pia, Rocco e Fiorenza.
+- Ines: Però il telo è per terra e le sedie sono ancora chiuse. Prepariamo il cinema insieme?
+
+#### `cinema-cloth`
+
+- Obiettivo: Tira su il telo bianco del cinema, tra i due pali.
+- Aiuto: Il telo è piegato sulla sabbia, accanto a Ines.
+- Aiuto: Mettiti in mezzo ai due pali di legno con la pallina gialla.
+- Frase: Oh, issa! Il telo sale e si gonfia come una vela. Per fortuna non parte.
+
+#### `cinema-lead`
+
+- Obiettivo: Il proiettore è senza corrente: cerca la prolunga arancione sulla spiaggia.
+- Aiuto: Passa dietro al proiettore e vai verso gli ombrelloni.
+- Aiuto: Guarda vicino al pallone a spicchi, dall’altra parte del molo.
+- Frase: Trovata! Un granchio la usava come altalena. Adesso il proiettore ha la corrente.
+
+#### `cinema-chairs`
+
+- Obiettivo: Sistema le file del cinema, così tutti vedono il film.
+- Aiuto: Se uno alto si siede davanti, chi è piccolo vede solo la sua schiena.
+- Aiuto: Le sedie piccole vanno vicino al telo. Il proiettore va dietro a tutti.
+- Richiesta: Chi sta dietro deve vedere sopra chi sta davanti. Tocca prima quello che va più vicino al telo.
+- Pezzo 1: Le sedie gialle: sono le più basse.
+- Pezzo 2: Le sedie rosse: sono alte.
+- Pezzo 3: Il proiettore: la sua luce passa sopra tutte le teste.
+
+#### `cinema-snack`
+
+- Obiettivo: Torna da Ines: manca solo lo spuntino per il film.
+- Aiuto: Ines è vicino al telo.
+- Aiuto: Scegli quello che ti piace di più: vanno bene tutti.
+- Ines: Il cinema è quasi pronto! Che cosa mangiamo durante il film?
+- Risposta `ice-cream`: Il gelato di Nilo
+- Ines: Nilo ha già riempito otto coni. Dice di leccare piano, così durano fino alla fine. Ora accendi il proiettore!
+- Risposta `pizza`: La pizza di Rocco
+- Ines: Rocco l’ha lanciata in aria ed è atterrata in otto fette, una a testa. Ora accendi il proiettore!
+- Risposta `focaccia`: La focaccia di Duilio
+- Ines: Duilio lo sapeva: se c’è il mare, ci vuole la focaccia. È ancora calda! Ora accendi il proiettore!
+
+#### `cinema-film`
+
+- Obiettivo: Accendi il proiettore: comincia il film!
+- Aiuto: Il proiettore è sulla cassa di legno, dietro le sedie.
+- Aiuto: È dalla parte opposta del telo, verso il molo.
+- Frase: Clic! La città dall’alto, il bosco e poi il mare: quello del film e quello vero, dietro il telo. Chissà chi l’ha filmato!
+
 ## Storia di Ines (`stories/ines`)
 
 ### 1. Il nastro a pezzi
@@ -669,6 +727,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 ## Premi
 
 - `city-poster`: Poster della città
+- `directors-chair`: Sedia da regista
 - `flavour-poster`: Poster del gusto nuovo
 - `ice-cream-lamp`: Lampada gelato
 - `leaf-rug`: Tappeto a foglia
@@ -716,6 +775,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `play-with`: Gioca con {name}
 - `pick-up`: Raccogli
 - `use`: Usa
+- `start-finale`: Prepara il cinema
 - `try-again`: Riprova: {title}
 - `missions`: Le tue missioni
 - `no-missions`: Per ora nessuna missione. Fai un giro in città!
@@ -743,11 +803,16 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `chapter-name`: Hai finito «{title}».
 - `reward`: Hai vinto: {name}!
 - `story-done`: La storia di {name} è completa!
+- `part-done`: Complimenti, hai finito il primo capitolo!
+- `part-done-next`: Nel secondo ti aspettano la scuola, la bici e un cucciolo tutto tuo.
+- `part-done-city`: La città resta aperta: continua a giocare quando vuoi.
 - `roll-ready`: C’è un rotolo pronto da sciogliere!
 - `back-to-city`: Torna in città
 - `look-at-roll`: Guarda il rotolo
 - `rolled-zone`: Zona arrotolata
 - `next-roll`: Il prossimo pezzo è ancora in lavorazione.
+- `next-part`: Secondo capitolo
+- `next-part-locked`: È ancora chiuso. Arriva più avanti!
 - `unroll`: Srotola
 - `later`: Più tardi
 - `new-piece`: Un pezzo di città nuovo,

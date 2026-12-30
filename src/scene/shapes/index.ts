@@ -3,12 +3,13 @@ import type { ShapeName } from '../../core/sheets';
 import type { ShapeBuilder } from '../kit';
 import { beachBall, beachTowel, beachUmbrella, boat, deckChair, pier, sandCastle, shell } from './beach';
 import { friendHouse, house, tower } from './buildings';
+import { cinemaChairs, extensionLead, projector, screen } from './cinema';
 import { fishingRod, fishingShop } from './fishing';
 import { flowerBench, flowerBuckets, flowerShelf, leafyPlant, wateringCan } from './flower-shop';
 import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
-import { cityPoster, flavourPoster, iceCreamLamp, leafRug, miniKiosk, smallLantern, tapeStack, towerModel } from './prizes';
+import { cityPoster, directorsChair, flavourPoster, iceCreamLamp, leafRug, miniKiosk, smallLantern, tapeStack, towerModel } from './prizes';
 import { basketballCourt, buntingBox, carPark, noticeBoard, purpleJar, purpleSpoon, roll, square, windmill } from './props';
 import { bench, car, fence, roundaboutStar, streetLamp } from './street';
 import { lunchBasket, television, videotape } from './toys';
@@ -94,6 +95,11 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   shell,
   'fishing-rod': fishingRod,
   'fishing-shop': fishingShop,
+  screen,
+  projector,
+  'cinema-chairs': cinemaChairs,
+  'extension-lead': extensionLead,
+  'directors-chair': directorsChair,
 };
 
 const hideable =

@@ -158,13 +158,13 @@ describe('the story of Ines', () => {
     expect(noteOf(teoOver)).toMatchObject({ waitsFor: null, goal: steps.find(({ id }) => id === 'sea-ines')!.goal });
   });
 
-  it('gets the beach ready to unroll at its very end, and then no mission is left', () => {
+  it('gets the beach ready to unroll at its very end, and then only the finale is left', () => {
     const onTheBeach = unrollPiece(finished, catalog, 'beach');
 
     expect([twoStars, teoOver, atTheTelevision, finished].map((state) => rollStatus(state, catalog, 'beach'))).toEqual(['locked', 'locked', 'locked', 'ready']);
     expect(missionNotes(finished, catalog)).toEqual([{ kind: 'roll', piece: 'beach' }]);
     expect(rollStatus(onTheBeach, catalog, 'beach')).toBe('open');
-    expect(missionNotes(onTheBeach, catalog)).toEqual([]);
+    expect(missionNotes(onTheBeach, catalog)).toMatchObject([{ kind: 'story', story: 'finale', waitsFor: null }]);
   });
 
   it('is the last of the three: three houses are lived in and the other four stay closed', () => {

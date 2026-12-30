@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/preact';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listZones } from '../core/areas';
 import { playUntil } from '../core/playthrough';
 import type { Step } from '../core/sheets';
 import { unrollPiece } from '../core/rules';
 import { newGame, type GameState } from '../core/state';
-import { sceneOf } from '../core/story';
+import { activeChanges, sceneOf } from '../core/story';
 import type { World } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
 import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
@@ -245,4 +245,46 @@ it('goes on with the story of Teo while the ones of Nilo and Ines are open too',
   expect(game.state.stories.teo.done).toEqual(['teo-1', 'teo-2', 'teo-3']);
   expect([stepNow('nilo')?.id, stepNow('ines')?.id]).toEqual(['taste-order', 'tape-newsstand-piece']);
   expect(console.error).not.toHaveBeenCalled();
+});
+
+describe('the finale, with the real city', () => {
+  const beachOpen = () => unrollPiece(playUntil(catalog, newGame(), { story: 'ines', chapter: 'ines-3' }), catalog, 'beach');
+  const looksOf = () => Object.fromEntries(activeChanges(game.state, catalog).map(({ node, variant }) => [node, variant]));
+
+  async function openAt(state: GameState) {
+    const storage = new FakeStorage();
+    createGame(catalog, storage, () => new Date()).change(() => state);
+    await openGame(storage);
+  }
+
+  it('is played from the open beach to the lit screen', { timeout: STORY_TIMEOUT_MS }, async () => {
+    const start = beachOpen();
+    await openAt({ ...start, time: 'day' });
+    await playStory('finale');
+
+    expect(game.state.stories.finale.done).toEqual(['finale-1']);
+    expect(game.state.items).toEqual([...start.items, 'directors-chair']);
+    expect(game.state.time).toBe('night');
+    expect(looksOf()).toMatchObject({ 'beach-screen': 'lit', 'beach-projector': 'on', 'beach-chairs': 'rows' });
+    expect(world().status.where.area).toBe('beach');
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('ends with the line of the film, then the prize, then the message of the first part', { timeout: STORY_TIMEOUT_MS }, async () => {
+    const film = catalog.stories.finale.chapters[0].steps.at(-1)!;
+    await openAt(playUntil(catalog, beachOpen(), { story: 'finale', chapter: 'finale-1', step: film.id }));
+    await repeatWhile(() => stepNow('finale'), () => play('finale', film));
+
+    const readings: string[] = [];
+    await repeatWhile(panel, async () => {
+      readings.push(panel()!.textContent!);
+      await answerPanel(panel()!);
+    });
+
+    expect(readings).toHaveLength(3);
+    expect(readings[0]).toContain(film.kind === 'use' && film.line);
+    expect(readings[1]).toContain(catalog.items['directors-chair'].name);
+    for (const key of ['part-done', 'part-done-next', 'part-done-city']) expect(readings[2]).toContain(texts[key]);
+    expect(console.error).not.toHaveBeenCalled();
+  });
 });

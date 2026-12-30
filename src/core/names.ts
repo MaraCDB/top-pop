@@ -75,6 +75,11 @@ export const SHAPE_NAMES = [
   'shell',
   'fishing-rod',
   'fishing-shop',
+  'screen',
+  'projector',
+  'cinema-chairs',
+  'extension-lead',
+  'directors-chair',
 ] as const;
 
 export const SLOT_NAMES = [
@@ -138,6 +143,9 @@ export const VARIANT_NAMES: Partial<Record<ShapeName, readonly string[]>> = {
   lantern: ['broken', 'lit'],
   'tower-lamp': ['yellow', 'light-blue', 'white'],
   parrot: ['perched'],
+  screen: ['hung', 'lit'],
+  projector: ['plugged', 'on'],
+  'cinema-chairs': ['rows'],
 };
 
 export const GUEST_GAMES = ['flower-shop'] as const;

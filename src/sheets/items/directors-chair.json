@@ -1,0 +1,8 @@
+{
+  "id": "directors-chair",
+  "name": "Sedia da regista",
+  "shape": "directors-chair",
+  "footprint": { "width": 1.6, "depth": 1.2 },
+  "surface": "floor",
+  "earnedBy": { "chapter": "finale-1" }
+}

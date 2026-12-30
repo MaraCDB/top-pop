@@ -125,13 +125,15 @@ describe('the town', () => {
     const things = listVisitables(catalog, state).filter(({ kind, playsGame }) => !kindsWithoutSentence.includes(kind) && !playsGame);
     const visits = things.map((visitable) => ({ ...visitable, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
     const isPassage = ({ id, leadsTo }: (typeof visits)[number]) => leadsTo !== undefined || findZone(id, catalog) !== undefined;
+    const startsFinale = ({ id }: (typeof visits)[number]) => id === 'beach-screen';
 
     const placesInSight = Object.values(places).filter(({ variant }) => variant !== 'hidden');
 
-    expect(visits.filter(({ front }) => front.area in pieces)).toHaveLength(placesInSight.length + byShape('friend-house').length + 1);
+    expect(visits.filter(({ front }) => front.area in pieces)).toHaveLength(placesInSight.length + byShape('friend-house').length + 2);
+    expect(visits.filter(({ kind, front }) => kind === 'node' && front.area in pieces).filter((visit) => !startsFinale(visit))).toEqual([]);
     expect(visits.filter(({ kind }) => kind === 'next-roll').map(({ line }) => line)).toEqual(['Il prossimo pezzo è ancora in lavorazione.']);
     expect(visits.filter(isPassage).map(({ id }) => id)).toEqual(expect.arrayContaining(['home', 'park', 'home-door', 'home-stairs', 'home-stairs-down']));
-    expect(visits.filter((visit) => ![visit.label, visit.title, ...(isPassage(visit) ? [] : [visit.line])].every((text) => text?.trim())).map(({ id }) => id)).toEqual([]);
+    expect(visits.filter((visit) => ![visit.label, visit.title, ...(isPassage(visit) || startsFinale(visit) ? [] : [visit.line])].every((text) => text?.trim())).map(({ id }) => id)).toEqual([]);
   });
 
   it('keeps the space of the next roll free to the north, in every season', () => {

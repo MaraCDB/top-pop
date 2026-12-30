@@ -65,3 +65,18 @@ export const towerModel: ShapeBuilder = ({ crown }) => [
   part(tube(0.66, 0.72, 0.14, 24), 'wood', [0, 0.07, 0]),
   ...placeParts(tower({ crown }), placement([0, 0.14, 0], [0, 0, 0], [0.2, 0.2, 0.2])),
 ];
+
+export const directorsChair: ShapeBuilder = () => [
+  ...[-0.42, 0.42].flatMap((z) =>
+    SIDES.map((side) => part(box(1.5, 0.1, 0.09, 0.03, 1), 'wood', [0, 0.5, z], { rotation: [0, 0, side * 0.68] })),
+  ),
+  ...SIDES.flatMap((side) => [
+    part(box(0.1, 0.1, 1.06, 0.03, 1), 'wood', [side * 0.62, 0.06, 0]),
+    part(box(0.1, 0.1, 1, 0.03, 1), 'wood', [side * 0.6, 0.96, 0]),
+    part(box(0.1, 0.42, 0.1, 0.03, 1), 'wood', [side * 0.66, 1.16, 0.4]),
+    part(box(0.1, 0.98, 0.1, 0.03, 1), 'wood', [side * 0.66, 1.44, -0.42]),
+    part(box(0.18, 0.09, 1.04, 0.04, 1), 'butter', [side * 0.66, 1.4, 0]),
+  ]),
+  part(box(1.24, 0.07, 0.92, 0.03, 1), 'coral', [0, 0.99, 0]),
+  part(box(1.4, 0.44, 0.08, 0.04, 1), 'coral', [0, 1.7, -0.42]),
+];

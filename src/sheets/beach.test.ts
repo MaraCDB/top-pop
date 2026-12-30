@@ -5,7 +5,7 @@ import { distanceBetween, isInside, smoothOutline, toLocal, toWorld } from '../c
 import { listChangeableNodes } from '../core/look';
 import { buildCityArea, createWalker, SPEEDS, stepWalker } from '../core/movement';
 import type { Point, SceneNode } from '../core/sheets';
-import { listVisitables, nearestVisitable, toGround, visitNode, visitPlace } from '../core/spots';
+import { listVisitables, nearestVisitable, toGround, visitNode, visitPlace, visitUsableNode } from '../core/spots';
 import { newGame } from '../core/state';
 import { buildStreetGraph, findRoute } from '../core/streets';
 import { placement, placeParts } from '../scene/kit';
@@ -24,13 +24,16 @@ const JOINT = toWorld(beach.anchor, { x: 0, z: 0 });
 const RESERVED_ZONES = {
   'the way to the end of the pier': { minX: -0.6, maxX: 33, minZ: -2.5, maxZ: 2.5, owners: ['pier', 'fishing-rod'] },
   'the place of the fishing shop': { minX: 15.5, maxX: 21, minZ: -13, maxZ: -5, owners: ['fishing-shop'] },
-  'the place of the finale': { minX: 3, maxX: 15.5, minZ: 3.5, maxZ: 13.5, owners: [] },
+  'the place of the finale': { minX: 3, maxX: 15.5, minZ: 3.5, maxZ: 13.5, owners: ['screen', 'projector', 'cinema-chairs'] },
 };
 const nodeOf = (wanted: string) => nodes.find(({ id }) => id === wanted)!;
 const rod = visitNode('beach', nodeOf('fishing-rod'), beach.anchor)!;
 const shop = visitNode('beach', nodeOf('fishing-shop'), beach.anchor)!;
+const frontOf = (id: string): Point => visitUsableNode('beach', false, true, nodeOf(id), beach.anchor).front;
 const boatDoor = toLocal(beach.anchor, toGround(visitPlace(boat).front, catalog).point);
-const stops: Record<string, Point> = { 'the fishing rod': rod.front, 'the fishing shop': shop.front, 'the middle of the finale': { x: 9.25, z: 8.5 }, 'the boat': boatDoor };
+const finaleStops = { 'the screen': frontOf('beach-screen'), 'the projector': frontOf('beach-projector'), 'the chairs': frontOf('beach-chairs') };
+const otherStops = { 'the fishing rod': rod.front, 'the fishing shop': shop.front, 'the boat': boatDoor };
+const stops: Record<string, Point> = { ...otherStops, ...finaleStops };
 const paces = Object.entries(SPEEDS.city).flatMap(([gait, speed]) => [60, 30, 20].map((rate) => ({ gait, speed, rate })));
 const byShape = (shape: SceneNode['shape']) => nodes.filter((node) => node.shape === shape);
 
@@ -142,8 +145,8 @@ describe('the places reserved on the beach', () => {
     expect(pairsOf([middle], blocks).filter(({ gap }) => gap <= 0)).toEqual([]);
   });
 
-  it('has the stop points at least 6 from each other', () => {
-    const points = Object.values(stops);
+  it.each(Object.entries(finaleStops))('has the stop points of the other places at least 6 from each other and from %s', (_, finaleStop) => {
+    const points = [...Object.values(otherStops), finaleStop];
     const distances = points.flatMap((first, index) => points.slice(index + 1).map((second) => distanceBetween(first, second)));
 
     expect(distances).toHaveLength(6);

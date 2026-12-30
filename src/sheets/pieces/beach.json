@@ -7,7 +7,8 @@
     [27, 16], [34, 12], [36, 0], [34, -12], [27, -16], [16, -15.4], [5, -16]
   ],
   "streets": [
-    { "id": "beach-trail", "isTrail": true, "points": [[0, 0], [10, 0], [20.2, 0], [21.75, -1.6], [21.75, -6.5], [21.75, -11.8]] }
+    { "id": "beach-trail", "isTrail": true, "points": [[0, 0], [10, 0], [20.2, 0], [21.75, -1.6], [21.75, -6.5], [21.75, -11.8]] },
+    { "id": "beach-cinema-trail", "isTrail": true, "points": [[14.2, 0], [14.2, 5], [14, 9], [12.6, 10.95], [9.25, 10.95], [5.9, 10.95], [4.8, 9], [4.8, 5], [4.8, 0]] }
   ],
   "nodes": [
     { "id": "beach-pier", "shape": "pier", "x": 27, "z": 0 },
@@ -36,7 +37,10 @@
     { "id": "beach-shell-2", "shape": "shell", "x": 21.6, "z": 11.9, "angle": 3.8, "color": "cream" },
     { "id": "beach-shell-3", "shape": "shell", "x": 1.4, "z": -4.6, "angle": 3, "color": "cream" },
     { "id": "fishing-rod", "shape": "fishing-rod", "x": 32.2, "z": 1.7, "angle": 1.5708 },
-    { "id": "fishing-shop", "shape": "fishing-shop", "x": 18.25, "z": -8.36, "angle": 3.1416, "block": { "halfWidth": 2.25, "halfDepth": 2.15 } }
+    { "id": "fishing-shop", "shape": "fishing-shop", "x": 18.25, "z": -8.36, "angle": 3.1416, "block": { "halfWidth": 2.25, "halfDepth": 2.15 } },
+    { "id": "beach-screen", "shape": "screen", "x": 9.25, "z": 12.8, "angle": 3.1416, "block": { "halfWidth": 3.9, "halfDepth": 0.35 } },
+    { "id": "beach-chairs", "shape": "cinema-chairs", "x": 9.25, "z": 8.45, "angle": 3.1416, "block": { "halfWidth": 3, "halfDepth": 1.1 } },
+    { "id": "beach-projector", "shape": "projector", "x": 9.25, "z": 4.32, "angle": 3.1416, "block": { "radius": 0.8 } }
   ],
   "ground": "beach-sand",
   "water": [

@@ -24,6 +24,9 @@ const VARIANTS: Partial<Record<ShapeName, string[]>> = {
   lantern: ['broken', 'lit'],
   'tower-lamp': ['yellow', 'light-blue', 'white'],
   parrot: ['perched'],
+  screen: ['hung', 'lit'],
+  projector: ['plugged', 'on'],
+  'cinema-chairs': ['rows'],
 };
 const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower', 'blackboard'];
 const MAX_TRIANGLES = 6000;
@@ -189,7 +192,7 @@ describe('shapes', () => {
     expect(slotsIn('open')).toContain('purple');
   });
 
-  it.each(['tape-piece', 'tape-piece-hanging'] as const)('keeps the whole %s within reach of a tap, or the tap opens the furniture behind', (name) => {
+  it.each(['tape-piece', 'tape-piece-hanging', 'extension-lead'] as const)('keeps the whole %s within reach of a tap, or the tap opens the furniture behind', (name) => {
     expect(boundsOf(shapes[name]({ crown: 'green' })).max.y).toBeLessThan(TAP_HEIGHT);
   });
 
@@ -217,9 +220,33 @@ describe('shapes', () => {
     expect([undefined, ...VARIANTS['tower-lamp']!].map(lightsOf)).toEqual([[], ['sign-yellow'], ['screen'], ['lamp']]);
   });
 
+  it('lights the screen and the projector of the beach only while the film runs', () => {
+    const lightsOf = (name: ShapeName) =>
+      [undefined, ...VARIANTS[name]!].map((variant) => LIGHT_SLOTS.filter((slot) => slotsOf(shapes[name]({ crown: 'green', variant })).has(slot)));
+
+    expect(lightsOf('screen')).toEqual([[], [], ['screen']]);
+    expect(lightsOf('projector')).toEqual([[], [], ['lamp', 'sign-yellow']]);
+  });
+
+  it('leaves the cloth of the screen on the sand until it is hung', () => {
+    const clothOf = (variant?: string) => boundsOf(shapes.screen({ crown: 'green', variant }).filter(({ slot }) => slot === 'white'));
+
+    expect(clothOf().max.y).toBeLessThan(1);
+    expect(clothOf('hung').min.y).toBeGreaterThan(0.8);
+    expect(clothOf('hung').max.y).toBeGreaterThan(4.5);
+  });
+
+  it('puts the small chairs of the cinema in front, on the side of the screen', () => {
+    const chairs = shapes['cinema-chairs']({ crown: 'green', variant: 'rows' });
+    const rowOf = (slot: SlotName) => boundsOf(chairs.filter((item) => item.slot === slot));
+
+    expect(rowOf('yellow').max.z).toBeLessThan(rowOf('coral').min.z);
+    expect(rowOf('yellow').max.y).toBeLessThan(rowOf('coral').max.y);
+  });
+
   it('shows the city and the photos in the same colours all year round', () => {
     const seasonal: SlotName[] = ['grass', 'leaves', 'leaves-dark', 'leaves-light'];
-    const pictures = [...['city-view', 'home-city-view'].map((variant) => shapes['tv-set']({ crown: 'snow', variant })), shapes['photo-wall']({ crown: 'snow', variant: 'with-photos' }), shapes['city-poster']({ crown: 'snow' })];
+    const pictures = [...['city-view', 'home-city-view'].map((variant) => shapes['tv-set']({ crown: 'snow', variant })), shapes['photo-wall']({ crown: 'snow', variant: 'with-photos' }), shapes['city-poster']({ crown: 'snow' }), shapes.screen({ crown: 'snow', variant: 'lit' })];
 
     expect(pictures.flatMap((parts) => seasonal.filter((slot) => slotsOf(parts).has(slot)))).toEqual([]);
   });
@@ -252,6 +279,11 @@ describe('shapes', () => {
     { name: 'beach-ball', halfWidth: 0.5, halfDepth: 0.5 },
     { name: 'cinema-corner', variant: 'covered', halfWidth: 2, halfDepth: 1.1 },
     { name: 'cinema-corner', variant: 'open', halfWidth: 2, halfDepth: 1.1 },
+    { name: 'screen', halfWidth: 3.9, halfDepth: 0.35 },
+    { name: 'screen', variant: 'lit', halfWidth: 3.9, halfDepth: 0.35 },
+    { name: 'projector', variant: 'on', halfWidth: 0.8, halfDepth: 0.8 },
+    { name: 'cinema-chairs', halfWidth: 3, halfDepth: 1.1 },
+    { name: 'cinema-chairs', variant: 'rows', halfWidth: 3, halfDepth: 1.1 },
   ] as const)('keeps $name $variant inside its obstacle, below the height of a walker', ({ name, halfWidth, halfDepth, ...rest }) => {
     const variant = 'variant' in rest ? rest.variant : undefined;
     const footprint = footprintOf(shapes[name]({ crown: 'green', variant, label: 'Prova' }));
