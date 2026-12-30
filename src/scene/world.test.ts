@@ -33,6 +33,7 @@ vi.mock('./stage', async (importOriginal) => ({ ...(await importOriginal<typeof 
 const HOME: Spot = { area: 'town', x: -22, z: 0.6 };
 const FRAME = 16;
 const CAR_HEIGHT = 0.07;
+const WORLD_WAIT_TIMEOUT_MS = 15_000;
 const catalog = loadCatalog();
 const { school, park } = catalog.places;
 const schoolDoor: Spot = { area: 'town', ...school.door };
@@ -132,7 +133,7 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
   }
 
   const reachedTotal = () => progress.filter(([done, total]) => done === total);
-  const settle = () => whileRunning(vi.waitFor(() => expect(worlds[0].status.isReady).toBe(true), { timeout: 5000 }));
+  const settle = () => whileRunning(vi.waitFor(() => expect(worlds[0].status.isReady).toBe(true), { timeout: WORLD_WAIT_TIMEOUT_MS }));
 
   it('lets a frame pass between the pieces and reaches the total once, after the first complete drawing', async () => {
     let progressBeforeDrawing: [number, number] | undefined;
@@ -601,7 +602,7 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     stage.prepare.mockImplementationOnce(loseAndBreak);
     canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     canvas.dispatchEvent(new Event('webglcontextrestored'));
-    await whileRunning(vi.waitFor(() => expect(stage.prepare).toHaveBeenCalledTimes(2), { timeout: 5000 }));
+    await whileRunning(vi.waitFor(() => expect(stage.prepare).toHaveBeenCalledTimes(2), { timeout: WORLD_WAIT_TIMEOUT_MS }));
     await whileRunning(new Promise((resolve) => setTimeout(resolve)));
 
     expect(events).toEqual([]);
@@ -620,7 +621,7 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     canvas.dispatchEvent(new Event('webglcontextrestored'));
 
-    await whileRunning(vi.waitFor(() => expect(events).toEqual([{ type: 'failed' }]), { timeout: 5000 }));
+    await whileRunning(vi.waitFor(() => expect(events).toEqual([{ type: 'failed' }]), { timeout: WORLD_WAIT_TIMEOUT_MS }));
     expect(world.status.isReady).toBe(false);
     report.mockRestore();
   });

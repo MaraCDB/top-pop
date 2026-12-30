@@ -10,7 +10,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 - Obiettivo: Vai da Ines sulla spiaggia: ha un’idea per questa sera.
 - Aiuto: La spiaggia è in fondo alla strada, a sinistra della città.
-- Aiuto: Ines è sulla sabbia, sopra il molo, vicino a due pali di legno.
+- Aiuto: Ines è sulla sabbia, più in su del molo, vicino a due pali di legno.
 - Ines: Eccoti! Ho un’idea: guardiamo il film della mia cassetta qui, davanti al mare vero.
 - Ines: L’ho copiato su due bobine: con il proiettore diventa grande come una casa.
 - Ines: Sono venuti tutti: Teo, Nilo, Duilio, Pia, Rocco e Fiorenza.
@@ -520,7 +520,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 ## Duilio (`residents/baker`)
 
-- Frase: Buongiorno! Il pane di oggi è di ottimo umore.
+- Frase: Il pane di oggi è di ottimo umore.
 - Frase (dopo la storia ines): Se c’è il mare, ci vuole la focaccia. È una regola del pane.
 
 ## Fiorenza (`residents/florist`)

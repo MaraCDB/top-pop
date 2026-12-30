@@ -1952,6 +1952,18 @@ describe('App', () => {
         expect(openGuest).not.toHaveBeenCalled();
       });
 
+      it('opens the game with new flowers when starting again cannot be saved', async () => {
+        await goToBench();
+        askToRestart();
+        storage.isFull = true;
+        answer('flowers-restart-confirm');
+        await act(async () => {});
+
+        expect(openGuest).toHaveBeenCalledOnce();
+        expect(game.state.flowerShop).not.toEqual(grown);
+        expect(game.saveStatus).toBe('failed');
+      });
+
       it('opens no game when starting again finds newer progress in another tab', async () => {
         await goToBench();
         askToRestart();

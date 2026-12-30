@@ -5,12 +5,12 @@ import { distanceBetween } from '../core/geometry';
 import { missionNotes } from '../core/hints';
 import { describeVisit } from '../core/lines';
 import { layersFor, resolveLook } from '../core/look';
-import { buildCityArea, isUncovered, openPieces, SPEEDS } from '../core/movement';
+import { buildCityArea, createWalker, isUncovered, openPieces, SPEEDS, stepWalker } from '../core/movement';
 import { playUntil, solvingAction } from '../core/playthrough';
 import { availableChapter, cityLevel, isNextRollLocked, isStoryOver, starsOf, unrollPiece } from '../core/rules';
 import type { Spot } from '../core/sheets';
 import { visibleSigns } from '../core/signs';
-import { frontOfPerson, listActors, listVisitables, nearestVisitable, toGround, visitPlace } from '../core/spots';
+import { frontOfPerson, listActors, listVisitables, nearestVisitable, toGround, visitPlace, visitUsableNode } from '../core/spots';
 import { newGame, type GameState } from '../core/state';
 import { activeChanges, advanceStory, helpTarget } from '../core/story';
 import { buildStreetGraph, findRoute } from '../core/streets';
@@ -58,6 +58,23 @@ function tripsTo(from: Spot, to: Spot, state: GameState) {
   const [start, end] = [from, to].map((spot) => toGround(spot, catalog).point);
   const route = findRoute(buildStreetGraph(openPieces(catalog, state.unrolled)), start, end, city);
   return [60, 30, 20].flatMap((rate) => Object.values(SPEEDS.city).map((speed) => simulateTrip(start, route, city, speed, 1 / rate)));
+}
+
+function walksTo(from: Spot, to: Spot, state: GameState) {
+  const city = buildCityArea(catalog, state.unrolled, variantsOf(state));
+  const [start, end] = [from, to].map((spot) => toGround(spot, catalog).point);
+  const route = findRoute(buildStreetGraph(openPieces(catalog, state.unrolled)), start, end, city);
+  return [60, 30, 20].flatMap((rate) =>
+    Object.values(SPEEDS.city).map((speed) => {
+      const path = [start];
+      let walker = { ...createWalker(start), route };
+      while (walker.route.length > 0 && path.length < 60 * rate) {
+        walker = stepWalker(walker, { direction: null, speed }, city, 1 / rate).walker;
+        path.push(walker.at);
+      }
+      return path;
+    }),
+  );
 }
 
 const isMissed = (trips: { ended: string | null }[]) => trips.some(({ ended }) => ended !== 'arrived');
@@ -223,13 +240,12 @@ describe('the cinema step by step', () => {
   });
 
   it('keeps everybody out of the obstacles, out of each other and off the stops of the player', () => {
-    const cinemaStops = ['beach-screen', 'beach-projector', 'beach-chairs'].map((id) => nodes.find((node) => node.id === id)!);
+    const cinemaStops = ['beach-screen', 'beach-projector', 'beach-chairs'].map((id) => visitUsableNode('beach', false, true, nodes.find((node) => node.id === id)!, anchor).front);
 
-    expect(cinemaStops).toHaveLength(3);
     for (const { step, state } of moments) {
       const city = buildCityArea(catalog, state.unrolled, variantsOf(state));
       const people = onTheBeach(state);
-      const stops: Spot[] = [step.guide, ...(step.kind === 'find' ? [step.at] : []), ...visitablesOf(state).filter(({ kind, front }) => kind === 'node' && front.area === 'beach').map(({ front }) => front)];
+      const stops: Spot[] = [...cinemaStops, step.guide, ...(step.kind === 'find' ? [step.at] : []), ...visitablesOf(state).filter(({ kind, front }) => kind === 'node' && front.area === 'beach').map(({ front }) => front)];
       expect(people.filter(({ at }) => !isUncovered(city, toGround(at, catalog).point)).map(({ id }) => id), step.id).toEqual([]);
       for (const [index, { id, at }] of people.entries()) {
         for (const other of people.slice(index + 1)) expect(distanceBetween(at, other.at), `${step.id}: ${id} and ${other.id}`).toBeGreaterThan(1.4);
@@ -262,6 +278,17 @@ describe('the trips of the finale', () => {
 
     expect(pairs.filter(({ from, to }) => isMissed(tripsTo(from.spot, to.spot, to.state))).map(({ to }) => to.id)).toEqual([]);
     expect(pairs.filter(({ from, to }) => isMissed(tripsTo(to.spot, from.spot, to.state))).map(({ to }) => to.id)).toEqual([]);
+  });
+
+  it('pass beside everybody and never through them', () => {
+    const met = spots.flatMap(({ id, spot, state }, index) => {
+      const people = onTheBeach(state).map((person) => ({ id: person.id, point: toGround(person.at, catalog).point }));
+      return [fromTown, ...(index > 0 ? [spots[index - 1].spot] : [])]
+        .flatMap((from) => walksTo(from, spot, state))
+        .flatMap((path) => people.filter(({ point }) => path.some((at) => distanceBetween(at, point) < 0.95)).map((person) => `${id}: ${person.id}`));
+    });
+
+    expect([...new Set(met)]).toEqual([]);
   });
 
   it('reach every person and every thing of the beach at every step', () => {

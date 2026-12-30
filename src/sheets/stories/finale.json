@@ -15,7 +15,7 @@
           "id": "cinema-ines",
           "kind": "talk",
           "goal": "Vai da Ines sulla spiaggia: ha un’idea per questa sera.",
-          "hints": ["La spiaggia è in fondo alla strada, a sinistra della città.", "Ines è sulla sabbia, sopra il molo, vicino a due pali di legno."],
+          "hints": ["La spiaggia è in fondo alla strada, a sinistra della città.", "Ines è sulla sabbia, più in su del molo, vicino a due pali di legno."],
           "guide": { "area": "beach", "x": 8.2, "z": 10.3 },
           "cast": [
             { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
@@ -24,7 +24,7 @@
             { "resident": "baker", "at": { "area": "beach", "x": 3.6, "z": 9.6 } },
             { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
             { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 6.4 } },
-            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+            { "resident": "florist", "at": { "area": "beach", "x": 3.4, "z": 5 } }
           ],
           "resident": "ines",
           "lines": [
@@ -47,7 +47,7 @@
             { "resident": "baker", "at": { "area": "beach", "x": 3.6, "z": 9.6 } },
             { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
             { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 6.4 } },
-            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+            { "resident": "florist", "at": { "area": "beach", "x": 3.4, "z": 5 } }
           ],
           "node": "beach-screen",
           "changes": [{ "node": "beach-screen", "variant": "hung" }],
@@ -66,7 +66,7 @@
             { "resident": "baker", "at": { "area": "beach", "x": 11.1, "z": 4.3 } },
             { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
             { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 6.4 } },
-            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+            { "resident": "florist", "at": { "area": "beach", "x": 3.4, "z": 5 } }
           ],
           "object": "extension-lead",
           "shape": "extension-lead",
@@ -87,7 +87,7 @@
             { "resident": "baker", "at": { "area": "beach", "x": 11.1, "z": 4.3 } },
             { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
             { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 6.4 } },
-            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+            { "resident": "florist", "at": { "area": "beach", "x": 3.4, "z": 5 } }
           ],
           "prompt": "Chi sta dietro deve vedere sopra chi sta davanti. Tocca prima quello che va più vicino al telo.",
           "pieces": [
@@ -105,12 +105,12 @@
           "guide": { "area": "beach", "x": 8.2, "z": 10.3 },
           "cast": [
             { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
-            { "resident": "teo", "at": { "area": "beach", "x": 12.6, "z": 5 } },
-            { "resident": "nilo", "at": { "area": "beach", "x": 13.1, "z": 10.2 } },
+            { "resident": "teo", "at": { "area": "beach", "x": 13, "z": 4 } },
+            { "resident": "nilo", "at": { "area": "beach", "x": 13, "z": 7.2 } },
             { "resident": "baker", "at": { "area": "beach", "x": 3.6, "z": 9.6 } },
             { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 } },
-            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 7.4 } },
-            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 } }
+            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13, "z": 5.6 } },
+            { "resident": "florist", "at": { "area": "beach", "x": 3.4, "z": 5 } }
           ],
           "resident": "ines",
           "question": "Il cinema è quasi pronto! Che cosa mangiamo durante il film?",
@@ -128,12 +128,12 @@
           "guide": { "area": "beach", "x": 9.25, "z": 2.02 },
           "cast": [
             { "resident": "ines", "at": { "area": "beach", "x": 6.5, "z": 11.7 } },
-            { "resident": "teo", "at": { "area": "beach", "x": 12.6, "z": 5 }, "isTurned": true },
-            { "resident": "nilo", "at": { "area": "beach", "x": 13.1, "z": 10.2 }, "isTurned": true },
+            { "resident": "teo", "at": { "area": "beach", "x": 13, "z": 4 }, "isTurned": true },
+            { "resident": "nilo", "at": { "area": "beach", "x": 13, "z": 7.2 }, "isTurned": true },
             { "resident": "baker", "at": { "area": "beach", "x": 3.6, "z": 9.6 }, "isTurned": true },
             { "resident": "newsagent", "at": { "area": "beach", "x": 3.7, "z": 7.3 }, "isTurned": true },
-            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13.1, "z": 7.4 }, "isTurned": true },
-            { "resident": "florist", "at": { "area": "beach", "x": 4.6, "z": 5 }, "isTurned": true }
+            { "resident": "pizza-maker", "at": { "area": "beach", "x": 13, "z": 5.6 }, "isTurned": true },
+            { "resident": "florist", "at": { "area": "beach", "x": 3.4, "z": 5 }, "isTurned": true }
           ],
           "node": "beach-projector",
           "changes": [{ "node": "beach-screen", "variant": "lit" }, { "node": "beach-projector", "variant": "on" }],

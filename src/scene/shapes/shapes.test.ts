@@ -284,6 +284,9 @@ describe('shapes', () => {
     { name: 'projector', variant: 'on', halfWidth: 0.8, halfDepth: 0.8 },
     { name: 'cinema-chairs', halfWidth: 3, halfDepth: 1.1 },
     { name: 'cinema-chairs', variant: 'rows', halfWidth: 3, halfDepth: 1.1 },
+    { name: 'screen', variant: 'hung', halfWidth: 3.9, halfDepth: 0.35 },
+    { name: 'projector', halfWidth: 0.8, halfDepth: 0.8 },
+    { name: 'projector', variant: 'plugged', halfWidth: 0.8, halfDepth: 0.8 },
   ] as const)('keeps $name $variant inside its obstacle, below the height of a walker', ({ name, halfWidth, halfDepth, ...rest }) => {
     const variant = 'variant' in rest ? rest.variant : undefined;
     const footprint = footprintOf(shapes[name]({ crown: 'green', variant, label: 'Prova' }));
