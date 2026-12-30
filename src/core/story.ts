@@ -231,17 +231,27 @@ export function advanceStory(state: GameState, catalog: Catalog, action: StoryAc
   }
 }
 
+function countStepsBehind(chapter: Chapter, done: string[], scene: StoryScene | null): number {
+  if (done.includes(chapter.id)) return chapter.steps.length;
+  return scene?.chapter === chapter ? chapter.steps.indexOf(scene.step) : 0;
+}
+
 /**
- * Returns the permanent changes in force: the ones of the answers given, from the moment of the choice, and the ones of the finished chapters. When two touch the same node the last one wins.
+ * Returns the permanent changes in force: the ones of the answers given, from the moment of the choice, the ones of the steps behind the player and the ones of the finished chapters.
+ * They follow the order of the story: step by step, the answer before the step, and the ones of a chapter after those of its steps. When two touch the same node the last one wins.
+ * A step counts as behind once the player is past it: the one in progress does not, and when the saved step is no longer in the sheet the chapter in progress has none behind.
  */
 export function activeChanges(state: GameState, catalog: Catalog): Change[] {
   return Object.values(catalog.stories).flatMap(({ id, chapters }) => {
     const { done, choices } = progressOf(state, id);
+    const scene = sceneOf(state, catalog, id);
     return chapters.flatMap((chapter) => {
-      const chosen = chapter.steps.flatMap((step) =>
-        step.kind === 'choose' ? (step.options.find((option) => option.id === choices[step.id])?.changes ?? []) : [],
-      );
-      return done.includes(chapter.id) ? [...chosen, ...chapter.changes] : chosen;
+      const stepsBehind = countStepsBehind(chapter, done, scene);
+      const ofSteps = chapter.steps.flatMap((step, position) => {
+        const answer = step.kind === 'choose' ? step.options.find((option) => option.id === choices[step.id]) : undefined;
+        return [...(answer?.changes ?? []), ...(position < stepsBehind ? (step.changes ?? []) : [])];
+      });
+      return done.includes(chapter.id) ? [...ofSteps, ...chapter.changes] : ofSteps;
     });
   });
 }

@@ -123,12 +123,13 @@ export function listUsedNodes({ stories }: Catalog): string[] {
 }
 
 /**
- * Returns the ids of the nodes that a chapter, an answer, a season or a day event can change, so that the city draws each of them on its own.
+ * Returns the ids of the nodes that a chapter, a step, an answer, a season or a day event can change, so that the city draws each of them on its own.
  */
 export function listChangeableNodes(catalog: Catalog): Set<string> {
   const chapters = Object.values(catalog.stories).flatMap((story) => story.chapters);
-  const options = chapters.flatMap(({ steps }) => steps.flatMap((step) => (step.kind === 'choose' ? step.options : [])));
-  const changes = [...chapters.flatMap((chapter) => chapter.changes), ...options.flatMap(({ changes: chosen }) => chosen ?? [])];
+  const steps = chapters.flatMap((chapter) => chapter.steps);
+  const options = steps.flatMap((step) => (step.kind === 'choose' ? step.options : []));
+  const changes = [...chapters, ...steps, ...options].flatMap((source) => source.changes ?? []);
   const layers = [...Object.values(catalog.seasons), ...Object.values(catalog.days)].map(({ layer }) => layer);
   return new Set([...changes.map(({ node }) => node), ...layers.flatMap(({ variants }) => Object.keys(variants ?? {}))]);
 }

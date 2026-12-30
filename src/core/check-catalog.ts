@@ -209,6 +209,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
       checkSheetReference(file, `${field}.cast.${index}.resident`, "l'abitante", 'residents', resident);
       checkSpot(file, `${field}.cast.${index}.at`, at);
     });
+    step.changes?.forEach((change, index) => checkChange(file, `${field}.changes.${index}`, change));
     switch (step.kind) {
       case 'talk':
       case 'deliver':

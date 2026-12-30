@@ -71,6 +71,18 @@ describe('parseSheets', () => {
     expect(errorsOf({ water: [{ x: 1, z: 2, radius: 3 }] }).join()).toContain('pieces/town.json, campo water.0');
   });
 
+  it('accepts the changes of a step, and refuses an unknown field of it', () => {
+    const errorsOf = (fields: object) => {
+      const story = structuredClone(tinyCatalog().stories.nilo);
+      Object.assign(story.chapters[0].steps[0], fields);
+      return parseSheets({ 'stories/nilo.json': story }).errors;
+    };
+
+    expect(errorsOf({ changes: [{ node: 'bench-1', variant: 'hidden' }] })).toEqual([]);
+    expect(errorsOf({ change: [] })).toEqual([expect.stringContaining('stories/nilo.json, campo chapters.0.steps.0')]);
+    expect(errorsOf({ changes: [{ node: 'bench-1' }] })).toEqual([expect.stringContaining('stories/nilo.json, campo chapters.0.steps.0.changes.0.variant: ')]);
+  });
+
   it('accepts a room at least as large as the usual one, and refuses a smaller size', () => {
     const errorsOf = (width: number, depth: number) => {
       const home = tinyCatalog().places.home;

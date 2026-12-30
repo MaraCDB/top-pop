@@ -393,6 +393,51 @@ describe('activeChanges', () => {
 
     expect(activeChanges(playUntil(sheets, start, { story: 'nilo', chapter: 'nilo-3' }), sheets).slice(-2)).toEqual(changes);
   });
+
+  describe('with steps that change the city', () => {
+    const ofFirst = { node: 'bench-1', variant: 'first' };
+    const ofAnswer = { node: 'lamp', variant: 'answer' };
+    const ofSecond = { node: 'bench-1', variant: 'second' };
+    const ofLast = { node: 'flag', variant: 'last' };
+    const ofChapter = { node: 'bench-1', variant: 'hidden' };
+    const sheets = withNiloSteps(
+      { ...talkToNilo, changes: [ofFirst] },
+      {
+        ...buildStep('pick', guide, {
+          kind: 'choose',
+          resident: 'nilo',
+          question: 'Quale?',
+          options: [{ id: 'red', text: 'Rosso', reply: 'Bene.', changes: [ofAnswer] }],
+        }),
+        changes: [ofSecond],
+      },
+      { ...talkToNilo, id: 'ask-again', changes: [ofLast] },
+    );
+    sheets.stories.nilo.chapters[1].steps[0].changes = [{ node: 'later', variant: 'a' }];
+    const started = play(start, sheets, { type: 'start', story: 'nilo' });
+    const atChoice = play(started, sheets, { type: 'talk', story: 'nilo', resident: 'nilo' });
+    const atLast = play(atChoice, sheets, { type: 'choose', story: 'nilo', option: 'red' });
+    const finished = play(atLast, sheets, { type: 'talk', story: 'nilo', resident: 'nilo' });
+    const withSavedStep = (state: GameState, step: string): GameState => ({ ...state, stories: { nilo: { ...state.stories.nilo, step } } });
+
+    it('puts in force the ones of the steps behind the player, then the ones of the finished chapter', () => {
+      expect(activeChanges(start, sheets)).toEqual([]);
+      expect(activeChanges(started, sheets)).toEqual([]);
+      expect(activeChanges(atChoice, sheets)).toEqual([ofFirst]);
+      expect(activeChanges(atLast, sheets)).toEqual([ofFirst, ofAnswer, ofSecond]);
+      expect(finished.stories.nilo.done).toEqual(['nilo-1']);
+      expect(activeChanges(finished, sheets)).toEqual([ofFirst, ofAnswer, ofSecond, ofLast, ofChapter]);
+    });
+
+    it('has none of a step when the saved one is no longer in the sheet', () => {
+      expect(activeChanges(withSavedStep(atChoice, 'removed'), sheets)).toEqual([]);
+      expect(activeChanges(withSavedStep(atLast, 'removed'), sheets)).toEqual([ofAnswer]);
+    });
+
+    it('keeps them after a save', () => {
+      expect(activeChanges(readState(JSON.parse(JSON.stringify(atLast)))!, sheets)).toEqual([ofFirst, ofAnswer, ofSecond]);
+    });
+  });
 });
 
 describe('residentSpot and isPresent', () => {

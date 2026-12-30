@@ -329,6 +329,24 @@ describe('checkCatalog', () => {
     ]);
   });
 
+  it('checks what a step changes, whatever its kind', () => {
+    const errorsWith = (node: string, variant: string) =>
+      checkCatalog(
+        changed((catalog) => {
+          const { goal, hints, guide } = talkStep(catalog);
+          catalog.pieces.town.nodes.push({ id: 'hut', shape: 'friend-house', x: 5, z: -6 });
+          stepsOf(catalog).push({ id: 'pick', goal, hints, guide, kind: 'choose', resident: 'nilo', question: 'Quale?', options: [{ id: 'red', text: 'Rosso', reply: 'Bene.' }] });
+          for (const step of stepsOf(catalog)) step.changes = [{ node, variant }];
+        }),
+      );
+    const fieldOfStep = (index: number, field: string) => expect.stringContaining(`stories/nilo.json, campo chapters.0.steps.${index}.changes.0.${field}: `);
+
+    expect(errorsWith('hut', 'lived-in')).toEqual([]);
+    expect(errorsWith('hut', 'hidden')).toEqual([]);
+    expect(errorsWith('ghost', 'hidden')).toEqual([0, 1, 2].map((index) => fieldOfStep(index, 'node')));
+    expect(errorsWith('hut', 'castle')).toEqual([0, 1, 2].map((index) => fieldOfStep(index, 'variant')));
+  });
+
   it('reports an object to find that two stories share, but not one that the same story asks for twice', () => {
     const findTape = (id: string): Step => ({ ...threeStoriesCatalog().stories.ines.chapters[0].steps[0], id });
     const errorsWith = (story: string) => {

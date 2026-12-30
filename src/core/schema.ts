@@ -134,6 +134,7 @@ export const stepBaseSchema = z.strictObject({
   guide: spot,
   time: time.optional(),
   cast: z.array(z.strictObject({ resident: z.string(), at: spot })).optional(),
+  changes: z.array(change).optional(),
 });
 
 export const stepSchema = z.discriminatedUnion('kind', [

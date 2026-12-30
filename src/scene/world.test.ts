@@ -10,6 +10,7 @@ import { playUntil } from '../core/playthrough';
 import { unrollPiece } from '../core/rules';
 import { exitOf, passageTo, visitPlace } from '../core/spots';
 import { FakeStorage } from '../test/fake-storage';
+import { threeStoriesCatalog } from '../test/three-stories';
 import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { listHiddenPlants } from './city';
@@ -401,6 +402,22 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     world.frame(FRAME);
     expect(skyColor()).toBe('bfe6ee');
     expect(progress).toEqual([]);
+  });
+
+  it('shows the change of a step as soon as it is done, before its chapter ends', async () => {
+    const source = threeStoriesCatalog();
+    source.stories.nilo.chapters[0].steps = [{ ...talkStep('nilo'), changes: [{ node: 'bench-1', variant: 'hidden' }] }, useStep('home-plant')];
+    game = createGame(source, new FakeStorage(), () => new Date(2026, 5, 1));
+    game.change((state) => ({ ...state, where: { area: 'town', x: 0, z: 6 } }));
+    game.story({ type: 'start', story: 'nilo' });
+    const world = await open();
+    const withBench = countMeshes();
+
+    game.story({ type: 'talk', story: 'nilo', resident: 'nilo' });
+    world.frame(FRAME);
+
+    expect(game.state.stories.nilo).toMatchObject({ done: [], step: 'use-home-plant' });
+    expect(countMeshes()).toBeLessThan(withBench);
   });
 
   it('keeps the look put by hand until the stories, the time or the date change', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { threeStoriesCatalog } from '../test/three-stories';
-import { useStep, withSteps } from '../test/with-steps';
+import { talkStep, useStep, withSteps } from '../test/with-steps';
 import { BASE_LOOK, dayEventOf, layersFor, LIGHT_SLOTS, listChangeableNodes, listUsedNodes, resolveLook } from './look';
 import { playUntil } from './playthrough';
 import type { Catalog, LookLayer } from './sheets';
@@ -46,6 +46,16 @@ describe('layersFor', () => {
 
     expect(lookOf(start, catalog, fairDay).variants).toEqual({ 'bench-1': 'festive', 'tree-1': 'festive' });
     expect(lookOf({ ...afterNilo, time: 'day' }, catalog, fairDay).variants).toEqual({ 'bench-1': 'hidden', 'tree-1': 'festive' });
+  });
+
+  it('changes the look of a node step by step', () => {
+    const catalog = threeStoriesCatalog();
+    const talk = (id: string, variant: string) => ({ ...talkStep('nilo'), id, changes: [{ node: 'bench-1', variant }] });
+    catalog.stories.nilo.chapters[0].steps = [talk('first', 'once'), talk('second', 'twice'), talk('third', 'thrice')];
+    const variantAt = (step: string) => lookOf(playUntil(catalog, start, { story: 'nilo', chapter: 'nilo-1', step }), catalog, summer).variants['bench-1'];
+
+    expect(['first', 'second', 'third'].map(variantAt)).toEqual([undefined, 'once', 'twice']);
+    expect(lookOf(playUntil(catalog, start, { story: 'nilo', chapter: 'nilo-1' }), catalog, summer).variants['bench-1']).toBe('hidden');
   });
 
   it('puts the day event over the season, only on its date from the first year on, or when the album opens it', () => {
@@ -94,14 +104,15 @@ describe('layersFor', () => {
 });
 
 describe('listChangeableNodes', () => {
-  it('collects the nodes of chapters, answers, seasons and day events', () => {
+  it('collects the nodes of chapters, steps, answers, seasons and day events', () => {
     const catalog = dressedCatalog({ variants: { 'of-day': 'a' } }, { variants: { 'of-season': 'a' } });
     const [first, , third] = catalog.stories.nilo.chapters;
     first.changes = [{ node: 'of-chapter', variant: 'a' }];
     const [choice] = third.steps;
+    choice.changes = [{ node: 'of-step', variant: 'a' }];
     if (choice.kind === 'choose') choice.options[0].changes = [{ node: 'of-answer', variant: 'a' }];
 
-    expect([...listChangeableNodes(catalog)].sort()).toEqual(['of-answer', 'of-chapter', 'of-day', 'of-season']);
+    expect([...listChangeableNodes(catalog)].sort()).toEqual(['of-answer', 'of-chapter', 'of-day', 'of-season', 'of-step']);
   });
 });
 
