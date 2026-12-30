@@ -654,12 +654,12 @@ Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito
 **Interfaces:**
 - Produces: `foamBands(time: number, count: number): number[]`; `isNextRollVisible(state, catalog): boolean` in `src/core/rules.ts`.
 
-- [ ] **Step 1: capitolo 3 di Ines,** `{ stars: { ines: 2, teo: 3 } }`: talk Ines; use `tower-case` (la cassetta ci sta giusta, ma la "A" non è di Ines: resta un mistero); use cannocchiale (azzurro sotto il rotolo a ovest); talk Ines; use televisore di casa. Cambia: angolo cinema in videoteca, `house-2` diventa `lived-in` (`label` "Ines", frase con `when: { storyDone: 'ines' }`), nastro pronto sul rotolo. Premio `video-recorder`.
-- [ ] **Step 2: casa.** Stanza, armadio, scala e balconata ci sono già dal Task 12b. Qui il televisore di casa mostra la cassetta di Ines quando il passo lo chiede.
-- [ ] **Step 3: spiaggia,** stesse misure del bosco: sabbia, porticciolo, ombrelloni e la barca in riparazione, luogo `soon` con una frase senza data. Il mare è piatto, con strisce di schiuma che si muovono. `show`: ombrelloni, poi `wave`; `winterShow`: `gulls`, ombrelloni chiusi.
-- [ ] **Step 4: rotolo futuro** a nord con il cartello "Il prossimo pezzo è ancora in lavorazione", solo quando tutti i pezzi sono aperti.
-- [ ] **Step 5: test.** I 21 ordini di `allOrders` sulle schede vere finiscono tutti, anche con l'orologio sbagliato; in nessuno la spiaggia si apre prima del bosco; `isNextRollVisible` è vero solo con `wood` e `beach` aperti; in dicembre parte `winterShow`; finite le tre storie, `house-1`, `house-2` e `house-3` sono `lived-in` e le altre quattro `closed`; nessun testo delle schede contiene `Adele`; dalla porta di casa si arriva ad armadio, scala e televisore, e dalla balconata si torna giù, a 60, 30 e 20 fotogrammi al secondo.
-- [ ] **Step 6: chiusura.** `feat: unroll the beach with Ines's last chapter`
+- [x] **Step 1: capitolo 3 di Ines,** `{ stars: { ines: 2, teo: 3 } }`: talk Ines; use `tower-case` (la cassetta ci sta giusta, ma la "A" non è di Ines: resta un mistero); use cannocchiale (azzurro sotto il rotolo a ovest); talk Ines; use televisore di casa. Cambia: angolo cinema in videoteca, `house-2` diventa `lived-in` (`label` "Ines", frase con `when: { storyDone: 'ines' }`), nastro pronto sul rotolo. Premio `video-recorder`.
+- [x] **Step 2: casa.** Stanza, armadio, scala e balconata ci sono già dal Task 12b. Qui il televisore di casa mostra la cassetta di Ines quando il passo lo chiede.
+- [x] **Step 3: spiaggia,** stesse misure del bosco: sabbia, porticciolo, ombrelloni e la barca in riparazione, luogo `soon` con una frase senza data. Il mare è piatto, con strisce di schiuma che si muovono. `show`: ombrelloni, poi `wave`; `winterShow`: `gulls`, ombrelloni chiusi.
+- [x] **Step 4: rotolo futuro** a nord con il cartello "Il prossimo pezzo è ancora in lavorazione", solo quando tutti i pezzi sono aperti.
+- [x] **Step 5: test.** I 21 ordini di `allOrders` sulle schede vere finiscono tutti, anche con l'orologio sbagliato; in nessuno la spiaggia si apre prima del bosco; `isNextRollVisible` è vero solo con `wood` e `beach` aperti; in dicembre parte `winterShow`; finite le tre storie, `house-1`, `house-2` e `house-3` sono `lived-in` e le altre quattro `closed`; nessun testo delle schede contiene `Adele`; dalla porta di casa si arriva ad armadio, scala e televisore, e dalla balconata si torna giù, a 60, 30 e 20 fotogrammi al secondo.
+- [x] **Step 6: chiusura.** `feat: unroll the beach with Ines's last chapter`
 
 ### Task 18: Pesca
 
@@ -670,10 +670,10 @@ Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito
 **Interfaces:**
 - Produces: `type Fishing = { phase: 'idle' | 'waiting' | 'bite' | 'caught' | 'missed'; left: number; catchId: string | null }`; `cast(random: () => number): Fishing`; `tickFishing(fishing, dt): Fishing`; `pull(fishing, state, catalog, random): Fishing`; `addCatch(state, id): GameState`.
 
-- [ ] **Step 1: proposta** delle 12 catture (nome, forma, testo dell'album) in `docs/content/proposals.md`, tra pesci e oggetti buffi anni 90. **Aspettare il sì di Mara** prima dei JSON.
-- [ ] **Step 2: regole.** Attesa da 2 a 5 s, poi 1,2 s per tirare (2,4 s con movimento ridotto). Con probabilità 0,6 esce una cosa mai pescata. La prima volta entra nell'album, poi si ributta. Funziona in ogni stagione e ora.
-- [ ] **Step 3: test.** `pull` durante `bite` pesca, dopo dà `missed` e si rilancia subito; una seconda cattura uguale non raddoppia l'album; con casualità a seme fisso le 12 escono tutte entro 200 lanci; il galleggiante che affonda ha anche la scritta "Tira!".
-- [ ] **Step 4: chiusura.** `feat: add fishing at the harbour`
+- [x] **Step 1: proposta** delle 12 catture (nome, forma, testo dell'album) in `docs/content/proposals.md`, tra pesci e oggetti buffi anni 90. **Aspettare il sì di Mara** prima dei JSON.
+- [x] **Step 2: regole.** Attesa da 2 a 5 s, poi 1,2 s per tirare (2,4 s con movimento ridotto). Con probabilità 0,6 esce una cosa mai pescata. La prima volta entra nell'album, poi si ributta. Funziona in ogni stagione e ora.
+- [x] **Step 3: test.** `pull` durante `bite` pesca, dopo dà `missed` e si rilancia subito; una seconda cattura uguale non raddoppia l'album; con casualità a seme fisso le 12 escono tutte entro 200 lanci; il galleggiante che affonda ha anche la scritta "Tira!".
+- [x] **Step 4: chiusura.** `feat: add fishing at the harbour`
 
 ### Task 19: Finale comune e seconda prova di velocità
 
@@ -682,8 +682,8 @@ Chiesto da Mara il 28 dicembre 2026. Anticipa dal Task 28 il manifest e l'invito
 - Modify: `src/sheets/pieces/beach.json`, `src/scene/quality.ts`, `docs/game-notes.md`
 - Test: `src/sheets/finale.test.ts`
 
-- [ ] **Step 1: storia `finale`,** `{ unrolled: 'beach' }`, notte, guida Ines, `signAt` sopra la spiaggia, segno schermo, `cast` con i tre abitanti e i quattro negozianti. Passi: talk Ines; use telo dello schermo; find la prolunga; order le file di sedie; choose lo spuntino; use proiettore. Cambia: `beach-screen` resta. Premio `directors-chair`.
-- [ ] **Step 2: test.** Stelle e livello della città uguali prima e dopo; schermo presente anche di giorno; il finale parte solo con il tocco sul segno: oggi un tocco su chi guida la storia la fa partire, quindi qui serve un'eccezione.
+- [x] **Step 1: storia `finale`,** `{ unrolled: 'beach' }`, notte, guida Ines, `signAt` sopra la spiaggia, segno schermo, `cast` con i tre abitanti e i quattro negozianti. Passi: talk Ines; use telo dello schermo; find la prolunga; order le file di sedie; choose lo spuntino; use proiettore. Cambia: `beach-screen` resta. Premio `directors-chair`.
+- [x] **Step 2: test.** Stelle e livello della città uguali prima e dopo; schermo presente anche di giorno; il finale parte solo con il tocco sul segno: oggi un tocco su chi guida la storia la fa partire, quindi qui serve un'eccezione.
 - [ ] **Step 3: prova di velocità** sul Pocophone con i due pezzi aperti, di giorno e di notte. In sviluppo `?fps` mostra il riquadro del Task 1, dentro `src/preview`. Il contatore parte quando `LoadingScreen` è sparita, così l'intervallo del caricamento non finisce tra i valori; il tempo di caricamento si scrive a parte. Riuscita: p95 al massimo 34 ms in città, sulla mappa e durante gli srotolamenti. Altrimenti ordine della spec 6.5 (mare già piatto) e aggiornamento del livello di partenza.
 - [ ] **Step 4: chiusura.** `feat: add the shared finale`, poi **chiusura della fase F4**.
 

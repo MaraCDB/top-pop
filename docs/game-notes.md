@@ -1,6 +1,6 @@
 # Appunti di progetto
 
-Aggiornati al 29 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1. Alla chiusura della F1 sono cambiati di nuovo: Mara ha approvato quelle aggiunte il 28 dicembre 2026. La sera del 27 Mara ha dato il sì alla F2, il 28 dicembre alla F3.
+Aggiornati al 30 dicembre 2026. Il design doc è stato approvato da Mara il 26 dicembre 2026, comprese tutte le proposte [P]: `docs/superpowers/specs/2026-12-26-top-pop-ville-design.md`. Anche il piano di sviluppo è stato approvato da Mara il 26 dicembre 2026, scelte tecniche comprese: `docs/superpowers/plans/2026-12-26-top-pop-ville-first-version.md`. Il 27 dicembre 2026 tutti e due sono stati modificati con le nuove decisioni di Mara. Lo stesso giorno Mara li ha rivisti e approvati, e ha dato il sì alla fase F1. Alla chiusura della F1 sono cambiati di nuovo: Mara ha approvato quelle aggiunte il 28 dicembre 2026. La sera del 27 Mara ha dato il sì alla F2, il 28 dicembre alla F3.
 
 ## Deciso
 
@@ -65,10 +65,35 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 - **Top Parking in città** (disegno e piano approvati da Mara il 29 dicembre 2026): il gioco finito di `../top-parking` si apre come gioco ospite, sul modello di Vasco, da un cartello blu con la P al parcheggio. Arriva con la scuola, nel secondo capitolo: una maestra è rimasta bloccata e si libera vincendo il livello 9. Poi la sua auto resta in un posto libero del parcheggio. I progressi del Lab non si copiano. Quale maestra e i dialoghi si decidono con il disegno della scuola. Disegno: `docs/superpowers/specs/2026-12-29-top-parking-design.md`; piano: `docs/superpowers/plans/2026-12-29-top-parking.md`.
 - **Forse, idea di Mara** (27 dicembre 2026): qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
 
+## Stato della F4 (30 dicembre 2026)
+
+- Fase F4 costruita, controllata e pubblicata (`fa5f5fa..c42b4eb`): il terzo capitolo di Ines, la spiaggia che si srotola, la pesca con le 12 catture e la bacheca sul negozietto, il cinema sulla spiaggia con il messaggio di fine capitolo e il lucchetto sul rotolo a nord.
+- Controlli su `c42b4eb`: 2665 test in 108 file, lint, typecheck e build verdi; revisione finale senza errori gravi; i 144 file online sono uguali a quelli costruiti.
+- Provato da Mara sul Pocophone il 30 dicembre 2026: pesca bene, finale bene con la pizza e con il gelato.
+
+Velocità sul Pocophone, pagina con `?fps`, inverno. Soglia: p95 al massimo 34 ms.
+
+| Misura | Campioni | p95 (ms) | Peggiore (ms) | Draw call | Triangoli |
+|---|---|---|---|---|---|
+| Paese di notte | 2118 | 16,7 | 266,6 | 41 | 212.863 |
+| Molo di giorno | 3000 | 16,7 | 50,0 | 23 | 73.265 |
+| Film del finale | 706 | 16,7 | 16,8 | 46 | 212.984 |
+
+Il caricamento dura 3,2 secondi. La soglia è rispettata in tutte e tre le misure. Non misurati sul telefono: il bosco e gli srotolamenti.
+
+Tasto Indietro del telefono, provato da Mara nel gioco installato il 30 dicembre 2026:
+
+- **Da Vasco:** la prima pressione riporta in città, la seconda mette il gioco in background. Riaprendolo si riprende da dove si era, senza caricamento. È il comportamento voluto, non un difetto.
+- Nel gioco installato e a schermo intero i tasti del telefono sono nascosti finché non si tira giù la tendina. "Torna in città" si tocca nel vivaio, all'incrocio e in giardino; da erbario, carte e spedizione serve prima un altro tocco; durante il caricamento non c'è ancora.
+
+Difetto aperto:
+
+- **Il gioco installato è sparito** al tocco di "Va bene" dopo il film, una volta sola, ed è apparsa la schermata del telefono. Spiegazione più probabile, non dimostrata: il dito ha preso il tasto Indietro, comparso per la schermata sopra un angolo del pulsante, e il gioco è andato in background. La storia sarebbe ripartita da capo perché la pagina con `?fps` non salva niente. Esclusi il codice del gioco, la memoria JavaScript e la perdita della grafica; non esclusa una chiusura da parte di Android per mancanza di memoria: secondo Mara il telefono è vecchio e pieno e c'erano altre app aperte, e la batteria era al 17%. Per evitare il tocco sbagliato, nel gioco installato e a schermo intero, in verticale, i pulsanti in fondo ai pannelli stanno ad almeno 52 px dal bordo. Provato in Chrome sul computer, non ancora sul telefono. Monopattino, joystick e "Torna in città" restano dov'erano.
+
 ## Stato del gioco dei fiori (gruppo 1, 29 dicembre 2026)
 
 - Il negozio di Fiorenza si apre: dentro c'è il banco con Vasco, e toccarlo apre "Il vaso di Vasco". "Torna in città" riporta davanti al banco. Fiorenza sta fuori, vicino alla porta, solo di giorno: di notte il suo cartello offre di fare giorno, come per Teo e Nilo.
-- Il gioco è una copia di `../fiori` in `public/flower-shop`, aperta in un iframe dello stesso sito. Intanto il 3D si ferma. I progressi stanno nel salvataggio della città, campo `flowerShop`, con una seconda copia nella chiave `top-pop:flower-shop`. La città non legge e non scrive il gioco del Lab (`fiori.v1`): la prima volta si parte dal banco vuoto (deciso da Mara il 29 dicembre 2026, costruito in `10ad66d`, non ancora online). Se ci sono già fiori, al banco un pannello chiede "Gioca" o "Ricomincia i fiori", con una conferma: ricominciare svuota solo i fiori della città e tiene i semi regalati dalle storie.
+- Il gioco è una copia di `../fiori` in `public/flower-shop`, aperta in un iframe dello stesso sito. Intanto il 3D si ferma. I progressi stanno nel salvataggio della città, campo `flowerShop`, con una seconda copia nella chiave `top-pop:flower-shop`. La città non legge e non scrive il gioco del Lab (`fiori.v1`): la prima volta si parte dal banco vuoto (deciso da Mara il 29 dicembre 2026, costruito in `10ad66d`, online dal 30 dicembre 2026). Se ci sono già fiori, al banco un pannello chiede "Gioca" o "Ricomincia i fiori", con una conferma: ricominciare svuota solo i fiori della città e tiene i semi regalati dalle storie.
 - Non pubblicare mai una copia del gioco più vecchia di quella online: potrebbe perdere le piante aggiunte dopo.
 - Per un secondo dopo la chiusura del gioco i link sotto l'uscita non rispondono: un doppio tocco su "Torna in città" portava al Lab.
 - Controlli: 1984 test, lint, typecheck e build verdi; revisione indipendente, revisione di sicurezza e prova nel browser a sette misure senza errori gravi aperti.
@@ -141,7 +166,7 @@ Il piano è approvato e le storie sono su Workspace sotto TOP-1, una per fase: T
 1. TOP-6, fase F0: chiusa il 27 dicembre 2026 con il sì di Mara.
 2. TOP-7, fase F1: Task 2-7 fatti e pubblicati il 27 dicembre 2026. Mara l'ha provata sul telefono la sera stessa.
 3. TOP-8, fase F2: costruita il 27 e 28 dicembre 2026. Mara l'ha provata sul telefono; si chiude con la prova del bambino. Ogni fase dopo parte solo con un altro sì.
-4. TOP-9, fase F3: costruita e pubblicata il 28 dicembre 2026, con TOP-15 (stanze più grandi) e TOP-17 (schermo intero e installazione). Si chiude con la prova di Mara sul Pocophone.
-5. TOP-10, fase F4: in corso dal 29 dicembre 2026, con il sì di Mara. Niente va online prima del finale.
+4. TOP-9, fase F3: costruita e pubblicata il 28 dicembre 2026, con TOP-15 (stanze più grandi) e TOP-17 (schermo intero e installazione). Chiusa: Mara l'ha provata sul Pocophone il 29 dicembre 2026, "fluido, tutto perfetto".
+5. TOP-10, fase F4: costruita il 29 e 30 dicembre 2026 e online dal 30 dicembre (`c42b4eb`), con il sì di Mara. Restano un difetto visto una volta sola sul telefono, la velocità nel bosco e il sì di Mara per la F5: vedi "Stato della F4".
 6. TOP-16, gioco dei fiori: il gruppo 1 (si gioca dalla città) è costruito il 29 dicembre 2026; il gruppo 2 (vasi davanti al negozio e storia "Il girasole testardo") parte dopo la F4. Finito il gruppo 2 ci si ferma: con Mara si decide come fare la demo gratuita, la versione a pagamento e quella limitata sul sito. Top-Pet (`../top-pet/integrazione/PROMPT-top-pop.md`) viene dopo i fiori, con la cuccia in casa. "Torna al Lab" nella Scatola dei giochi è lavoro del suo agente (SCG-34).
-7. Top Parking: il gruppo 1 del piano è costruito il 29 dicembre 2026 (`e9e8396`). Con Vasco aperto, il tasto indietro del telefono chiude il gioco e riporta in città. È provato in Chrome sul computer, con il gioco costruito: indietro due volte di fila, uscita con il suo pulsante, riapertura subito, pagina ricaricata con il gioco aperto. Mancano la pubblicazione, con il sì di Mara, e la prova sul Pocophone, nel browser e nel gioco installato. Limite noto: un secondo indietro mentre il gioco si sta chiudendo (al massimo un secondo) lascia la pagina. Il gruppo 2 (il parcheggio) parte solo a scuola costruita e va online con lei. Ogni pubblicazione chiede un nuovo sì di Mara.
+7. Top Parking: il gruppo 1 del piano è costruito il 29 dicembre 2026 (`e9e8396`). Con Vasco aperto, il tasto indietro del telefono chiude il gioco e riporta in città. È provato in Chrome sul computer, con il gioco costruito: indietro due volte di fila, uscita con il suo pulsante, riapertura subito, pagina ricaricata con il gioco aperto. È online dal 30 dicembre 2026 e Mara l'ha provato nel gioco installato sul Pocophone: funziona. Limite noto: un secondo indietro mentre il gioco si sta chiudendo (al massimo un secondo) lascia la pagina. Il gruppo 2 (il parcheggio) parte solo a scuola costruita e va online con lei. Ogni pubblicazione chiede un nuovo sì di Mara.
