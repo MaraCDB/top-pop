@@ -5,7 +5,7 @@ import { chooseShow, dayKey, seasonOf } from '../core/calendar';
 import { distanceBetween, isInside, toLocal, toWorld } from '../core/geometry';
 import { layersFor, resolveLook } from '../core/look';
 import { buildCityArea, buildRoomArea, createWalker, NEXT_ROLL, openPieces, SPEEDS, stepWalker, type CityArea } from '../core/movement';
-import { isNextRollVisible, rollStatus } from '../core/rules';
+import { isNextRollLocked, isNextRollVisible, rollStatus } from '../core/rules';
 import { canEnter, EXIT_REACH, exitOf, findSafeSpot, listActors, listVisitables, passageTo, toGround, visitPlace, wayTo, type Actor, type Visitable } from '../core/spots';
 import type { Look, PieceSheet, PlaceSheet, Point, Spot, UnrollShow as ShowSheet } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
@@ -306,6 +306,7 @@ export async function createWorld(
       roll.setStatus(status);
       if (status === 'ready') void prepareCity(catalog.pieces[id], actors);
     }
+    if (isNextRollLocked(game.state, catalog)) actors.nextRoll?.setStatus('locked');
   }
 
   async function prepareCity(piece: PieceSheet, { prepared, palette }: Actors): Promise<void> {
@@ -355,7 +356,7 @@ export async function createWorld(
 
   function showNextRoll(): void {
     if (!actors || actors.nextRoll || !isNextRollVisible(game.state, catalog)) return;
-    actors.nextRoll = createRoll(NEXT_ROLL, actors.palette, 'plain');
+    actors.nextRoll = createRoll(NEXT_ROLL, actors.palette, isNextRollLocked(game.state, catalog) ? 'locked' : 'plain');
     actors.nextRoll.root.visible = !zone;
     scene.add(actors.nextRoll.root);
   }

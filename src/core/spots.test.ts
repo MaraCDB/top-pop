@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { tinyCatalog } from '../test/tiny-catalog';
-import { threeStoriesCatalog } from '../test/three-stories';
+import { cinemaCatalog, threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { woodPiece } from '../test/wood-piece';
 import { buildCityArea } from './movement';
 import { canEnter, exitOf, findSafeSpot, frontOf, frontOfPerson, frontOfRoll, listActors, listVisitables, nearestVisitable, passageTo, toGround, visitNode, visitPlace, wayTo, type Visitable } from './spots';
 import { playUntil } from './playthrough';
 import type { Anchor, Catalog, SceneNode, Spot } from './sheets';
-import { newGame } from './state';
+import { unrollPiece } from './rules';
+import { newGame, type GameState } from './state';
 
 const tiny = tinyCatalog();
 const catalog = {
@@ -241,6 +242,31 @@ describe('listVisitables', () => {
   });
 });
 
+describe('the node that starts a finale', () => {
+  const cinema = cinemaCatalog();
+  const beachOpen = unrollPiece(playUntil(cinema, newGame(), { story: 'ines', chapter: 'ines-3' }), cinema, 'beach');
+  const inFinale = (step?: string) => playUntil(cinema, beachOpen, { story: 'finale', chapter: 'finale-1', step });
+  const clothIn = (state: GameState) => listVisitables(cinema, state).filter(({ id }) => id === 'cloth');
+  const cloth = { kind: 'node', id: 'cloth', front: { area: 'beach', x: 14, z: expect.closeTo(1.3) }, isNeeded: true };
+
+  it('can be visited while the finale can begin, by day and by night, and while its step uses it, and at no other moment', () => {
+    expect(clothIn(newGame())).toEqual([]);
+    expect(clothIn({ ...beachOpen, time: 'day' })).toEqual([cloth]);
+    expect(clothIn({ ...beachOpen, time: 'night' })).toEqual([cloth]);
+    expect(clothIn(inFinale('have-idea'))).toEqual([]);
+    expect(clothIn(inFinale('raise-cloth'))).toEqual([cloth]);
+    expect(clothIn(inFinale('watch'))).toEqual([]);
+    expect(clothIn(inFinale())).toEqual([]);
+  });
+
+  it('is not there for a story of a resident', () => {
+    const { finale } = cinema.stories;
+    const usual: Catalog = { ...cinema, stories: { ...cinema.stories, finale: { ...finale, kind: 'resident' } } };
+
+    expect(listVisitables(usual, beachOpen).some(({ id }) => id === 'cloth')).toBe(false);
+  });
+});
+
 describe('the stop points of the city', () => {
   const lines = [{ text: 'Chiuso.' }];
   const cityStep = (source: Catalog, front: Spot, thing: Spot) => {
@@ -302,6 +328,16 @@ describe('listActors', () => {
 
     expect(listActors(shop, newGame())).toEqual([]);
     expect(listActors(busy.catalog, busy.state)).toEqual([{ kind: 'resident', id: 'nilo', at: { area: 'town', x: 0, z: 3 }, isNeeded: true }]);
+  });
+
+  it('turns who is turned in the cast of a step, and nobody else', () => {
+    const at = { area: 'town', x: 5, z: 3 };
+    const turned = withSteps(tiny, [{ ...talkStep('nilo'), cast: [{ resident: 'nilo', at, isTurned: true }] }]);
+    const facing = withSteps(tiny, [{ ...talkStep('nilo'), cast: [{ resident: 'nilo', at }] }]);
+
+    expect(listActors(turned.catalog, turned.state)).toEqual([{ kind: 'resident', id: 'nilo', at, isNeeded: true, isTurned: true }]);
+    expect(listActors(facing.catalog, facing.state)).toEqual([{ kind: 'resident', id: 'nilo', at, isNeeded: true }]);
+    expect(listVisitables(turned.catalog, turned.state)).toEqual(listVisitables(facing.catalog, facing.state));
   });
 
   it('has the object to find with its shape', () => {

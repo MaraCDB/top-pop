@@ -51,6 +51,7 @@ export function createCast(catalog: Catalog, palette: Palette, crown: Look['crow
     const drawing = actor.shape ? drawObject(actor.shape) : createFigure(catalog.residents[actor.id].look);
     drawing.position.set(point.x, GROUND_HEIGHT + floor, point.z);
     drawing.scale.setScalar(scale);
+    if (actor.isTurned) drawing.rotation.y = Math.PI;
     root.add(drawing);
     const { width, height } = actor.shape ? OBJECT_TOUCH : PERSON_TOUCH;
     const touch = new BoxGeometry(width, height, width).translate(0, height / 2, 0);
@@ -79,6 +80,7 @@ export function createCast(catalog: Catalog, palette: Palette, crown: Look['crow
         member.actor.kind === actor.kind &&
         member.actor.id === actor.id &&
         member.actor.shape === actor.shape &&
+        member.actor.isTurned === actor.isTurned &&
         distanceBetween(member.point, actor.point) === 0;
       const kept = members.filter((member) => actors.some((actor) => isMember(member, actor)));
       const added = actors.filter((actor) => !members.some((member) => isMember(member, actor)));

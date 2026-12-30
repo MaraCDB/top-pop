@@ -105,6 +105,13 @@ export function isNextRollVisible({ unrolled }: GameState, catalog: Catalog): bo
 }
 
 /**
+ * Tells whether the roll of the piece still to be made has its padlock: only when a finale is over, because what comes next belongs to another part of the game.
+ */
+export function isNextRollLocked(state: GameState, catalog: Catalog): boolean {
+  return Object.values(catalog.stories).some(({ id, kind }) => kind === 'finale' && isStoryOver(state, catalog, id));
+}
+
+/**
  * Opens a piece that is ready; in any other case it returns the same state.
  */
 export function unrollPiece(state: GameState, catalog: Catalog, piece: string): GameState {

@@ -66,4 +66,24 @@ describe('panelsAfter', () => {
       },
     ]);
   });
+
+  it('closes a finale with the prize and then with its message, without a word about the story of its leader', () => {
+    const state = playUntil(catalog, { ...newGame(), unrolled: ['wood', 'beach'] }, { story: 'finale', chapter: 'finale-1' });
+    const events = [
+      { type: 'chapterDone', story: 'finale', id: 'finale-1' },
+      { type: 'reward', item: 'ice-cream-lamp' },
+      { type: 'storyDone', story: 'finale', id: 'finale' },
+    ] as const;
+    const panels = events.reduce<Panel[]>((queue, event) => panelsAfter(queue, event, state, catalog), [talk]);
+
+    expect(panels).toEqual([
+      talk,
+      { kind: 'closing', title: 'Evviva!', lines: ['Hai finito «Un capitolo».', 'Hai vinto: Lampada gelato!'] },
+      {
+        kind: 'closing',
+        title: 'Complimenti, hai finito il primo capitolo!',
+        lines: ['Nel secondo ti aspettano la scuola, la bici e un cucciolo tutto tuo.', 'La città resta aperta: continua a giocare quando vuoi.'],
+      },
+    ]);
+  });
 });

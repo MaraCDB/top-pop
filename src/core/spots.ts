@@ -4,7 +4,7 @@ import { buildRoomArea, findFreePoint, NEXT_ROLL, openPieces, staysOnCarpet, typ
 import { isAreaOpen, isNextRollVisible } from './rules';
 import type { Anchor, Block, Catalog, GuestName, PieceSheet, PlaceSheet, Point, SceneNode, ShapeName, Spot } from './sheets';
 import { newGame, type GameState } from './state';
-import { residentSpot, scenesInProgress, stepsInProgress } from './story';
+import { finaleStarts, residentSpot, scenesInProgress, stepsInProgress } from './story';
 
 export interface Visitable {
   kind: 'place' | 'friend-house' | 'fishing' | 'catches' | 'roll' | 'next-roll' | 'resident' | 'object' | 'node' | 'order';
@@ -26,6 +26,7 @@ export interface Actor {
   at: Spot;
   shape?: ShapeName;
   isNeeded?: true;
+  isTurned?: true;
 }
 
 const HIDDEN = 'hidden';
@@ -179,15 +180,17 @@ function frontOfStairs({ id, nodes, entry }: Zone, end: Zone): Spot {
 }
 
 /**
- * Returns who and what stands on the ground now, in the open pieces and in the rooms: the residents who are around and the objects to find in the steps in progress. The ones a step needs are marked with `isNeeded`.
+ * Returns who and what stands on the ground now, in the open pieces and in the rooms: the residents who are around and the objects to find in the steps in progress. The ones a step needs are marked with `isNeeded`, the residents whom its `cast` turns with their back to the viewer with `isTurned`.
  */
 export function listActors(catalog: Catalog, state: GameState): Actor[] {
   const steps = stepsInProgress(state, catalog);
+  const cast = steps.flatMap((step) => step.cast ?? []);
   const residents = Object.values(catalog.residents).flatMap((resident): Actor[] => {
     const at = residentSpot(resident, state, catalog);
     if (!at) return [];
     const isAwaited = steps.some((step) => 'resident' in step && step.resident === resident.id);
-    return [{ kind: 'resident', id: resident.id, at, ...(isAwaited && { isNeeded: true }) }];
+    const isTurned = cast.find((member) => member.resident === resident.id)?.isTurned;
+    return [{ kind: 'resident', id: resident.id, at, ...(isAwaited && { isNeeded: true }), ...(isTurned && { isTurned }) }];
   });
   const objects = steps.flatMap((step): Actor[] =>
     step.kind === 'find' ? [{ kind: 'object', id: step.object, at: step.at, shape: step.shape, isNeeded: true }] : [],
@@ -201,12 +204,15 @@ function visitActor({ kind, id, at, isNeeded }: Actor, { pieces }: Catalog): Vis
 }
 
 /**
- * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the fishing rod and the shop with the catches, the rolls of the pieces still closed or, when none is left, the next roll, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress. In a room and on a balcony the nodes with a sentence, the doors, the stairs and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
+ * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the fishing rod and the shop with the catches, the rolls of the pieces still closed or, when none is left, the next roll, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress, and the node that starts a finale. In a room and on a balcony the nodes with a sentence, the doors, the stairs and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
  * `variants` are the ones of the look in force: what they hide is left out, and what a step needs is marked with `isNeeded`.
  */
 export function listVisitables(catalog: Catalog, state: GameState, variants: Record<string, string> = {}): Visitable[] {
   const places = Object.values(catalog.places);
-  const used = new Set(stepsInProgress(state, catalog).flatMap((step) => (step.kind === 'use' ? [step.node] : [])));
+  const used = new Set([
+    ...stepsInProgress(state, catalog).flatMap((step) => (step.kind === 'use' ? [step.node] : [])),
+    ...finaleStarts(state, catalog).map(({ node }) => node),
+  ]);
   const withLook = <Item extends { id: string; variant?: string }>(items: Item[]) =>
     items.map((item) => ({ ...item, variant: variants[item.id] ?? item.variant })).filter(({ variant }) => variant !== HIDDEN);
   const open = openPieces(catalog, state.unrolled);

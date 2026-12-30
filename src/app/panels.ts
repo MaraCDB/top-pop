@@ -68,7 +68,7 @@ function closingWith(panels: Panel[], line: string): Panel[] {
 }
 
 /**
- * Returns the queue of the panels after an event of the stories: a new chapter opens its first step, a puzzle opens when its step begins, a wrong order clears it, and the end of a chapter closes with what the player has won.
+ * Returns the queue of the panels after an event of the stories: a new chapter opens its first step, a puzzle opens when its step begins, a wrong order clears it, and the end of a chapter closes with what the player has won. The end of a finale adds the message that closes this part of the game.
  */
 export function panelsAfter(panels: Panel[], event: GameEvent, state: GameState, catalog: Catalog): Panel[] {
   const { texts } = catalog;
@@ -95,7 +95,9 @@ export function panelsAfter(panels: Panel[], event: GameEvent, state: GameState,
     case 'reward':
       return closingWith(panels, texts.reward.replace('{name}', () => catalog.items[event.item].name));
     case 'storyDone': {
-      const { name } = catalog.residents[catalog.stories[event.story].leader];
+      const { kind, leader } = catalog.stories[event.story];
+      if (kind === 'finale') return [...panels, { kind: 'closing', title: texts['part-done'], lines: [texts['part-done-next'], texts['part-done-city']] }];
+      const { name } = catalog.residents[leader];
       return closingWith(panels, texts['story-done'].replace('{name}', () => name));
     }
     case 'rollReady':

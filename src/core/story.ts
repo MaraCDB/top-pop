@@ -102,6 +102,17 @@ export function stepsInProgress(state: GameState, catalog: Catalog): Step[] {
 }
 
 /**
+ * Returns the finales that can begin now and are not started, each with the node that starts it: the one of the first `use` step of its chapter.
+ */
+export function finaleStarts(state: GameState, catalog: Catalog): { story: string; node: string }[] {
+  return openScenes(state, catalog).flatMap(({ story, chapter, isStarted }) => {
+    if (isStarted || catalog.stories[story].kind !== 'finale') return [];
+    const step = chapter.steps.find(({ kind }) => kind === 'use');
+    return step?.kind === 'use' ? [{ story, node: step.node }] : [];
+  });
+}
+
+/**
  * Returns where a resident is now, or null when they are not around. The `cast` of a step in progress, in any story, gives them a place of its own; otherwise they stand in their usual place.
  * There they are at their time of day, or at any time when the `cast` of a chapter in progress names them. A resident who is only in the stories also needs a step or a `cast` that names them.
  */

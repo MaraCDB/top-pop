@@ -133,3 +133,18 @@ export function threeStoriesCatalog(): Catalog {
     },
   };
 }
+
+/**
+ * Builds the catalog of the three stories with a finale that Ines leads, with her sign on the beach: she talks first, then the player uses `cloth`, a node of the beach, then everybody watches.
+ */
+export function cinemaCatalog(): Catalog {
+  const catalog = threeStoriesCatalog();
+  const { finale } = catalog.stories;
+  catalog.pieces.beach.nodes = [{ id: 'cloth', shape: 'bench', x: 14, z: 3 }];
+  finale.signAt = { area: 'beach', x: 14, z: 1 };
+  finale.chapters[0].steps.unshift(
+    { ...buildStep('have-idea', onBeach, { kind: 'talk', resident: 'ines', lines: ['Un cinema!'] }), cast: [{ resident: 'ines', at: onBeach }] },
+    buildStep('raise-cloth', onBeach, { kind: 'use', node: 'cloth', line: 'Su!' }),
+  );
+  return catalog;
+}

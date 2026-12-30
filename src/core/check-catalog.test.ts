@@ -336,6 +336,9 @@ describe('checkCatalog', () => {
           const { goal, hints, guide } = talkStep(catalog);
           catalog.pieces.town.nodes.push({ id: 'hut', shape: 'friend-house', x: 5, z: -6 });
           stepsOf(catalog).push({ id: 'pick', goal, hints, guide, kind: 'choose', resident: 'nilo', question: 'Quale?', options: [{ id: 'red', text: 'Rosso', reply: 'Bene.' }] });
+          stepsOf(catalog).push({ id: 'bring', goal, hints, guide, kind: 'deliver', object: 'spoon', resident: 'nilo', lines: ['Grazie.'] });
+          stepsOf(catalog).push({ id: 'open', goal, hints, guide, kind: 'use', node: 'hut', line: 'Fatto.' });
+          stepsOf(catalog).push({ id: 'sort', goal, hints, guide, kind: 'order', prompt: 'In ordine!', pieces: ['a', 'b', 'c'].map((id) => ({ id, text: id })) });
           for (const step of stepsOf(catalog)) step.changes = [{ node, variant }];
         }),
       );
@@ -343,8 +346,8 @@ describe('checkCatalog', () => {
 
     expect(errorsWith('hut', 'lived-in')).toEqual([]);
     expect(errorsWith('hut', 'hidden')).toEqual([]);
-    expect(errorsWith('ghost', 'hidden')).toEqual([0, 1, 2].map((index) => fieldOfStep(index, 'node')));
-    expect(errorsWith('hut', 'castle')).toEqual([0, 1, 2].map((index) => fieldOfStep(index, 'variant')));
+    expect(errorsWith('ghost', 'hidden')).toEqual([0, 1, 2, 3, 4, 5].map((index) => fieldOfStep(index, 'node')));
+    expect(errorsWith('hut', 'castle')).toEqual([0, 1, 2, 3, 4, 5].map((index) => fieldOfStep(index, 'variant')));
   });
 
   it('reports an object to find that two stories share, but not one that the same story asks for twice', () => {

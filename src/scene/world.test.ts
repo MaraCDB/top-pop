@@ -9,6 +9,7 @@ import type { Spot, Step } from '../core/sheets';
 import { playUntil } from '../core/playthrough';
 import { unrollPiece } from '../core/rules';
 import { exitOf, passageTo, visitPlace } from '../core/spots';
+import { newGame, type GameState } from '../core/state';
 import { FakeStorage } from '../test/fake-storage';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
@@ -1470,6 +1471,77 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
         game.change((state) => ({ ...state, where: parkEntry }));
         world.frame(FRAME);
         expect(nextRollInScene().map(({ visible }) => visible)).toEqual([false]);
+      });
+
+      describe('with a finale', () => {
+        const withFinale = { ...lastCatalog, stories: { finale: threeStoriesCatalog().stories.finale } };
+        const watching: GameState = { ...newGame(), unrolled: ['wood', 'beach'], where: { ...northOfTown, x: 8, z: -20 }, time: 'night', followed: 'finale', stories: { finale: { done: [], step: 'watch', hint: 1, choices: {} } } };
+        const cornersOfRoll = () => {
+          let corners = 0;
+          nextRollInScene()[0].traverse((node) => (corners += node instanceof Mesh ? node.geometry.getAttribute('position').count : 0));
+          return corners;
+        };
+        const loseContext = async (world: World) => {
+          canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+          canvas.dispatchEvent(new Event('webglcontextrestored'));
+          await settle();
+          world.frame(FRAME);
+        };
+        const startWatching = (storage = new FakeStorage()) => {
+          game = createGame(withFinale, storage, () => SUMMER);
+          game.change(() => watching);
+          return storage;
+        };
+
+        it('puts the padlock on the next roll as soon as the finale ends, and keeps it after a lost graphics context, a room and a reload', async () => {
+          const storage = startWatching();
+          const world = await open();
+          const plain = cornersOfRoll();
+          game.story({ type: 'talk', story: 'finale', resident: 'nilo' });
+          world.frame(FRAME);
+          const locked = cornersOfRoll();
+          expect(locked).toBeGreaterThan(plain);
+          expect(nextRollInScene()).toHaveLength(1);
+
+          await loseContext(world);
+          expect(cornersOfRoll()).toBe(locked);
+          game.change((state) => ({ ...state, where: parkEntry }));
+          world.frame(FRAME);
+          game.change((state) => ({ ...state, where: northOfTown }));
+          world.frame(FRAME);
+          expect(nextRollInScene().map(({ visible }) => visible)).toEqual([true]);
+          expect(cornersOfRoll()).toBe(locked);
+
+          world.dispose();
+          game = createGame(withFinale, storage, () => SUMMER);
+          await open();
+          expect(cornersOfRoll()).toBe(locked);
+        });
+
+        it('hears a tap on the padlock that has just appeared', async () => {
+          startWatching();
+          const world = await open();
+          game.story({ type: 'talk', story: 'finale', resident: 'nilo' });
+          world.frame(FRAME);
+          events.length = 0;
+          tap(world.project({ area: 'town', x: 2, z: -30.1 }, 6.2));
+
+          expect(events).toEqual([{ type: 'tapped', target: { kind: 'next-roll', id: 'next-roll' } }]);
+        });
+
+        it('has the padlock also on a roll that appears when the finale is over already', async () => {
+          startAt(SUMMER);
+          game = createGame(withFinale, new FakeStorage(), () => SUMMER);
+          game.change((state) => ({ ...state, unrolled: ['wood'], where: nearBeach, stories: { finale: { done: ['finale-1'], step: null, hint: 1, choices: {} } } }));
+          const { world } = await startShow();
+          await playShow(world);
+          const locked = cornersOfRoll();
+
+          game = createGame(withFinale, new FakeStorage(), () => SUMMER);
+          game.change(() => watching);
+          await open();
+          expect(cornersOfRoll()).toBeLessThan(locked);
+        });
       });
 
       it('sends the player in front of the next roll that was tapped, and never into it', async () => {

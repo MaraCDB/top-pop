@@ -133,7 +133,7 @@ export const stepBaseSchema = z.strictObject({
   hints: twoHints,
   guide: spot,
   time: time.optional(),
-  cast: z.array(z.strictObject({ resident: z.string(), at: spot })).optional(),
+  cast: z.array(z.strictObject({ resident: z.string(), at: spot, isTurned: z.literal(true).optional() })).optional(),
   changes: z.array(change).optional(),
 });
 

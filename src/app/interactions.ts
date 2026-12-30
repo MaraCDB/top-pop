@@ -3,7 +3,7 @@ import { rollStatus } from '../core/rules';
 import { visibleSigns } from '../core/signs';
 import { canEnter, type Visitable } from '../core/spots';
 import type { GameState } from '../core/state';
-import { openScenes, sceneOf, scenesInProgress, type StoryAction } from '../core/story';
+import { finaleStarts, openScenes, sceneOf, scenesInProgress, type StoryAction } from '../core/story';
 import { stepPanel, timePanel, type Panel } from './panels';
 
 export interface Interaction {
@@ -28,9 +28,11 @@ export function interactWithStory(story: string, state: GameState, catalog: Cata
 }
 
 function storyOfResident(resident: string, state: GameState, catalog: Catalog): string | undefined {
-  const scenes = openScenes(state, catalog).filter(({ story, step, isStarted }) =>
-    isStarted ? 'resident' in step && step.resident === resident : catalog.stories[story].leader === resident,
-  );
+  const scenes = openScenes(state, catalog).filter(({ story, step, isStarted }) => {
+    if (isStarted) return 'resident' in step && step.resident === resident;
+    const { kind, leader } = catalog.stories[story];
+    return kind !== 'finale' && leader === resident;
+  });
   const scene = scenes.find(({ story }) => story === state.followed) ?? scenes.find(({ isStarted }) => isStarted) ?? scenes[0];
   return scene?.story;
 }
@@ -51,7 +53,7 @@ export function interactWithRoll(piece: string, state: GameState, catalog: Catal
 
 /**
  * Returns what the stories do with the thing the player opens, or null when no story needs it and it shows its usual sentence. The tap, the arrival, the approach button and Enter all come here.
- * A house or a shop answers for the resident whose sign is over it. A roll that is ready asks to be unrolled. For an object to take and a node to use, the panel shows the sentence of the step and the action goes to the story at once.
+ * A house or a shop answers for the resident whose sign is over it. A roll that is ready asks to be unrolled. For an object to take and a node to use, the panel shows the sentence of the step and the action goes to the story at once. A finale does not start from its leader: it starts from its sign and from the first node it uses.
  */
 export function interact(visitable: Visitable, state: GameState, catalog: Catalog): Interaction | null {
   const { kind, id } = visitable;
@@ -59,7 +61,11 @@ export function interact(visitable: Visitable, state: GameState, catalog: Catalo
     case 'object':
     case 'node': {
       const scene = scenesInProgress(state, catalog).find(({ step }) => (step.kind === 'find' && step.object === id) || (step.kind === 'use' && step.node === id));
-      if (!scene || !('line' in scene.step)) return null;
+      if (!scene) {
+        const start = kind === 'node' && finaleStarts(state, catalog).find(({ node }) => node === id);
+        return start ? interactWithStory(start.story, state, catalog) : null;
+      }
+      if (!('line' in scene.step)) return null;
       const { chapter, step } = scene;
       return {
         panel: { kind: 'talk', title: chapter.title, lines: [step.line], action: null },

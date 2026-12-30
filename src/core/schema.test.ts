@@ -71,7 +71,7 @@ describe('parseSheets', () => {
     expect(errorsOf({ water: [{ x: 1, z: 2, radius: 3 }] }).join()).toContain('pieces/town.json, campo water.0');
   });
 
-  it('accepts the changes of a step, and refuses an unknown field of it', () => {
+  it('accepts the changes of a step and who turns in it, and refuses an unknown field of it', () => {
     const errorsOf = (fields: object) => {
       const story = structuredClone(tinyCatalog().stories.nilo);
       Object.assign(story.chapters[0].steps[0], fields);
@@ -79,6 +79,8 @@ describe('parseSheets', () => {
     };
 
     expect(errorsOf({ changes: [{ node: 'bench-1', variant: 'hidden' }] })).toEqual([]);
+    expect(errorsOf({ cast: [{ resident: 'nilo', at: { area: 'town', x: 0, z: 3 }, isTurned: true }] })).toEqual([]);
+    expect(errorsOf({ cast: [{ resident: 'nilo', at: { area: 'town', x: 0, z: 3 }, isTurned: false }] })).toEqual([expect.stringContaining('stories/nilo.json, campo chapters.0.steps.0.cast.0.isTurned: ')]);
     expect(errorsOf({ change: [] })).toEqual([expect.stringContaining('stories/nilo.json, campo chapters.0.steps.0')]);
     expect(errorsOf({ changes: [{ node: 'bench-1' }] })).toEqual([expect.stringContaining('stories/nilo.json, campo chapters.0.steps.0.changes.0.variant: ')]);
   });

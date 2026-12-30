@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { playUntil } from './playthrough';
-import { availableChapter, cityLevel, isAreaOpen, isMet, isNextRollVisible, isStoryOver, nextHelp, rollStatus, starsOf, unrollPiece } from './rules';
+import { availableChapter, cityLevel, isAreaOpen, isMet, isNextRollLocked, isNextRollVisible, isStoryOver, nextHelp, rollStatus, starsOf, unrollPiece } from './rules';
 import { newGame } from './state';
 
 const catalog = threeStoriesCatalog();
@@ -95,6 +95,17 @@ describe('isNextRollVisible', () => {
   it('is true only when no piece is left to open', () => {
     expect([start, niloDone, woodOpen].map((state) => isNextRollVisible(state, catalog))).toEqual([false, false, false]);
     expect(isNextRollVisible(unrollPiece(playUntil(catalog, woodOpen, { story: 'ines', chapter: 'ines-3' }), catalog, 'beach'), catalog)).toBe(true);
+  });
+});
+
+describe('isNextRollLocked', () => {
+  it('is true only when the finale is over, and never without one', () => {
+    const { finale, ...others } = catalog.stories;
+
+    expect([start, inesDone, beforeFinale, playUntil(catalog, beforeFinale, { story: 'finale', chapter: 'finale-1', step: 'watch' })].map((state) => isNextRollLocked(state, catalog))).toEqual([false, false, false, false]);
+    expect(isNextRollLocked(finaleDone, catalog)).toBe(true);
+    expect(finale.kind).toBe('finale');
+    expect(isNextRollLocked(finaleDone, { ...catalog, stories: others })).toBe(false);
   });
 });
 

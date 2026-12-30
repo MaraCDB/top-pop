@@ -47,6 +47,13 @@ const DRAWINGS: Record<string, JSX.Element> = {
       <path d="M10 14h12v11H10z" fill="#ffe08a" />
     </>
   ),
+  screen: (
+    <>
+      <path d="M5 5v23M27 5v23" />
+      <path d="M5 7h22v14H5z" fill="#fff" />
+      <path d="M14 11l5 3-5 3z" fill="#ef4f3c" />
+    </>
+  ),
   roll: (
     <>
       <path d="M8 8h17v16H8z" fill="#7bbf5a" />

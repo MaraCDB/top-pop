@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
-import { threeStoriesCatalog } from '../test/three-stories';
+import { cinemaCatalog, threeStoriesCatalog } from '../test/three-stories';
 import { tinyCatalog } from '../test/tiny-catalog';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { describeVisit, pickLine } from './lines';
@@ -217,5 +217,22 @@ describe('describeVisit', () => {
     const nextRoll = listVisitables(catalog, state).find(({ kind }) => kind === 'next-roll')!;
 
     expect(describeVisit(nextRoll, state, catalog, today)).toEqual({ label: 'Guarda il rotolo', title: 'Zona arrotolata', line: 'Il prossimo pezzo è ancora in lavorazione.' });
+  });
+
+  it('describes the roll of the piece still to be made, once the finale is over', () => {
+    const cinema = { ...cinemaCatalog(), texts: catalog.texts };
+    const over = playUntil(cinema, { ...newGame(), unrolled: ['wood', 'beach'] }, { story: 'finale', chapter: 'finale-1' });
+    const nextRoll = listVisitables(cinema, over).find(({ kind }) => kind === 'next-roll')!;
+
+    expect(describeVisit(nextRoll, over, cinema, today)).toEqual({ label: 'Guarda il rotolo', title: 'Secondo capitolo', line: 'È ancora chiuso. Arriva più avanti!' });
+  });
+
+  it('names what the player prepares on the node that starts a finale, and only until it starts', () => {
+    const cinema = { ...cinemaCatalog(), texts: catalog.texts };
+    const canBegin = { ...newGame(), unrolled: ['wood', 'beach'] };
+    const describeCloth = (state: GameState) => describeVisit(listVisitables(cinema, state).find(({ id }) => id === 'cloth')!, state, cinema, today);
+
+    expect(describeCloth(canBegin)).toEqual({ label: 'Prepara il cinema', title: 'Prepara il cinema', line: null });
+    expect(describeCloth(playUntil(cinema, canBegin, { story: 'finale', chapter: 'finale-1', step: 'raise-cloth' }))).toEqual({ label: 'Usa', title: 'Usa', line: null });
   });
 });

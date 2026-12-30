@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { playUntil } from '../core/playthrough';
 import type { Catalog, Step } from '../core/sheets';
-import { listVisitables, nearestVisitable } from '../core/spots';
+import { listVisitables, nearestVisitable, type Visitable } from '../core/spots';
 import { newGame, type GameState } from '../core/state';
-import { threeStoriesCatalog } from '../test/three-stories';
+import { cinemaCatalog, threeStoriesCatalog } from '../test/three-stories';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { loadCatalog } from './catalog';
 import { areaBehind, interact, interactWithRoll, interactWithStory } from './interactions';
@@ -107,6 +107,41 @@ describe('interact', () => {
     const { panel } = visit('order', 'nilo', state, catalog)!;
     expect(panel).toMatchObject({ kind: 'order', story: 'nilo', title: 'Un capitolo', prompt: 'In ordine!', wrongAnswers: 0 });
     expect(panel?.kind === 'order' && panel.pieces.map(({ id }) => id)).not.toEqual(['milk', 'cartoon', 'park']);
+  });
+});
+
+describe('the start of a finale', () => {
+  const cinema: Catalog = { ...cinemaCatalog(), texts };
+  const beachOpen: GameState = { ...newGame(), unrolled: ['wood', 'beach'] };
+  const inFinale = (step?: string) => playUntil(cinema, beachOpen, { story: 'finale', chapter: 'finale-1', step });
+  const cloth: Visitable = { kind: 'node', id: 'cloth', front: { area: 'beach', x: 14, z: 1.3 }, isNeeded: true };
+  const start = { panel: null, action: { type: 'start', story: 'finale' } };
+
+  it('does not come from its leader, who starts her own story as always', () => {
+    const inesWaits: GameState = { ...beachOpen, stories: { nilo: { done: ['nilo-1'], step: null, hint: 1, choices: {} } } };
+
+    expect(visit('resident', 'ines', beachOpen, cinema)).toBeNull();
+    expect(visit('resident', 'ines', { ...beachOpen, followed: 'finale' }, cinema)).toBeNull();
+    expect(visit('resident', 'ines', { ...inesWaits, followed: 'finale' }, cinema)).toEqual({ panel: null, action: { type: 'start', story: 'ines' } });
+  });
+
+  it('comes from the sign and from the first thing it uses, at any time of day', () => {
+    for (const time of ['day', 'night'] as const) {
+      expect(interactWithStory('finale', { ...beachOpen, time }, cinema)).toEqual(start);
+      expect(visit('node', 'cloth', { ...beachOpen, time }, cinema)).toEqual(start);
+    }
+  });
+
+  it('leaves the leader to answer once it is started, and the node to its step', () => {
+    expect(visit('resident', 'ines', inFinale('have-idea'), cinema)).toMatchObject({ panel: { kind: 'talk', lines: ['Un cinema!'], action: { type: 'talk', story: 'finale' } } });
+    expect(interact(cloth, inFinale('have-idea'), cinema)).toBeNull();
+    expect(visit('node', 'cloth', inFinale('raise-cloth'), cinema)).toMatchObject({ panel: { lines: ['Su!'] }, action: { type: 'use', node: 'cloth' } });
+  });
+
+  it('gives nothing before the finale can begin and when it is over', () => {
+    expect(interact(cloth, newGame(), cinema)).toBeNull();
+    expect(interact(cloth, inFinale(), cinema)).toBeNull();
+    expect(interactWithStory('finale', inFinale(), cinema)).toBeNull();
   });
 });
 

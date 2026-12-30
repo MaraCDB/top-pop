@@ -146,6 +146,17 @@ describe('Signs', () => {
     expect(onSign.mock.calls).toEqual([[niloSign], [bakerSign], [rollSign]]);
   });
 
+  it('draws the screen of the cinema for the finale, and not the star of a story without a drawing', () => {
+    const drawingOf = (object: StorySign['object']) => {
+      const { unmount } = render(<Signs catalog={source} signs={[{ ...niloSign, object }]} world={{ status: { where: inTown, view: 'city' } as World['status'], project }} isCalm={false} placeSigns={placeSigns} onSign={onSign} />);
+      const drawing = button('Vai da Nilo').innerHTML;
+      unmount();
+      return drawing;
+    };
+
+    expect(new Set(['videotape', 'screen', 'bench'].map((object) => drawingOf(object as StorySign['object']))).size).toBe(3);
+  });
+
   it('names the resident who waits, also when the story belongs to another', () => {
     show([{ ...niloSign, resident: 'baker' }]);
     expect(button('Vai da Duilio')).toBeTruthy();

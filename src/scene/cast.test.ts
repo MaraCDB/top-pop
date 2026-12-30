@@ -62,4 +62,21 @@ describe('createCast', () => {
     expect(cast.show([{ ...nilo, point: { x: 2, z: 4 } }], 0.72)).toBe(true);
     expect(cast.root.children.map(({ scale }) => scale.x)).toEqual([0.72]);
   });
+
+  it('turns the back of who is turned, in the same place and with the same solid to tap, and draws again who only turns', () => {
+    const cast = createTestCast();
+    cast.show([nilo], 1);
+    const [figure] = cast.root.children;
+    const solid = distanceTo(towards(1), cast.bodies[0].mesh);
+    expect(figure.rotation.y).toBe(0);
+
+    expect(cast.show([{ ...nilo, isTurned: true }], 1)).toBe(true);
+    expect(cast.root.children).toHaveLength(1);
+    expect(cast.root.children[0].rotation.y).toBeCloseTo(Math.PI);
+    expect(cast.root.children[0].position).toEqual(figure.position);
+    expect(distanceTo(towards(1), cast.bodies[0].mesh)).toBe(solid);
+    expect(cast.show([{ ...nilo, isTurned: true }], 1)).toBe(false);
+    expect(cast.show([nilo], 1)).toBe(true);
+    expect(cast.root.children[0].rotation.y).toBe(0);
+  });
 });

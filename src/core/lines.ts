@@ -1,10 +1,11 @@
 import { findZone } from './areas';
 import { seasonOf } from './calendar';
 import { dayEventOf } from './look';
-import { isStoryOver, nextChapter, starsOf } from './rules';
+import { isNextRollLocked, isStoryOver, nextChapter, starsOf } from './rules';
 import type { Catalog, Line } from './sheets';
 import { canEnter, type Visitable } from './spots';
 import type { GameState } from './state';
+import { finaleStarts } from './story';
 
 export interface Visit {
   label: string;
@@ -74,6 +75,7 @@ export function describeVisit({ kind, id, front, isNeeded, leadsTo, playsGame }:
     case 'object':
       return { label: texts['pick-up'], title: texts['pick-up'], line: null };
     case 'node': {
+      if (finaleStarts(state, catalog).some(({ node }) => node === id)) return { label: texts['start-finale'], title: texts['start-finale'], line: null };
       const { name, lines = [] } = findZone(front.area, catalog)?.nodes.find((node) => node.id === id) ?? {};
       if (isNeeded || !name) return { label: texts.use, title: texts.use, line: null };
       if (playsGame) return { label: withName(texts['play-with'], name), title: name, line: null };
@@ -93,7 +95,9 @@ export function describeVisit({ kind, id, front, isNeeded, leadsTo, playsGame }:
     case 'roll':
       return { label: texts['look-at-roll'], title: texts['rolled-zone'], line: pieces[id].lockedLine };
     case 'next-roll':
-      return { label: texts['look-at-roll'], title: texts['rolled-zone'], line: texts['next-roll'] };
+      return isNextRollLocked(state, catalog)
+        ? { label: texts['look-at-roll'], title: texts['next-part'], line: texts['next-part-locked'] }
+        : { label: texts['look-at-roll'], title: texts['rolled-zone'], line: texts['next-roll'] };
     default: {
       const { lines = [] } = pieces[front.area].nodes.find((node) => node.id === id)!;
       const title = texts['friend-house'];
