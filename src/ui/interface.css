@@ -1174,6 +1174,12 @@ nav button {
   }
 }
 
+@media (display-mode: fullscreen) and (orientation: portrait) and (max-width: 760px) {
+  .visit-panel {
+    padding-bottom: max(52px, env(safe-area-inset-bottom));
+  }
+}
+
 @media (min-width: 761px) and (min-height: 481px) {
   @container (max-width: 559px) and (max-height: 350px) {
     header {
