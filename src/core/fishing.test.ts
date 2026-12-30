@@ -47,7 +47,7 @@ describe('tickFishing', () => {
     const bitten = tickFishing(castLine(() => 0), 2, isCalm);
 
     expect(tickFishing(bitten, Number(seconds) - 0.01, isCalm).phase).toBe('bite');
-    expect(tickFishing(bitten, Number(seconds), isCalm)).toEqual({ phase: 'missed', left: 0, catchId: null });
+    expect(tickFishing(bitten, Number(seconds), isCalm)).toEqual({ phase: 'missed', left: 0.4, catchId: null });
   });
 
   it('gives a whole bite also after one long step in the wait', () => {
@@ -57,8 +57,17 @@ describe('tickFishing', () => {
     expect(tickFishing(late, 60, false).phase).toBe('missed');
   });
 
-  it('changes nothing before the throw, after an escape and after a catch', () => {
+  it('runs down the 0.4 seconds after an escape and no further, and stays there', () => {
     const missed = tickFishing(bite, 2, false);
+    const almostOver = tickFishing(missed, 0.3, false);
+
+    expect(almostOver.phase).toBe('missed');
+    expect(almostOver.left).toBeCloseTo(0.1);
+    for (const fishing of [missed, almostOver]) expect(tickFishing(fishing, 60, false)).toEqual({ phase: 'missed', left: 0, catchId: null });
+  });
+
+  it('changes nothing before the throw, when the time after an escape is over, and after a catch', () => {
+    const missed = tickFishing(tickFishing(bite, 2, false), 0.4, false);
     const caught = pull(bite, newGame(), catalog, () => 0);
 
     for (const fishing of [NOT_FISHING, missed, caught]) expect(tickFishing(fishing, 60, false)).toBe(fishing);

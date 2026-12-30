@@ -26,6 +26,7 @@ interface PanelFrameProps {
 export function PanelFrame({ controls, title, closeLabel, describedBy, isScrolled = false, onClose, children }: PanelFrameProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const scrollGoal = useRef<number | null>(null);
   const latestClose = useRef(onClose);
   latestClose.current = onClose;
 
@@ -42,8 +43,19 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, isScrolle
     else moveFocus(1);
   }
 
+  function scroll(element: HTMLElement, shift: number): void {
+    const end = element.scrollHeight - element.clientHeight;
+    const start = Math.min(scrollGoal.current ?? element.scrollTop, end);
+    scrollGoal.current = Math.max(0, Math.min(start + shift, end));
+    element.scrollTop = scrollGoal.current;
+  }
+
+  function forgetScrollGoal(): void {
+    scrollGoal.current = null;
+  }
+
   function follow({ x, z }: Point): void {
-    if (content.current && z) content.current.scrollTop += Math.sign(z) * SCROLL_STEP;
+    if (content.current && z) scroll(content.current, Math.sign(z) * SCROLL_STEP);
     else moveFocus(x + z > 0 ? 1 : -1);
   }
 
@@ -75,7 +87,7 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, isScrolle
       <div ref={dialog} class={isScrolled ? 'notice visit-panel story-panel scrolled' : 'notice visit-panel story-panel'} role="dialog" aria-modal="true" aria-labelledby="panel-title" aria-describedby={describedBy}>
         <h2 id="panel-title">{title}</h2>
         {isScrolled ? (
-          <div ref={content} class="panel-content">
+          <div ref={content} class="panel-content" onWheel={forgetScrollGoal} onPointerDown={forgetScrollGoal}>
             {children}
           </div>
         ) : (

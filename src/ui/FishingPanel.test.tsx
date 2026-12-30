@@ -60,6 +60,13 @@ describe('FishingPanel', () => {
   type Phase = keyof typeof goTo;
   const phases = Object.keys(goTo) as Phase[];
 
+  const waysToPress: [string, () => unknown][] = [
+    ['a tap', tap],
+    ['Space', () => fireEvent.keyDown(bigButton(), { key: ' ' })],
+    ['the drawn A button', () => act(() => controls.press('Enter'))],
+    ['a second finger', () => fireEvent.touchEnd(bigButton(), secondFinger)],
+  ];
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
@@ -130,11 +137,44 @@ describe('FishingPanel', () => {
     expect(bigButton().textContent).toBe(texts.wait);
   });
 
-  it('throws again at once after an escape', () => {
+  it.each(waysToPress)('does nothing with %s just after an escape, with the same look, and then throws again', (_, press) => {
     open();
     goTo.missed();
-    tap();
+    const look = bigButton().outerHTML;
+    press();
+    controls.release('Enter');
+    pass(0.1);
+    press();
+    controls.release('Enter');
+    expect(words()).toBe(texts['fishing-missed']);
+    expect(bigButton().outerHTML).toBe(look);
+
+    pass(0.4);
+    expect(bigButton().outerHTML).toBe(look);
+    press();
     expect(bigButton().textContent).toBe(texts.wait);
+  });
+
+  const pointers: [string, () => unknown][] = [
+    [
+      'the mouse',
+      () => {
+        fireEvent.mouseDown(bigButton());
+        tap();
+      },
+    ],
+    ['a second finger', () => fireEvent.touchEnd(bigButton(), secondFinger)],
+  ];
+
+  it.each(phases.flatMap((phase) => pointers.map(([name, press]) => [name, phase, press] as const)))('takes the focus back when it is pressed with %s in the phase %s, so that Enter does not close the panel', (_, phase, press) => {
+    open();
+    goTo[phase]();
+    screen.getByRole('button', { name: texts['stop-fishing'] }).focus();
+    press();
+    expect(document.activeElement).toBe(bigButton());
+    act(() => controls.press('Enter'));
+    controls.release('Enter');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it.each(['Enter', ' '])('does not pull with the key "%s" held down since the throw', (key) => {
@@ -152,11 +192,7 @@ describe('FishingPanel', () => {
     expect(bigButton().textContent).toBe(texts['cast-line']);
   });
 
-  it.each<[string, () => unknown]>([
-    ['Space', () => fireEvent.keyDown(bigButton(), { key: ' ' })],
-    ['the drawn A button', () => act(() => controls.press('Enter'))],
-    ['a second finger', () => fireEvent.touchEnd(bigButton(), secondFinger)],
-  ])('is played also with %s', (_, press) => {
+  it.each(waysToPress)('is played with %s', (_, press) => {
     open();
     press();
     controls.release('Enter');

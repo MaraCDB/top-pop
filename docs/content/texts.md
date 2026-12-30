@@ -653,9 +653,18 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 
 ## Animaletti e scoperte
 
+- `carpet-sole`, Sogliola tappeto: Piatta piatta. Qualcuno ha già provato a srotolarla.
+- `floppy-disk`, Dischetto: Una volta ci stava un gioco intero. Adesso ci abita un gamberetto.
+- `giggle-puffer`, Pesce palla: Quando ride si gonfia. Non raccontargli barzellette.
+- `lost-skate`, Pattino a rotelle: Ce n’è uno solo. L’altro sta ancora girando, chissà dove.
 - `music-tape`, Musicassetta: Il nastro è tutto fuori. Con una matita e tanta pazienza si riavvolge.
 - `pajama-fish`, Pesce pigiama: A righe dalla testa alla coda. Dorme tutto il giorno e non si cambia mai.
+- `phone-card`, Scheda telefonica: Serviva per chiamare dalla cabina. Resta una telefonata cortissima.
+- `pocket-game`, Giochino elettronico: Fa ancora bip. Il record è di un pesce.
+- `pocket-sardine`, Sardina tascabile: Così piccola che sta in tasca. Meglio di no: poi si sente.
 - `sideways-crab`, Granchio di traverso: Cammina di lato e dice che quello storto sei tu.
+- `waving-octopus`, Polpetto: Ha otto braccia e ti saluta con tutte.
+- `yo-yo`, Yo-yo: Va giù e torna su. In mare, però, è andato soltanto giù.
 
 ## Premi
 

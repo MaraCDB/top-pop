@@ -48,7 +48,7 @@ function FloatDrawing({ phase, isCalm }: { phase: Fishing['phase']; isCalm: bool
 }
 
 /**
- * Fishing at the end of the pier: one button throws the line and pulls it, and always keeps the focus. A key held down never pulls. What is caught goes into the album at once, so that leaving loses nothing.
+ * Fishing at the end of the pier: one button throws the line and pulls it, and has the focus from the start and after every press of it. A key held down never pulls. What is caught goes into the album at once, so that leaving loses nothing.
  * The page calls `passTime` with the milliseconds of every frame of its loop: the panel has no clock of its own. A long pause of the page counts as a short step.
  */
 export function FishingPanel({ game, controls, passTime, onClose, random = Math.random }: FishingPanelProps) {
@@ -58,6 +58,7 @@ export function FishingPanel({ game, controls, passTime, onClose, random = Math.
   const [{ phase, catchId }, setShown] = useState(NOT_FISHING);
   const [haul, setHaul] = useState({ size: 0, isNew: false });
   const settle = useTapSettle(String(haul.size));
+  const bigButton = useRef<HTMLButtonElement>(null);
   const caught = catchId === null ? null : catches[catchId];
 
   function goTo(next: Fishing): void {
@@ -66,9 +67,10 @@ export function FishingPanel({ game, controls, passTime, onClose, random = Math.
     if (hasChanged) setShown(next);
   }
 
-  const press = settle(() => {
-    if (fishing.current.phase === 'waiting') return;
-    if (fishing.current.phase !== 'bite') {
+  const play = settle(() => {
+    const { phase: present, left } = fishing.current;
+    if (present === 'waiting' || (present === 'missed' && left > 0)) return;
+    if (present !== 'bite') {
       goTo(castLine(random));
       return;
     }
@@ -78,6 +80,11 @@ export function FishingPanel({ game, controls, passTime, onClose, random = Math.
     game.change((state) => addCatch(state, id));
     goTo(next);
   });
+
+  const press = () => {
+    bigButton.current!.focus();
+    play();
+  };
 
   const pressWithSpace = (event: KeyboardEvent) => {
     if (event.key !== ' ') return;
@@ -113,6 +120,7 @@ export function FishingPanel({ game, controls, passTime, onClose, random = Math.
         </div>
         <div class="fishing-actions">
           <button
+            ref={bigButton}
             type="button"
             class="btn main fishing-button"
             aria-disabled={phase === 'waiting'}

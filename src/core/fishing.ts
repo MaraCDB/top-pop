@@ -9,6 +9,7 @@ export interface Fishing {
 
 const WAIT_SECONDS = { min: 2, max: 5 };
 const BITE_SECONDS = { usual: 1.2, calm: 2.4 };
+const MISSED_SECONDS = 0.4;
 const NEW_CATCH_CHANCE = 0.6;
 
 /**
@@ -24,15 +25,15 @@ export function castLine(random: () => number): Fishing {
 }
 
 /**
- * Lets `dt` seconds pass: after the wait comes the bite, whole however long the step was, and after the bite the catch has escaped. The bite lasts 1.2 seconds, or 2.4 with `isCalm`. The other phases do not change.
+ * Lets `dt` seconds pass: after the wait comes the bite, whole however long the step was, and after the bite the catch has escaped. The bite lasts 1.2 seconds, or 2.4 with `isCalm`. After an escape `left` runs down from 0.4 to 0 and the phase stays: until 0 it is too early for a new throw. When nothing is left to run down nothing changes.
  */
 export function tickFishing(fishing: Fishing, dt: number, isCalm: boolean): Fishing {
-  if (fishing.phase !== 'waiting' && fishing.phase !== 'bite') return fishing;
-  const left = fishing.left - dt;
-  if (left > 0) return { ...fishing, left };
+  if (fishing.left === 0) return fishing;
+  const left = Math.max(0, fishing.left - dt);
+  if (left > 0 || fishing.phase === 'missed') return { ...fishing, left };
   return fishing.phase === 'waiting'
     ? { phase: 'bite', left: isCalm ? BITE_SECONDS.calm : BITE_SECONDS.usual, catchId: null }
-    : { phase: 'missed', left: 0, catchId: null };
+    : { phase: 'missed', left: MISSED_SECONDS, catchId: null };
 }
 
 /**
