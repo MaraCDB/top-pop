@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSignTexture } from './sign-texture';
 
 const LETTER_WIDTH = 0.6;
@@ -60,5 +60,98 @@ describe('createSignTexture', () => {
     await createSignTexture({ text: 'Forno', width: 5, height: 1 });
 
     expect(context.fillText).toHaveBeenCalledOnce();
+  });
+});
+
+describe('createSignTexture with a font that is late', () => {
+  const sign = { text: 'Forno', width: 5, height: 1 };
+  const never = () => new Promise<never>(() => {});
+
+  async function openPage() {
+    vi.resetModules();
+    return (await import('./sign-texture')).createSignTexture;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('draws the sign after 3 seconds when the request never ends', async () => {
+    const context = stubDrawing(never);
+    const draw = await openPage();
+
+    const drawing = draw(sign);
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(context.fillText).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await drawing;
+    expect(context.fillText).toHaveBeenCalledOnce();
+  });
+
+  it('draws at once when the request fails, without a timer left behind', async () => {
+    const context = stubDrawing(() => Promise.reject(new Error('offline')));
+    const draw = await openPage();
+
+    await draw(sign);
+
+    expect(context.fillText).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('does not wait for the limit when the font arrives', async () => {
+    const context = stubDrawing(() => Promise.resolve());
+    const draw = await openPage();
+
+    await draw(sign);
+
+    expect(context.fillText).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('waits once for many signs drawn together', async () => {
+    const context = stubDrawing(never);
+    const draw = await openPage();
+
+    const drawings = Promise.all([draw(sign), draw(sign), draw(sign)]);
+    await vi.advanceTimersByTimeAsync(3000);
+    await drawings;
+
+    expect(context.fillText).toHaveBeenCalledTimes(3);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('waits once for many signs drawn one after the other', async () => {
+    const context = stubDrawing(never);
+    const draw = await openPage();
+
+    const drawings = (async () => {
+      await draw(sign);
+      await draw(sign);
+      await draw(sign);
+    })();
+    await vi.advanceTimersByTimeAsync(3010);
+
+    expect(context.fillText).toHaveBeenCalledTimes(3);
+    await drawings;
+  });
+
+  it('leaves a later sign only what remains of the 3 seconds', async () => {
+    const context = stubDrawing(never);
+    const draw = await openPage();
+    const first = draw(sign);
+    await vi.advanceTimersByTimeAsync(3000);
+    await first;
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    const later = draw(sign);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(context.fillText).toHaveBeenCalledTimes(2);
+    await later;
   });
 });
