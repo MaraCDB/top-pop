@@ -1418,27 +1418,17 @@ nav button {
   object-fit: contain;
 }
 
-.rug {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: min(360px, 84%);
-  height: 64px;
-  border: 4px solid var(--ink);
-  border-radius: 32px;
-  background: repeating-linear-gradient(90deg, var(--tomato) 0 22px, var(--sun) 22px 44px);
-  box-shadow:
-    inset 0 14px 0 #ffffff55,
-    inset 0 -16px 0 #23264d40,
-    0 5px 0 #23264d66;
-  transform-origin: top;
-}
-
-.rug-label {
-  padding: 6px 22px;
-  border-radius: 18px;
+.title-start {
+  display: grid;
+  place-items: center;
+  min-width: min(260px, 84%);
+  min-height: 56px;
+  padding: 10px 32px;
+  border-radius: 16px;
   background: #fff;
+  box-shadow: 0 4px 0 #23264d66;
   font: 400 clamp(20px, 3vw, 26px)/1.1 'Bagel Fat One', sans-serif;
+  text-transform: uppercase;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1450,9 +1440,6 @@ nav button {
     animation: lift-logo 900ms ease-in forwards;
   }
 
-  .title.unrolling .rug {
-    animation: unroll-rug 900ms ease-in forwards;
-  }
 }
 
 @keyframes clear-title {
@@ -1468,11 +1455,5 @@ nav button {
 @keyframes lift-logo {
   to {
     transform: translateY(-40px) scale(1.08);
-  }
-}
-
-@keyframes unroll-rug {
-  to {
-    transform: scaleY(6);
   }
 }

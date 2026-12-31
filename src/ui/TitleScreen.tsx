@@ -9,14 +9,13 @@ export const UNROLL_MS = 900;
 interface TitleScreenProps {
   texts: Catalog['texts'];
   controls: PanelControls;
-  hasPlayed: boolean;
   onStart: () => void;
 }
 
 /**
- * Covers the city at every launch with the logo over a rolled rug. A tap anywhere, or Enter and A, unrolls it and, when the rug is gone, calls `onStart`; for who prefers less motion it is called at once. The button says "Continua" with `hasPlayed` and the start of a new game otherwise. While it is open the arrows and Escape do nothing.
+ * Covers the city at every launch with the logo and a plain start button. A tap anywhere, or Enter and A, fades it out and, when it is gone, calls `onStart`; for who prefers less motion it is called at once. The button always says "Entra". While it is open the arrows and Escape do nothing.
  */
-export function TitleScreen({ texts, controls, hasPlayed, onStart }: TitleScreenProps) {
+export function TitleScreen({ texts, controls, onStart }: TitleScreenProps) {
   const button = useRef<HTMLButtonElement>(null);
   const unrollTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hasStarted = useRef(false);
@@ -45,9 +44,7 @@ export function TitleScreen({ texts, controls, hasPlayed, onStart }: TitleScreen
   return (
     <button ref={button} type="button" class={isUnrolling ? 'title unrolling' : 'title'} onClick={start}>
       <img class="title-logo" src={logoUrl} width="512" height="512" alt={texts['game-name']} />
-      <span class="rug">
-        <span class="rug-label">{hasPlayed ? texts['title-continue'] : texts['title-start']}</span>
-      </span>
+      <span class="title-start">{texts['title-start']}</span>
     </button>
   );
 }

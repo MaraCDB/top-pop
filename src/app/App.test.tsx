@@ -1694,10 +1694,10 @@ describe('App', () => {
       expect(clockButton()).toBeTruthy();
     });
 
-    it('offers to continue to who has played, and starts with Enter too', async () => {
+    it('offers the same button to who has played, and starts with Enter too', async () => {
       await openWithTitle();
 
-      expect(titleButton()!.textContent).toBe(texts['title-continue']);
+      expect(titleButton()!.textContent).toBe(texts['title-start']);
       pressKey('Enter');
       act(() => void vi.advanceTimersByTime(UNROLL_MS));
       expect(titleButton()).toBeNull();

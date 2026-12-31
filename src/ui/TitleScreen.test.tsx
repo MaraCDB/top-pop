@@ -6,10 +6,10 @@ import { TitleScreen, UNROLL_MS } from './TitleScreen';
 
 const { texts } = loadCatalog();
 
-function open(hasPlayed: boolean) {
+function open() {
   const controls = createControls();
   const onStart = vi.fn();
-  const page = render(<TitleScreen texts={texts} controls={controls} hasPlayed={hasPlayed} onStart={onStart} />);
+  const page = render(<TitleScreen texts={texts} controls={controls} onStart={onStart} />);
   return { controls, onStart, ...page };
 }
 
@@ -34,21 +34,17 @@ describe('TitleScreen', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the logo with the name of the game and the button for a new player or for who has played', () => {
-    const { unmount } = open(false);
+  it('shows the logo with the name of the game and the enter button', () => {
+    open();
     const logo = screen.getByRole('img', { name: texts['game-name'] });
 
     expect(logo.getAttribute('src')).toContain('logo');
     expect(title().textContent).toBe(texts['title-start']);
     expect(document.activeElement).toBe(title());
-    unmount();
-
-    open(true);
-    expect(title().textContent).toBe(texts['title-continue']);
   });
 
-  it('unrolls the rug with a tap and starts only when the rug is gone, whatever the number of taps', () => {
-    const { onStart } = open(true);
+  it('fades out with a tap and starts only when it is gone, whatever the number of taps', () => {
+    const { onStart } = open();
 
     fireEvent.click(title());
     fireEvent.click(title());
@@ -62,7 +58,7 @@ describe('TitleScreen', () => {
   });
 
   it('starts with Enter or A and leaves the arrows and Escape alone', () => {
-    const { controls, onStart } = open(false);
+    const { controls, onStart } = open();
 
     press(controls, 'ArrowRight');
     press(controls, 'Escape');
@@ -77,7 +73,7 @@ describe('TitleScreen', () => {
 
   it('starts at once, without the animation, for who prefers less motion', () => {
     prefersLessMotion = true;
-    const { onStart } = open(false);
+    const { onStart } = open();
 
     fireEvent.click(title());
     expect(onStart).toHaveBeenCalledOnce();
@@ -85,7 +81,7 @@ describe('TitleScreen', () => {
   });
 
   it('does not start after it has been closed in the middle of the animation', () => {
-    const { onStart, unmount } = open(false);
+    const { onStart, unmount } = open();
 
     fireEvent.click(title());
     unmount();
