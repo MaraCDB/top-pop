@@ -10,6 +10,7 @@ import v1 from '../save/fixtures/v1.json';
 import { SAVE_KEY } from '../save/storage';
 import { FakeStorage } from '../test/fake-storage';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
+import { UNROLL_MS } from '../ui/TitleScreen';
 import { App } from './App';
 import { loadCatalog } from './catalog';
 import { canGoFullScreen, goFullScreen, hasRoomForFrames, hasTouch, onRoomForFramesChange, reloadPage } from './device';
@@ -1655,6 +1656,91 @@ describe('App', () => {
       expect(doneButton()).toBeNull();
       expect(world.previewPlayer.mock.calls.filter(([look]) => look !== null)).toHaveLength(1);
       expect(createGame(catalog, storage, () => new Date()).state.player).not.toBeNull();
+    });
+  });
+
+  describe('the title', () => {
+    const titleButton = () => screen.queryByRole('button', { name: new RegExp(texts['game-name']) });
+    const clockButton = () => screen.queryByRole('button', { name: texts['switch-to-night'] });
+    const unroll = () => {
+      fireEvent.click(titleButton()!);
+      act(() => void vi.advanceTimersByTime(UNROLL_MS));
+    };
+
+    async function openWithTitle() {
+      render(<App game={game} withTitle />);
+      await finish();
+    }
+
+    it('goes straight to the game without the title', async () => {
+      await play();
+
+      expect(titleButton()).toBeNull();
+      expect(clockButton()).toBeTruthy();
+    });
+
+    it('shows the title over the loaded city before the game, and a tap takes it away', async () => {
+      render(<App game={game} withTitle />);
+      expect(titleButton()).toBeNull();
+      expect(loadingBar()).toBeTruthy();
+
+      await finish();
+      expect(loadingBar()).toBeNull();
+      expect(titleButton()).toBeTruthy();
+      expect(clockButton()).toBeNull();
+
+      unroll();
+      expect(titleButton()).toBeNull();
+      expect(clockButton()).toBeTruthy();
+    });
+
+    it('offers to continue to who has played, and starts with Enter too', async () => {
+      await openWithTitle();
+
+      expect(titleButton()!.textContent).toBe(texts['title-continue']);
+      pressKey('Enter');
+      act(() => void vi.advanceTimersByTime(UNROLL_MS));
+      expect(titleButton()).toBeNull();
+      expect(clockButton()).toBeTruthy();
+    });
+
+    it('does not steer the city, or open anything, while it is open', async () => {
+      render(<App game={game} withTitle />);
+      pressKey('ArrowRight');
+      await finish();
+      pressKey('ArrowLeft');
+      pressKey('Escape');
+      wait();
+
+      expect(titleButton()).toBeTruthy();
+      expect(world.steer).not.toHaveBeenCalled();
+      expect(world.frame).toHaveBeenCalled();
+    });
+
+    it('leads a new player to the character panel, and then to the scooter in front of home with the first hint', async () => {
+      game.change((state) => ({ ...state, player: null }));
+      await openWithTitle();
+
+      expect(titleButton()!.textContent).toBe(texts['title-start']);
+      expect(screen.queryByLabelText(texts['creator-name'])).toBeNull();
+      unroll();
+      expect(screen.getByLabelText(texts['creator-name'])).toBeTruthy();
+
+      wait();
+      fireEvent.click(screen.getByRole('button', { name: texts['creator-done'] }));
+      wait();
+      expect(game.state.where).toEqual(NOWHERE);
+      expect(game.state.riding).toBe(true);
+      expect(screen.getByRole('button', { name: 'A piedi' })).toBeTruthy();
+      expect(screen.getByText(/parla con Nilo/)).toBeTruthy();
+    });
+
+    it('stays behind a blocking notice', async () => {
+      await openWithTitle();
+      saveInAnotherTab();
+
+      expect(screen.getByRole('alertdialog')).toBeTruthy();
+      expect(titleButton()).toBeNull();
     });
   });
 

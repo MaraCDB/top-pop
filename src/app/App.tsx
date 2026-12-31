@@ -28,6 +28,7 @@ import { Notice } from '../ui/Notice';
 import { PanelFrame } from '../ui/PanelFrame';
 import { Signs } from '../ui/Signs';
 import { StoryPanels } from '../ui/StoryPanels';
+import { TitleScreen } from '../ui/TitleScreen';
 import { cancelEarlyTap, dropEarlyTap, useTapSettle } from '../ui/use-tap-settle';
 import { Visits } from '../ui/Visits';
 import { createControls } from './controls';
@@ -45,16 +46,17 @@ import { useVisits, type PierPanel } from './use-visits';
 import { useWorld } from './use-world';
 
 type CityPanel = PierPanel | 'flower-bench';
-type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story' | 'creator' | CityPanel | 'guest' | 'guest-failed';
+type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story' | 'creator' | 'title' | CityPanel | 'guest' | 'guest-failed';
 
 interface AppProps {
   game: Game;
   storage?: Storage | null;
   installer?: Installer | null;
   onCity?: (world: World, canvas: HTMLCanvasElement) => () => void;
+  withTitle?: boolean;
 }
 
-export function App({ game, storage = openStorage(), installer = null, onCity }: AppProps) {
+export function App({ game, storage = openStorage(), installer = null, onCity, withTitle = false }: AppProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [controls] = useState(createControls);
   const [isTouch] = useState(hasTouch);
@@ -65,6 +67,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   const [isLoopBroken, setIsLoopBroken] = useState(false);
   const [cityPanel, setCityPanel] = useState<CityPanel | null>(null);
   const [isCreatorOpen, setIsCreatorOpen] = useState(false);
+  const [isTitleOpen, setIsTitleOpen] = useState(withTitle);
   const hasPlayer = useGameValue(game, ({ state }) => state.player !== null);
   const isRiding = useGameValue(game, ({ state }) => state.riding);
   const time = useGameValue(game, ({ state }) => state.time);
@@ -74,6 +77,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   const { texts } = game.catalog;
 
   let screen: Screen = isUnrolling ? 'unrolling' : (cityPanel ?? (isCreatorOpen || !hasPlayer ? 'creator' : 'playing'));
+  if (isTitleOpen) screen = 'title';
   if (isStale) screen = 'stale';
   if (!world || progress.done < progress.total) screen = 'loading';
   if (isLoopBroken) screen = 'broken';
@@ -92,6 +96,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   const answerInstall = useInstallInvite({ game, world, installer, story, isTouch, isFree: screen === 'playing' && !isCovered, hasNews });
   const isAtCityPanel = screen === 'fishing' || screen === 'catches' || screen === 'flower-bench';
   const isCreating = screen === 'creator';
+  const isTitled = screen === 'title';
   const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story' || isAtCityPanel;
   const hint = hasNews ? { goal: texts['new-piece'], hint: texts['new-piece-forever'] } : story.followed;
   const placeSigns = useRef<(() => void) | null>(null);
@@ -109,6 +114,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   const reload = settle(reloadPage);
   const wakeUp = settle(dismissFailure);
   const closeCityPanel = settle(() => setCityPanel(null));
+  const startFromTitle = settle(() => setIsTitleOpen(false));
   const finishCreator = (player: NonNullable<GameState['player']>) =>
     settle(() => {
       game.change((state) => ({ ...state, player }));
@@ -159,7 +165,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   }, [controls, game, isCovered, near, place, screen, world]);
 
   useLayoutEffect(() => {
-    if (!(isRunning || isCreating) || !world) return;
+    if (!(isRunning || isCreating || isTitled) || !world) return;
     const drawFrame = (ms: number) => {
       world.frame(ms);
       placeSigns.current?.();
@@ -167,7 +173,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
       passFishingTime.current?.(ms);
     };
     return startLoop(drawFrame, () => setIsLoopBroken(true));
-  }, [isRunning, isCreating, world]);
+  }, [isRunning, isCreating, isTitled, world]);
 
   return (
     <>
@@ -203,6 +209,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
             <CatchesPage catalog={game.catalog} state={game.state} />
           </PanelFrame>
         )}
+        {screen === 'title' && <TitleScreen texts={texts} controls={controls} hasPlayed={hasPlayer} onStart={startFromTitle} />}
         {screen === 'creator' && <Creator texts={texts} controls={controls} initial={game.state.player} onPreview={previewLook} onDone={finishCreator} onCancel={cancelCreator} />}
         {screen === 'flower-bench' && <FlowerBenchPanel texts={texts} controls={controls} onPlay={playFlowers} onRestart={restartFlowers} onClose={closeCityPanel} />}
         {screen === 'guest' && <GuestGame texts={texts} container={container} />}

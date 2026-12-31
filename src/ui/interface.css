@@ -1059,6 +1059,7 @@ nav button {
   }
 
   .loading,
+  .title,
   .cover {
     padding-top: 72px;
   }
@@ -1384,5 +1385,94 @@ nav button {
 @container (min-aspect-ratio: 1/1) and (max-height: 480px) {
   .creator-tabs {
     padding-right: calc(max(16px, env(safe-area-inset-right)) + 52px);
+  }
+}
+
+.title {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  border: 0;
+  background: #23264dcc;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.title:focus-visible {
+  outline: 4px solid var(--sun);
+  outline-offset: -8px;
+}
+
+.title-logo {
+  width: min(78cqw, 48cqh, 420px);
+  height: auto;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.rug {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(360px, 84%);
+  height: 64px;
+  border: 4px solid var(--ink);
+  border-radius: 32px;
+  background: repeating-linear-gradient(90deg, var(--tomato) 0 22px, var(--sun) 22px 44px);
+  box-shadow:
+    inset 0 14px 0 #ffffff55,
+    inset 0 -16px 0 #23264d40,
+    0 5px 0 #23264d66;
+  transform-origin: top;
+}
+
+.rug-label {
+  padding: 6px 22px;
+  border-radius: 18px;
+  background: #fff;
+  font: 400 clamp(20px, 3vw, 26px)/1.1 'Bagel Fat One', sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title.unrolling {
+    animation: clear-title 900ms ease-in forwards;
+  }
+
+  .title.unrolling .title-logo {
+    animation: lift-logo 900ms ease-in forwards;
+  }
+
+  .title.unrolling .rug {
+    animation: unroll-rug 900ms ease-in forwards;
+  }
+}
+
+@keyframes clear-title {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lift-logo {
+  to {
+    transform: translateY(-40px) scale(1.08);
+  }
+}
+
+@keyframes unroll-rug {
+  to {
+    transform: scaleY(6);
   }
 }

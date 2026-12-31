@@ -12,7 +12,7 @@ import { openStorage } from './save/storage';
 
 const installer = createInstaller();
 
-function startGame(storage: Storage | null, now: () => Date, extras: Pick<ComponentProps<typeof App>, 'installer' | 'onCity'> = { installer }): Game {
+function startGame(storage: Storage | null, now: () => Date, extras: Pick<ComponentProps<typeof App>, 'installer' | 'onCity' | 'withTitle'> = { installer }): Game {
   const game = createGame(loadCatalog(), storage, now, prefersLessMotion());
   render(<App game={game} storage={storage} {...extras} />, document.getElementById('app')!);
   return game;
@@ -27,5 +27,5 @@ if (import.meta.env.DEV && query.has('preview')) {
 } else if (query.has('fps')) {
   void import('./measure').then(({ measureCity, measureStorage }) => startGame(measureStorage(loadCatalog()), () => new Date(), { installer: null, onCity: measureCity }));
 } else {
-  startGame(openStorage(), () => new Date());
+  startGame(openStorage(), () => new Date(), { installer, withTitle: true });
 }

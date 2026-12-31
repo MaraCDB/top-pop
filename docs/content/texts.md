@@ -759,6 +759,8 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `back-to-lab`: Torna al Lab
 - `lab-site`: lab.maramelchiori.it
 - `loading`: Sto srotolando la città…
+- `title-start`: Comincia
+- `title-continue`: Continua
 - `joystick`: Joystick: trascina il dito per muoverti
 - `frame`: Cornice
 - `frame-phone`: Telefono
