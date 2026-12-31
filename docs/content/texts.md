@@ -837,3 +837,48 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `install-question`: Vuoi mettere Top Pop Ville tra le app? Così lo ritrovi subito.
 - `install`: Installa
 - `missing-webgl`: Questo browser non riesce a disegnare la città in 3D. Aggiornalo, oppure apri il gioco con un altro browser.
+- `creator-tab-look`: Cambia aspetto
+- `creator-tab-wear`: Che cosa mi metto?
+- `creator-inner-head`: Testa
+- `creator-inner-body`: Corpo
+- `creator-done`: Fatto
+- `creator-name`: Come ti chiami?
+- `creator-skin`: Pelle
+- `creator-hair-style`: Capelli
+- `creator-hair-color`: Colore dei capelli
+- `creator-top`: Sopra
+- `creator-bottom`: Sotto
+- `creator-accessory`: Accessorio
+- `clothes-color-ffc629`: Giallo
+- `clothes-color-ef4f3c`: Rosso
+- `clothes-color-16918d`: Verde acqua
+- `clothes-color-2f6fd0`: Blu
+- `clothes-color-6a48b8`: Viola
+- `clothes-color-ffffff`: Bianco
+- `skin-f6d3b8`: Molto chiara
+- `skin-f0c19c`: Chiara
+- `skin-c98a5e`: Ambrata
+- `skin-9a6240`: Bruna
+- `skin-6b3f2a`: Scura
+- `hair-color-3a2420`: Castano scuro
+- `hair-color-b7512c`: Rame
+- `hair-color-f2c14e`: Biondo
+- `hair-color-16918d`: Verde acqua
+- `hair-color-c39bff`: Lilla
+- `hair-curly`: Ricci
+- `hair-bob`: Caschetto
+- `hair-short`: Corti
+- `hair-long`: Lunghi
+- `hair-ponytail`: Coda
+- `hair-spiky`: A punte
+- `top-tshirt`: Maglietta
+- `top-sweatshirt`: Felpa
+- `top-shirt`: Camicia
+- `bottom-trousers`: Pantaloni
+- `bottom-skirt`: Gonna
+- `bottom-dungarees`: Salopette
+- `accessory-headphones`: Cuffie
+- `accessory-glasses`: Occhiali
+- `accessory-cap`: Cappellino
+- `accessory-none`: Niente
+- `open-wardrobe`: Apri l’armadio

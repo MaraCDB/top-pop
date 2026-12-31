@@ -1,5 +1,5 @@
 import { repairFlowerShop } from '../core/flower-shop';
-import { AVATAR_OPTIONS, SLOT_NAMES } from '../core/names';
+import { AVATAR_OPTIONS, DEFAULT_BOTTOM_SHAPE, DEFAULT_TOP_SHAPE, SLOT_NAMES } from '../core/names';
 import { newGame, type GameState, type PlacedItem, type Settings, type StoryProgress } from '../core/state';
 import type { AvatarLook, Spot } from '../core/sheets';
 
@@ -72,6 +72,8 @@ const readLook = recordOf<AvatarLook>({
   top: oneOf(AVATAR_OPTIONS.top),
   bottom: oneOf(AVATAR_OPTIONS.bottom),
   accessory: oneOf(AVATAR_OPTIONS.accessory),
+  topShape: (value) => oneOf(AVATAR_OPTIONS.topShape)(value) ?? DEFAULT_TOP_SHAPE,
+  bottomShape: (value) => oneOf(AVATAR_OPTIONS.bottomShape)(value) ?? DEFAULT_BOTTOM_SHAPE,
 });
 
 const readStoryProgress = recordOf<StoryProgress>({

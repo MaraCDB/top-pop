@@ -117,6 +117,17 @@ describe('parseSheets', () => {
     expect(checkCatalog(catalog).join('\n')).toContain('due hint');
   });
 
+  it('accepts a resident look without shapes or with them, and refuses a wrong shape or hair style', () => {
+    const { nilo } = tinyCatalog().residents;
+    const errorsOf = (look: object) => parseSheets({ 'residents/nilo.json': { ...nilo, look: { ...nilo.look, ...look } } }).errors;
+
+    expect(errorsOf({})).toEqual([]);
+    expect(errorsOf({ topShape: 'shirt', bottomShape: 'dungarees', hairStyle: 'long' })).toEqual([]);
+    expect(errorsOf({ topShape: 'cape' })).toEqual([expect.stringContaining('residents/nilo.json, campo look.topShape: ')]);
+    expect(errorsOf({ bottomShape: 'tshirt' })).toEqual([expect.stringContaining('residents/nilo.json, campo look.bottomShape: ')]);
+    expect(errorsOf({ hairStyle: 'mullet' })).toEqual([expect.stringContaining('residents/nilo.json, campo look.hairStyle: ')]);
+  });
+
   it('reports a text key defined twice and an unknown folder', () => {
     const { errors } = parseSheets({
       'texts/a.json': { play: 'Gioca' },

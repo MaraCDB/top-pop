@@ -67,6 +67,12 @@ const torso = ({ top, bottom }: AvatarLook): ColoredPart[] => [
 const hairCap = (color: string) =>
   paint(color, new SphereGeometry(0.9, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), [0, 0.08, -0.1], { rotation: [-0.32, 0, 0], scale: [1.04, 1, 1] });
 
+const bobHair = (color: string): ColoredPart[] => [
+  hairCap(color),
+  ...SIDES.map((side) => paint(color, box(0.34, 1.05, 1.1, 0.17), [side * 0.83, -0.12, -0.18])),
+  paint(color, box(1.6, 1.1, 0.4, 0.2), [0, -0.12, -0.68]),
+];
+
 const HAIR: Record<AvatarLook['hairStyle'], (color: string, tie: string) => ColoredPart[]> = {
   curly: (color) =>
     Array.from({ length: 26 }, (_, index) => {
@@ -77,11 +83,9 @@ const HAIR: Record<AvatarLook['hairStyle'], (color: string, tie: string) => Colo
     })
       .filter(({ y, z }) => z < 0.45 || y > 0.62)
       .map(({ x, y, z }) => paint(color, ball(0.33), [x * 0.8, y * 0.78 + 0.1, z * 0.76 - 0.08])),
-  bob: (color) => [
-    hairCap(color),
-    ...SIDES.map((side) => paint(color, box(0.34, 1.05, 1.1, 0.17), [side * 0.83, -0.12, -0.18])),
-    paint(color, box(1.6, 1.1, 0.4, 0.2), [0, -0.12, -0.68]),
-  ],
+  bob: bobHair,
+  short: bobHair,
+  long: bobHair,
   ponytail: (color, tie) => [
     hairCap(color),
     paint(tie, ball(0.2), [0, 0.55, -0.88]),

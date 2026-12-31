@@ -6,7 +6,11 @@ import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
 import { BROKEN_KEY_PREFIX, FLOWER_SHOP_KEY, loadGame, openStorage, replaceFlowerShopCopy, SAVE_KEY, saveGame } from './storage';
 
-const v1 = { ...v1BeforeFlowers, flowerShop: NEW_FLOWER_SHOP };
+const v1 = {
+  ...v1BeforeFlowers,
+  player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' } },
+  flowerShop: NEW_FLOWER_SHOP,
+};
 const FLOWERS: FlowerShopSave = {
   state: { garden: ['sunflower', null], potStyles: ['forest', null], foundSeeds: ['pumpkin'], herbarium: ['sunflower'] },
   seeds: ['pumpkin'],

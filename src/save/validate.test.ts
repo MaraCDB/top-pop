@@ -4,7 +4,11 @@ import { newGame } from '../core/state';
 import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
 
-const v1 = { ...v1BeforeFlowers, flowerShop: NEW_FLOWER_SHOP };
+const v1 = {
+  ...v1BeforeFlowers,
+  player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' } },
+  flowerShop: NEW_FLOWER_SHOP,
+};
 
 const readJson = (value: unknown) => readState(JSON.parse(JSON.stringify(value)));
 
@@ -33,6 +37,50 @@ describe('readState', () => {
   it('opens a save from before the flower shop with the same progress', () => {
     expect(v1BeforeFlowers).not.toHaveProperty('flowerShop');
     expect(readJson(v1BeforeFlowers)).toEqual(v1);
+  });
+
+  it('opens a save from before the shapes with a t-shirt and trousers', () => {
+    expect(v1BeforeFlowers.player.look).not.toHaveProperty('topShape');
+    expect(v1BeforeFlowers.player.look).not.toHaveProperty('bottomShape');
+    expect(readJson({ ...v1BeforeFlowers, flowerShop: NEW_FLOWER_SHOP })!.player!.look).toEqual({ ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' });
+  });
+
+  it.each([
+    ['topShape', 'cape'],
+    ['topShape', 7],
+    ['topShape', null],
+    ['topShape', 'skirt'],
+    ['bottomShape', 'cape'],
+    ['bottomShape', ['skirt']],
+    ['bottomShape', 'toString'],
+    ['bottomShape', 'shirt'],
+  ])('puts back the default when %s is %j, and still reads the save', (field, broken) => {
+    const state = readJson({ ...v1, player: { ...v1.player, look: { ...v1.player.look, topShape: 'shirt', bottomShape: 'skirt', [field]: broken } } })!;
+
+    expect(state.player!.look).toMatchObject(
+      field === 'topShape' ? { topShape: 'tshirt', bottomShape: 'skirt' } : { topShape: 'shirt', bottomShape: 'trousers' },
+    );
+  });
+
+  it('keeps the shapes that are in the options', () => {
+    const look = { ...v1.player.look, topShape: 'sweatshirt', bottomShape: 'dungarees' };
+
+    expect(readJson({ ...v1, player: { ...v1.player, look } })!.player!.look).toEqual(look);
+  });
+
+  it.each(['short', 'long'])('reads the hair style %s', (hairStyle) => {
+    expect(readJson({ ...v1, player: { ...v1.player, look: { ...v1.player.look, hairStyle } } })!.player!.look.hairStyle).toBe(hairStyle);
+  });
+
+  it.each([
+    ['skin', '#000000'],
+    ['hairStyle', 'mullet'],
+    ['hairColor', '#000000'],
+    ['top', 'red'],
+    ['bottom', null],
+    ['accessory', 'hat'],
+  ])('refuses the whole save when the look has the %s %j', (field, broken) => {
+    expect(readJson({ ...v1, player: { ...v1.player, look: { ...v1.player.look, [field]: broken } } })).toBeNull();
   });
 
   it.each([null, 'flowers', [], 7, { state: 'x', seeds: 3 }, { state: [], seeds: [null] }])('loses no progress when the flower shop is %j', (flowerShop) => {

@@ -123,12 +123,17 @@ const CLOTHES_COLORS = ['#ffc629', '#ef4f3c', '#16918d', '#2f6fd0', '#6a48b8', '
 
 export const AVATAR_OPTIONS = {
   skin: ['#f6d3b8', '#f0c19c', '#c98a5e', '#9a6240', '#6b3f2a'],
-  hairStyle: ['curly', 'bob', 'ponytail', 'spiky'],
+  hairStyle: ['curly', 'bob', 'short', 'long', 'ponytail', 'spiky'],
   hairColor: ['#3a2420', '#b7512c', '#f2c14e', '#16918d', '#c39bff'],
   top: CLOTHES_COLORS,
   bottom: CLOTHES_COLORS,
   accessory: ['headphones', 'glasses', 'cap', 'none'],
+  topShape: ['tshirt', 'sweatshirt', 'shirt'],
+  bottomShape: ['trousers', 'skirt', 'dungarees'],
 } as const;
+
+export const DEFAULT_TOP_SHAPE = 'tshirt';
+export const DEFAULT_BOTTOM_SHAPE = 'trousers';
 
 export const HOUSE_VARIANTS = ['plain', 'school', 'pizzeria', 'newsstand', 'bakery', 'flower-shop'] as const;
 
