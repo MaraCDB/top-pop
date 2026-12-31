@@ -6,11 +6,11 @@ import type { AvatarLook } from '../core/sheets';
 import { createAvatar, createFigure, DEFAULT_LOOK, ROOM_AVATAR_SCALE } from './avatar';
 
 const AT = { x: 3, z: -4 };
-const DEFAULT_LOOK_VERTICES = 52596;
+const DEFAULT_LOOK_VERTICES = 54760;
 const BAKER_LOOK: AvatarLook = { skin: '#c98a5e', hairStyle: 'curly', hairColor: '#3a2420', top: '#ffffff', bottom: '#2f6fd0', accessory: 'cap' };
-const BAKER_VERTICES = 49461;
+const BAKER_VERTICES = 51625;
 const INES_LOOK: AvatarLook = { skin: '#f0c19c', hairStyle: 'bob', hairColor: '#c39bff', top: '#6a48b8', bottom: '#16918d', accessory: 'glasses' };
-const INES_VERTICES = 31955;
+const INES_VERTICES = 34119;
 
 function colorsOf(root: Group): Set<string> {
   const found = new Set<string>();
@@ -101,6 +101,26 @@ describe('createAvatar', () => {
 
     expect(legsOf('skirt')).toBeGreaterThan(0);
     expect(legsOf('trousers')).toBe(0);
+  });
+
+  it('shows the skin on the forearm with a t-shirt, and not with a sweatshirt or a shirt', () => {
+    const look = { ...DEFAULT_LOOK, skin: '#6b3f2a', accessory: 'none' } as const;
+    const forearmOf = (topShape: AvatarLook['topShape']) =>
+      verticesOfColor(createFigure({ ...look, topShape }), look.skin).filter(({ x, y }) => Math.abs(x) > 0.5 && y > 1.04 && y < 1.15).length;
+
+    expect(forearmOf('tshirt')).toBeGreaterThan(0);
+    expect(forearmOf('sweatshirt')).toBe(0);
+    expect(forearmOf('shirt')).toBe(0);
+  });
+
+  it('draws the hem of the sweatshirt over the whole hips with trousers and a skirt, so no stripe of the bottom colour shows, and not under dungarees', () => {
+    const look = { ...DEFAULT_LOOK, top: '#ef4f3c', bottom: '#6a48b8', topShape: 'sweatshirt', accessory: 'none' } as const;
+    const hemOf = (bottomShape: AvatarLook['bottomShape']) =>
+      verticesOfColor(createFigure({ ...look, bottomShape }), look.top).filter(({ x, y, z }) => Math.abs(x) < 0.4 && y > 0.9 && y < 0.95 && Math.hypot(x, z) > 0.57);
+
+    expect(hemOf('trousers').length).toBeGreaterThan(0);
+    expect(hemOf('skirt').length).toBeGreaterThan(0);
+    expect(hemOf('dungarees')).toEqual([]);
   });
 
   it.each(['skirt', 'dungarees'] as const)('keeps %s, long hair and the accessories close to the body, riding or on foot', (bottomShape) => {
@@ -257,7 +277,7 @@ describe('createAvatar', () => {
       expect(Math.max(...verticesAroundHead(lookWith('headphones', 'bob'), DAY_COLORS.coral).map(({ x }) => Math.abs(x)))).toBeLessThan(1.2);
     });
 
-    it('shows a tuft over the forehead with short hair, and two locks along the face down to the chest with long hair', () => {
+    it('shows a tuft over the forehead with short hair, and no lock hanging beside the face with long hair', () => {
       const hairOf = (hairStyle: AvatarLook['hairStyle']) => {
         const look: AvatarLook = { ...lookWith('none', hairStyle), hairColor: '#c39bff' };
         return verticesAroundHead(look, look.hairColor);
@@ -266,10 +286,8 @@ describe('createAvatar', () => {
       const beside = ({ x, y, z }: Vector3) => Math.abs(x) > 0.75 && y < -0.8 && z > -0.3;
 
       expect(Math.max(...hairOf('short').map(({ z }) => z))).toBeGreaterThan(bobFront + 0.1);
-      expect(hairOf('long').filter(beside).length).toBeGreaterThan(0);
+      expect(hairOf('long').filter(beside)).toEqual([]);
       expect(hairOf('short').filter(beside)).toEqual([]);
-      expect(hairOf('long').filter((vertex) => beside(vertex) && vertex.x > 0).length).toBeGreaterThan(0);
-      expect(hairOf('long').filter((vertex) => beside(vertex) && vertex.x < 0).length).toBeGreaterThan(0);
     });
   });
 

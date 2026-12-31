@@ -33,23 +33,36 @@ interface CreatorProps {
 }
 
 const TABS = [
-  { id: 'look', text: 'creator-tab-look' },
-  { id: 'wear', text: 'creator-tab-wear' },
+  { id: 'body', text: 'creator-tab-body' },
+  { id: 'clothes', text: 'creator-tab-clothes' },
+  { id: 'accessories', text: 'creator-tab-accessories' },
 ] as const;
 
-const INNER_TABS = [
-  { id: 'head', text: 'creator-inner-head' },
-  { id: 'body', text: 'creator-inner-body' },
-] as const;
+const TAB_ICONS = {
+  body: (
+    <>
+      <circle cx="12" cy="13" r="7.5" />
+      <path d="M6 9.5C7 5.5 9.5 3.5 12 3.5s5 2 6 6M9.5 9.5c1.2.8 3.8.8 5 0" />
+      <path d="M9 13.2v.6M15 13.2v.6M10 16.5c1.2.8 2.8.8 4 0" />
+    </>
+  ),
+  clothes: <path d="M8.5 3.5 3 6.5l2 4.2 2.2-1v10.8h9.6V9.7l2.2 1 2-4.2-5.5-3c-.5 1.6-1.9 2.5-3.5 2.5s-3-.9-3.5-2.5z" />,
+  accessories: (
+    <>
+      <circle cx="6.8" cy="13.5" r="3.8" />
+      <circle cx="17.2" cy="13.5" r="3.8" />
+      <path d="M10.6 13.2c.9-.7 1.9-.7 2.8 0M3 13.2 2 9.5M21 13.2l1-3.7" />
+    </>
+  ),
+} as const;
 
 const SECTIONS = {
-  look: [
-    { title: 'creator-skin', rows: [{ field: 'skin', names: 'skin' }] },
+  body: [
     { title: 'creator-hair-style', rows: [{ field: 'hairStyle', names: 'hair' }] },
     { title: 'creator-hair-color', rows: [{ field: 'hairColor', names: 'hair-color' }] },
+    { title: 'creator-skin', rows: [{ field: 'skin', names: 'skin' }] },
   ],
-  head: [{ title: 'creator-accessory', rows: [{ field: 'accessory', names: 'accessory' }] }],
-  body: [
+  clothes: [
     {
       title: 'creator-top',
       rows: [
@@ -65,6 +78,7 @@ const SECTIONS = {
       ],
     },
   ],
+  accessories: [{ title: 'creator-accessory', rows: [{ field: 'accessory', names: 'accessory' }] }],
 } satisfies Record<string, Section[]>;
 
 interface OptionRowProps {
@@ -117,9 +131,7 @@ export function Creator({ texts, controls, initial, onPreview, onTurn, onDone, o
   const dragFrom = useRef<number | null>(null);
   const [look, setLook] = useState<AvatarLook>(() => ({ topShape: DEFAULT_TOP_SHAPE, bottomShape: DEFAULT_BOTTOM_SHAPE, ...(initial?.look ?? DEFAULT_LOOK) }));
   const [name, setName] = useState(initial?.name ?? '');
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('look');
-  const [innerTab, setInnerTab] = useState<(typeof INNER_TABS)[number]['id']>('head');
-  const sections: Section[] = tab === 'look' ? SECTIONS.look : SECTIONS[innerTab];
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('body');
 
   function choose(field: Field, option: string): void {
     const next = { ...look, [field]: option } as AvatarLook;
@@ -183,21 +195,15 @@ export function Creator({ texts, controls, initial, onPreview, onTurn, onDone, o
         <div class="creator-tabs">
           {TABS.map(({ id, text }) => (
             <PanelButton key={id} look="creator-tab" isPressed={tab === id} onTap={() => setTab(id)}>
+              <svg class="creator-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+                {TAB_ICONS[id]}
+              </svg>
               {texts[text]}
             </PanelButton>
           ))}
         </div>
         <div class="creator-content">
-          {tab === 'wear' && (
-            <div class="creator-inner-tabs">
-              {INNER_TABS.map(({ id, text }) => (
-                <PanelButton key={id} look="creator-tab" isPressed={innerTab === id} onTap={() => setInnerTab(id)}>
-                  {texts[text]}
-                </PanelButton>
-              ))}
-            </div>
-          )}
-          {sections.map(({ title, rows }) => (
+          {SECTIONS[tab].map(({ title, rows }) => (
             <section key={title} class="creator-section">
               <h3>{texts[title]}</h3>
               {rows.map((row) => (

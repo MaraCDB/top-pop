@@ -1308,22 +1308,44 @@ nav button {
   touch-action: manipulation;
 }
 
-.creator-tabs,
-.creator-inner-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
 .creator-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
   padding: 10px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
 }
 
-.creator-inner-tabs {
-  margin-bottom: 4px;
+.creator-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: #f1f1f6;
+  color: #23264d99;
+  font-size: 13px;
+  line-height: 1.1;
 }
 
-.creator-tab,
+.creator-tab[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.creator-tab-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .creator-choice {
   min-height: 44px;
   padding: 4px 12px;
@@ -1333,7 +1355,6 @@ nav button {
   line-height: 1.1;
 }
 
-.creator-tab[aria-pressed='true'],
 .creator-choice[aria-pressed='true'] {
   border-color: var(--ink);
   background: #ffe08a;
@@ -1361,6 +1382,7 @@ nav button {
 
 .creator-swatch {
   display: grid;
+  margin: -2px;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -1371,8 +1393,8 @@ nav button {
 }
 
 .creator-dot {
-  width: 100%;
-  height: 100%;
+  width: 28px;
+  height: 28px;
   border: 3px solid #23264d40;
   border-radius: 50%;
 }

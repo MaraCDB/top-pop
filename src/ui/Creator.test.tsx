@@ -25,22 +25,34 @@ const press = (controls: ReturnType<typeof createControls>, key: 'Escape' | 'Arr
   });
 
 describe('Creator', () => {
-  it('switches between the two tabs and the two inner tabs of the second one', () => {
+  it('switches between the three tabs Corpo, Vestiti and Accessori', () => {
     open();
 
+    expect(screen.getByRole('button', { name: texts['hair-long'] })).toBeTruthy();
     expect(screen.getByRole('button', { name: texts['skin-f6d3b8'] })).toBeTruthy();
     expect(screen.queryByRole('button', { name: texts['accessory-cap'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: texts['bottom-skirt'] })).toBeNull();
 
-    choose(texts['creator-tab-wear']);
+    choose(texts['creator-tab-clothes']);
     expect(screen.queryByRole('button', { name: texts['skin-f6d3b8'] })).toBeNull();
-    expect(screen.getByRole('button', { name: texts['accessory-cap'] })).toBeTruthy();
-
-    choose(texts['creator-inner-body']);
     expect(screen.queryByRole('button', { name: texts['accessory-cap'] })).toBeNull();
     expect(screen.getByRole('button', { name: texts['bottom-skirt'] })).toBeTruthy();
 
-    choose(texts['creator-tab-look']);
+    choose(texts['creator-tab-accessories']);
+    expect(screen.queryByRole('button', { name: texts['bottom-skirt'] })).toBeNull();
+    expect(screen.getByRole('button', { name: texts['accessory-cap'] })).toBeTruthy();
+
+    choose(texts['creator-tab-body']);
     expect(screen.getByRole('button', { name: texts['hair-long'] })).toBeTruthy();
+  });
+
+  it('draws a decorative icon on each tab and leaves the text as its name', () => {
+    open();
+
+    const tabs = document.querySelectorAll('.creator-tab');
+    expect(tabs).toHaveLength(3);
+    tabs.forEach((tab) => expect(tab.querySelector('svg[aria-hidden="true"]')).toBeTruthy());
+    expect(screen.getByRole('button', { name: texts['creator-tab-body'] }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('names every colour for who cannot see it and shows the chosen one', () => {
@@ -55,8 +67,7 @@ describe('Creator', () => {
   it('previews a skirt and a blue colour for the bottom', () => {
     const { onPreview } = open();
 
-    choose(texts['creator-tab-wear']);
-    choose(texts['creator-inner-body']);
+    choose(texts['creator-tab-clothes']);
     choose(texts['bottom-skirt']);
     expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ bottomShape: 'skirt' }));
     const bottom = screen.getByRole('heading', { name: texts['creator-bottom'] }).parentElement!;
@@ -96,13 +107,6 @@ describe('Creator', () => {
     expect(onDone).toHaveBeenCalledWith({ name: 'Anna', look });
   });
 
-  it('does not render the empty inner tabs', () => {
-    open();
-
-    choose(texts['creator-tab-wear']);
-    expect(document.body.textContent).not.toMatch(/Travestimenti|Dorso/);
-  });
-
   it('keeps the button Fatto outside of what scrolls', () => {
     open();
 
@@ -128,11 +132,11 @@ describe('Creator', () => {
 
   it('moves the focus with the arrows and presses with Enter', () => {
     const { controls } = open();
-    const first = screen.getByRole('button', { name: texts['creator-tab-look'] });
+    const first = screen.getByRole('button', { name: texts['creator-tab-body'] });
     expect(document.activeElement).toBe(first);
 
     press(controls, 'ArrowRight');
-    const second = screen.getByRole('button', { name: texts['creator-tab-wear'] });
+    const second = screen.getByRole('button', { name: texts['creator-tab-clothes'] });
     expect(document.activeElement).toBe(second);
     act(() => controls.press('Enter'));
     expect(second.getAttribute('aria-pressed')).toBe('true');

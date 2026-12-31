@@ -836,10 +836,9 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `install-question`: Vuoi mettere Top Pop Ville tra le app? Così lo ritrovi subito.
 - `install`: Installa
 - `missing-webgl`: Questo browser non riesce a disegnare la città in 3D. Aggiornalo, oppure apri il gioco con un altro browser.
-- `creator-tab-look`: Cambia aspetto
-- `creator-tab-wear`: Che cosa mi metto?
-- `creator-inner-head`: Testa
-- `creator-inner-body`: Corpo
+- `creator-tab-body`: Corpo
+- `creator-tab-clothes`: Vestiti
+- `creator-tab-accessories`: Accessori
 - `creator-done`: Fatto
 - `creator-name`: Come ti chiami?
 - `creator-turn-left`: Gira a sinistra

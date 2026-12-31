@@ -72,7 +72,13 @@ const arm = ({ top, skin }: AvatarLook): ColoredPart[] => [
   paint(skin, ball(0.16), [0, -0.58, 0]),
 ];
 
-const plainTorso = ({ top }: AvatarLook): ColoredPart[] => [paint(top, tube(0.4, 0.55, 0.85), [0, 1.1, 0])];
+const shortSleeveArm = ({ top, skin }: AvatarLook): ColoredPart[] => [
+  paint(top, new CapsuleGeometry(0.15, 0.04, 6, 12), [0, -0.045, 0]),
+  paint(skin, new CapsuleGeometry(0.115, 0.19, 6, 12), [0, -0.37, 0]),
+  paint(skin, ball(0.16), [0, -0.58, 0]),
+];
+
+const plainTorso =({ top }: AvatarLook): ColoredPart[] => [paint(top, tube(0.4, 0.55, 0.85), [0, 1.1, 0])];
 
 const plainHips = ({ bottom }: AvatarLook): ColoredPart[] => [paint(bottom, tube(0.555, 0.57, 0.28), [0, 0.79, 0])];
 
@@ -89,12 +95,12 @@ interface BottomShape {
 }
 
 const TOPS: Record<NonNullable<AvatarLook['topShape']>, TopShape> = {
-  tshirt: { torso: plainTorso, arm },
+  tshirt: { torso: plainTorso, arm: shortSleeveArm },
   sweatshirt: {
     torso: (look) => [
       ...plainTorso(look),
       paint(look.top, ring(0.42, 0.14, Math.PI), [0, NECK_Y, 0], { rotation: [-Math.PI / 2, 0, 0] }),
-      paint(look.top, tube(0.585, 0.585, 0.1), [0, 0.73, 0]),
+      ...(look.bottomShape === 'dungarees' ? [] : [paint(look.top, tube(0.585, 0.585, 0.3), [0, 0.79, 0])]),
     ],
     arm: (look) => [...arm(look), paint(look.top, tube(0.165, 0.165, 0.1), [0, SLEEVE_CUFF_Y, 0])],
   },
@@ -142,7 +148,6 @@ const legOf = (look: AvatarLook): ColoredPart[] => shapesOf(look).bottom.leg(loo
 
 const HAIR_TILT = -0.32;
 const SHORT_HAIR_TILT = -0.55;
-const LOCK = { x: 0.88, y: -0.5, radius: 0.17, length: 0.95 };
 
 const hairCap = (color: string, tilt = HAIR_TILT) =>
   paint(color, new SphereGeometry(0.9, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), [0, 0.08, -0.1], { rotation: [tilt, 0, 0], scale: [1.04, 1, 1] });
@@ -171,8 +176,7 @@ const HAIR: Record<AvatarLook['hairStyle'], (color: string, tie: string) => Colo
   ],
   long: (color) => [
     hairCap(color),
-    paint(color, new CapsuleGeometry(0.4, 0.55, 6, 14), [0, -0.35, -0.7], { scale: [2, 1, 0.6] }),
-    ...SIDES.map((side) => paint(color, new CapsuleGeometry(LOCK.radius, LOCK.length, 6, 12), [side * LOCK.x, LOCK.y, 0])),
+    paint(color, new CapsuleGeometry(0.4, 0.4, 6, 14), [0, -0.3, -0.68], { scale: [2.05, 1.25, 0.6] }),
   ],
   ponytail: (color, tie) => [
     hairCap(color),
