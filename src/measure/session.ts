@@ -1,14 +1,18 @@
+import { DEFAULT_BOTTOM_SHAPE, DEFAULT_TOP_SHAPE } from '../core/names';
 import { playUntil } from '../core/playthrough';
 import { unrollPiece } from '../core/rules';
 import type { Catalog } from '../core/sheets';
 import { newGame, type GameState } from '../core/state';
 import { SAVE_KEY } from '../save/storage';
+import { DEFAULT_LOOK } from '../scene/avatar';
+
+const MEASURE_PLAYER: NonNullable<GameState['player']> = { name: 'Pop', look: { ...DEFAULT_LOOK, topShape: DEFAULT_TOP_SHAPE, bottomShape: DEFAULT_BOTTOM_SHAPE } };
 
 /**
- * Returns the game the measure starts from: every chapter the beach waits for is played, the wood and the beach are open and the finale can be started.
+ * Returns the game the measure starts from: every chapter the beach waits for is played, the wood and the beach are open, the finale can be started and the character is already made.
  */
 export function measureState(catalog: Catalog): GameState {
-  return unrollPiece(playUntil(catalog, newGame(), { story: 'ines', chapter: 'ines-3' }), catalog, 'beach');
+  return unrollPiece(playUntil(catalog, { ...newGame(), player: MEASURE_PLAYER }, { story: 'ines', chapter: 'ines-3' }), catalog, 'beach');
 }
 
 /**

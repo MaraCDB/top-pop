@@ -156,12 +156,16 @@ describe('describeVisit', () => {
     expect(describeKind('node', 'freezer')).toMatchObject({ label: 'Usa', line: null });
   });
 
-  it('gives a thing of the home its name and its sentence, and only the name to a door and to the stairs', () => {
-    expect(describeId('wardrobe')).toMatchObject({ label: 'Guarda: Armadio', title: 'Armadio' });
-    expect(catalog.places.home.interior!.nodes[0].lines!.map(({ text }) => text)).toContain(describeId('wardrobe').line);
+  it('gives the television its name and its sentence, and only the name to a door and to the stairs', () => {
+    expect(describeId('home-television')).toMatchObject({ label: 'Guarda: Televisore', title: 'Televisore' });
+    expect(catalog.places.home.interior!.nodes[1].lines!.map(({ text }) => text)).toContain(describeId('home-television').line);
     expect(describeId('home-stairs')).toEqual({ label: 'Sali sulla balconata', title: 'Sali sulla balconata', line: null });
     expect(describeId('home-stairs-down')).toEqual({ label: 'Scendi in salotto', title: 'Scendi in salotto', line: null });
     expect(describeId('home').label).toBe('Entra: Casa tua');
+  });
+
+  it('offers to open the wardrobe, with no sentence', () => {
+    expect(describeId('wardrobe')).toEqual({ label: 'Apri l’armadio', title: 'Armadio', line: null });
   });
 
   it('has no sentence for a thing of the home that a step asks to use', () => {

@@ -19,6 +19,11 @@ describe('cleanName', () => {
     expect(cleanName('Anna\nMaria\u007f')).toBe('Anna Maria');
   });
 
+  it('removes invisible formatting characters, so a name of only those becomes Pop', () => {
+    expect(cleanName('\u200b\u2060\u202e')).toBe('Pop');
+    expect(cleanName('An\u200bna\u202e')).toBe('Anna');
+  });
+
   it('does not touch angle brackets, which are shown as text and never as HTML', () => {
     expect(cleanName('<b>Ciao</b>')).toBe('<b>Ciao</b>'.slice(0, 12));
     expect(cleanName('<i>')).toBe('<i>');

@@ -1,14 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { describeVisit } from '../core/lines';
-import type { GuestName, Point } from '../core/sheets';
+import type { AvatarLook, GuestName, Point } from '../core/sheets';
 import type { Sign } from '../core/signs';
 import type { Visitable } from '../core/spots';
+import type { GameState } from '../core/state';
+import { DEFAULT_LOOK } from '../scene/avatar';
 import type { World } from '../scene/world';
 import { openStorage } from '../save/storage';
 import { BackToLab } from '../ui/BackToLab';
 import { CatchesPage } from '../ui/CatchesPage';
 import { ClockButton } from '../ui/ClockButton';
 import { ConsoleFrame } from '../ui/ConsoleFrame';
+import { Creator } from '../ui/Creator';
 import { Curtain } from '../ui/Curtain';
 import { DevelopmentRibbon } from '../ui/DevelopmentRibbon';
 import { FishingPanel } from '../ui/FishingPanel';
@@ -42,7 +45,7 @@ import { useVisits, type PierPanel } from './use-visits';
 import { useWorld } from './use-world';
 
 type CityPanel = PierPanel | 'flower-bench';
-type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story' | CityPanel | 'guest' | 'guest-failed';
+type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story' | 'creator' | CityPanel | 'guest' | 'guest-failed';
 
 interface AppProps {
   game: Game;
@@ -61,6 +64,8 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   const { world, progress, failure } = useWorld(canvas, game, !isTouch);
   const [isLoopBroken, setIsLoopBroken] = useState(false);
   const [cityPanel, setCityPanel] = useState<CityPanel | null>(null);
+  const [isCreatorOpen, setIsCreatorOpen] = useState(false);
+  const hasPlayer = useGameValue(game, ({ state }) => state.player !== null);
   const isRiding = useGameValue(game, ({ state }) => state.riding);
   const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
@@ -68,7 +73,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   const { guest, hasFailed, container, open: openGuest, dismissFailure, settleExit } = useGuest(game, controls);
   const { texts } = game.catalog;
 
-  let screen: Screen = isUnrolling ? 'unrolling' : (cityPanel ?? 'playing');
+  let screen: Screen = isUnrolling ? 'unrolling' : (cityPanel ?? (isCreatorOpen || !hasPlayer ? 'creator' : 'playing'));
   if (isStale) screen = 'stale';
   if (!world || progress.done < progress.total) screen = 'loading';
   if (isLoopBroken) screen = 'broken';
@@ -81,10 +86,12 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
     if (name === 'flower-shop' && game.state.flowerShop.state) setCityPanel('flower-bench');
     else openGuest(name);
   };
-  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play, openFromCity, setCityPanel);
+  const openCreator = () => setIsCreatorOpen(true);
+  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play, openFromCity, setCityPanel, openCreator);
   if (opened) screen = 'visiting';
   const answerInstall = useInstallInvite({ game, world, installer, story, isTouch, isFree: screen === 'playing' && !isCovered, hasNews });
   const isAtCityPanel = screen === 'fishing' || screen === 'catches' || screen === 'flower-bench';
+  const isCreating = screen === 'creator';
   const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story' || isAtCityPanel;
   const hint = hasNews ? { goal: texts['new-piece'], hint: texts['new-piece-forever'] } : story.followed;
   const placeSigns = useRef<(() => void) | null>(null);
@@ -102,6 +109,13 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   const reload = settle(reloadPage);
   const wakeUp = settle(dismissFailure);
   const closeCityPanel = settle(() => setCityPanel(null));
+  const finishCreator = (player: NonNullable<GameState['player']>) =>
+    settle(() => {
+      game.change((state) => ({ ...state, player }));
+      setIsCreatorOpen(false);
+    })();
+  const cancelCreator = hasPlayer ? settle(() => setIsCreatorOpen(false)) : undefined;
+  const previewLook = (look: AvatarLook) => world?.previewPlayer(look);
   const playFlowers = () => {
     setCityPanel(null);
     if (game.saveStatus !== 'stale') openGuest('flower-shop');
@@ -127,6 +141,12 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
 
   useEffect(() => onBrowserBarsChange(setHasBars), []);
 
+  useLayoutEffect(() => {
+    if (!isCreating || !world) return;
+    world.previewPlayer(game.state.player?.look ?? DEFAULT_LOOK);
+    return () => world.previewPlayer(null);
+  }, [isCreating, world]);
+
   useEffect(() => (world ? onCity?.(world, canvas.current!) : undefined), [world]);
 
   useLayoutEffect(() => {
@@ -139,7 +159,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
   }, [controls, game, isCovered, near, place, screen, world]);
 
   useLayoutEffect(() => {
-    if (!isRunning || !world) return;
+    if (!(isRunning || isCreating) || !world) return;
     const drawFrame = (ms: number) => {
       world.frame(ms);
       placeSigns.current?.();
@@ -147,7 +167,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
       passFishingTime.current?.(ms);
     };
     return startLoop(drawFrame, () => setIsLoopBroken(true));
-  }, [isRunning, world]);
+  }, [isRunning, isCreating, world]);
 
   return (
     <>
@@ -167,7 +187,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
         <Curtain isClosed={isCovered} />
         {screen === 'loading' && <LoadingScreen texts={texts} progress={progress} />}
         {screen !== 'loading' && screen !== 'guest' && (
-          <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} onLeave={place && !isCovered ? leave : null} />
+          <Hud texts={texts} isRiding={isRiding} onToggleRiding={screen === 'playing' ? toggleRiding : null} onLeave={place && !isCovered && !isCreating ? leave : null} />
         )}
         {screen === 'playing' && <ClockButton texts={texts} time={time} onSwitch={switchTime} />}
         {screen === 'playing' && (isTouch || frame === 'phone') && <Joystick label={texts.joystick} onSteer={controls.point} />}
@@ -183,6 +203,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity }:
             <CatchesPage catalog={game.catalog} state={game.state} />
           </PanelFrame>
         )}
+        {screen === 'creator' && <Creator texts={texts} controls={controls} initial={game.state.player} onPreview={previewLook} onDone={finishCreator} onCancel={cancelCreator} />}
         {screen === 'flower-bench' && <FlowerBenchPanel texts={texts} controls={controls} onPlay={playFlowers} onRestart={restartFlowers} onClose={closeCityPanel} />}
         {screen === 'guest' && <GuestGame texts={texts} container={container} />}
         {screen === 'guest-failed' && <Notice text={texts['guest-failed']} action={texts['close-panel']} onAction={wakeUp} />}

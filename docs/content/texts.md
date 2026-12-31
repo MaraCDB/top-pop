@@ -597,8 +597,6 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 ## Casa tua (`places/home`)
 
 - `wardrobe`, nome: Armadio
-- `wardrobe`, frase: I vestiti sono ancora da stirare. Il ferro fa «psss» e ci mette tutto il tempo che vuole.
-- `wardrobe`, frase: Qui dentro c’è odore di bucato. Le magliette aspettano il loro turno dal ferro da stiro.
 - `home-television`, nome: Televisore
 - `home-television`, frase: Se ti avvicini troppo, ti fa «zzz» e ti solletica il naso.
 - `home-television`, frase: Il programma più visto è quello di cucina: il cuoco brucia sempre le frittelle.

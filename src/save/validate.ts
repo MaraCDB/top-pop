@@ -1,6 +1,6 @@
 import { repairFlowerShop } from '../core/flower-shop';
 import { AVATAR_OPTIONS, DEFAULT_BOTTOM_SHAPE, DEFAULT_TOP_SHAPE, SLOT_NAMES } from '../core/names';
-import { newGame, type GameState, type PlacedItem, type Settings, type StoryProgress } from '../core/state';
+import { cleanName, newGame, type GameState, type PlacedItem, type Settings, type StoryProgress } from '../core/state';
 import type { AvatarLook, Spot } from '../core/sheets';
 
 export type RawRecord = Record<string, unknown>;
@@ -88,7 +88,7 @@ const readPlacedItem = recordOf<PlacedItem>({ item: readText, column: readCount,
 const readProgress = recordOf<Omit<GameState, 'settings' | 'flowerShop'>>({
   version: oneOf([1]),
   revision: readCount,
-  player: orNull(recordOf<NonNullable<GameState['player']>>({ name: readText, look: readLook })),
+  player: orNull(recordOf<NonNullable<GameState['player']>>({ name: (value) => (typeof value === 'string' ? cleanName(value) : undefined), look: readLook })),
   time: oneOf(['day', 'night']),
   riding: readFlag,
   where: readSpot,

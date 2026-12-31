@@ -13,6 +13,7 @@ export interface Visitable {
   isNeeded?: true;
   leadsTo?: string;
   playsGame?: GuestName;
+  changesLook?: true;
 }
 
 export interface Passage {
@@ -168,10 +169,10 @@ export function visitNode(area: string, node: SceneNode, anchor?: Anchor): Visit
 /**
  * Returns a node as a thing to visit: the player stops in front of it, nearer in a room or on a balcony than in the city. `anchor` is the one of the piece; a room and a balcony have none.
  */
-export function visitUsableNode(area: string, isRoom: boolean, isNeeded: boolean, { id, x, z, block, leadsTo, playsGame }: SceneNode, anchor?: Anchor): Visitable {
+export function visitUsableNode(area: string, isRoom: boolean, isNeeded: boolean, { id, x, z, block, leadsTo, playsGame, changesLook }: SceneNode, anchor?: Anchor): Visitable {
   const radius = block && 'radius' in block ? block.radius : 0;
   const front = isRoom || !block ? stepFrom({ x, z }, { x: 0, z: (radius || STEP_BEFORE_PERSON) + STEP_BEFORE_FURNITURE }, anchor) : frontOf({ x, z, block }, anchor);
-  return { kind: 'node', id, front: { area, ...front }, ...(isNeeded && { isNeeded }), ...(leadsTo && { leadsTo }), ...(playsGame && { playsGame }) };
+  return { kind: 'node', id, front: { area, ...front }, ...(isNeeded && { isNeeded }), ...(leadsTo && { leadsTo }), ...(playsGame && { playsGame }), ...(changesLook && { changesLook: true as const }) };
 }
 
 function frontOfStairs({ id, nodes, entry }: Zone, end: Zone): Spot {
@@ -204,7 +205,7 @@ function visitActor({ kind, id, at, isNeeded }: Actor, { pieces }: Catalog): Vis
 }
 
 /**
- * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the fishing rod and the shop with the catches, the rolls of the pieces still closed or, when none is left, the next roll, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress, and the node that starts a finale. In a room and on a balcony the nodes with a sentence, the doors, the stairs and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
+ * Returns everything the player can visit now in the open pieces and in the rooms: places, friends' houses, the fishing rod and the shop with the catches, the rolls of the pieces still closed or, when none is left, the next roll, the residents who are around, the object to find, the node to use and the puzzle to try again in the steps in progress, and the node that starts a finale. In a room and on a balcony the nodes with a sentence, the doors, the stairs, the wardrobe and the things that open a guest game are always there. A roll has the id of its piece; a puzzle has the id of its story and stands at the guide of its step.
  * `variants` are the ones of the look in force: what they hide is left out, and what a step needs is marked with `isNeeded`.
  */
 export function listVisitables(catalog: Catalog, state: GameState, variants: Record<string, string> = {}): Visitable[] {
@@ -228,7 +229,7 @@ export function listVisitables(catalog: Catalog, state: GameState, variants: Rec
     .filter(({ id }) => isAreaOpen(state, catalog, id))
     .flatMap(listZones)
     .flatMap(({ id, nodes }) =>
-      withLook(nodes).flatMap((node) => (used.has(node.id) || node.lines || node.leadsTo || node.playsGame ? visitUsableNode(id, true, used.has(node.id), node) : [])),
+      withLook(nodes).flatMap((node) => (used.has(node.id) || node.lines || node.leadsTo || node.playsGame || node.changesLook ? visitUsableNode(id, true, used.has(node.id), node) : [])),
     );
   const puzzles = scenesInProgress(state, catalog).flatMap(({ story, step }): Visitable[] =>
     step.kind === 'order' ? [{ kind: 'order', id: story, front: step.guide, isNeeded: true }] : [],

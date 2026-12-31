@@ -10,6 +10,7 @@ import { simulateTrip, type Trip } from './trips';
 
 const HIDDEN = 'hidden';
 const GAME_ONLY_INSIDE = 'solo dentro un luogo un nodo apre un gioco';
+const LOOK_ONLY_INSIDE = 'solo dentro un luogo un nodo cambia l’aspetto';
 const MAX_TEXT_LENGTH = 140;
 const MIN_GUIDE_DISTANCE = 3;
 const MIN_EXIT_DISTANCE = 3;
@@ -171,12 +172,12 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     for (const zone of zones) {
       const field = zone.isBalcony ? 'interior.balcony.nodes' : 'interior.nodes';
       zone.nodes.forEach((node, index) => {
-        const { block, lines, leadsTo, playsGame, name } = node;
+        const { block, lines, leadsTo, playsGame, changesLook, name } = node;
         if (block && !('radius' in block)) report(file, `${field}.${index}.block`, 'in un interno gli ostacoli sono solo rotondi');
         if (leadsTo !== undefined && (leadsTo === zone.id || !exits.includes(leadsTo))) {
           report(file, `${field}.${index}.leadsTo`, `da qui non si arriva a "${leadsTo}"`);
         }
-        if (!lines && leadsTo === undefined && playsGame === undefined) return;
+        if (!lines && leadsTo === undefined && playsGame === undefined && !changesLook) return;
         if (name === undefined) report(file, `${field}.${index}.name`, 'una cosa da guardare o da usare vuole un nome');
         if (!isWithinReachInside(catalog, zone, node)) report(file, `${field}.${index}`, `"${node.id}" irraggiungibile`);
       });
@@ -293,9 +294,10 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     sheet.streets.forEach(({ points }, index) => {
       if (points.length < 2) report(file, `streets.${index}.points`, 'una strada vuole almeno due punti');
     });
-    sheet.nodes.forEach(({ shape, block, lines, leadsTo, playsGame }, index) => {
+    sheet.nodes.forEach(({ shape, block, lines, leadsTo, playsGame, changesLook }, index) => {
       if (leadsTo !== undefined) report(file, `nodes.${index}.leadsTo`, 'solo dentro un luogo un nodo porta altrove');
       if (playsGame !== undefined) report(file, `nodes.${index}.playsGame`, GAME_ONLY_INSIDE);
+      if (changesLook !== undefined) report(file, `nodes.${index}.changesLook`, LOOK_ONLY_INSIDE);
       if (!lines) return;
       if (shape !== 'friend-house') report(file, `nodes.${index}.lines`, 'in città solo una casetta mostra una frase');
       else if (!block) report(file, `nodes.${index}.block`, 'una casetta con una frase vuole un ostacolo');
@@ -372,6 +374,7 @@ export function checkCatalog(catalog: Catalog, releasedIds: string[] = []): stri
     checkSpot(file, 'at', sheet.at);
     checkTextList(file, 'lines', sheet.lines);
     if (sheet.node.playsGame !== undefined) report(file, 'node.playsGame', GAME_ONLY_INSIDE);
+    if (sheet.node.changesLook !== undefined) report(file, 'node.changesLook', LOOK_ONLY_INSIDE);
     checkText(file, 'sticker', sheet.sticker);
     checkText(file, 'boardNote', sheet.boardNote);
     if (sheet.item !== undefined) {

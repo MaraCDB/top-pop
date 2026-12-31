@@ -57,9 +57,9 @@ export function pickLine(lines: Line[], state: GameState, catalog: Catalog, date
 }
 
 /**
- * Returns the texts of a thing to visit: the label of its button, and the title and the sentence of its panel. The sentence of a closed door comes before the others; an object to take, a node to use, a thing that opens a guest game, a door or a staircase, a puzzle to try again, the fishing rod and the board of the catches have none.
+ * Returns the texts of a thing to visit: the label of its button, and the title and the sentence of its panel. The sentence of a closed door comes before the others; an object to take, a node to use, a thing that opens a guest game or the wardrobe, a door or a staircase, a puzzle to try again, the fishing rod and the board of the catches have none.
  */
-export function describeVisit({ kind, id, front, isNeeded, leadsTo, playsGame }: Visitable, state: GameState, catalog: Catalog, date: Date): Visit {
+export function describeVisit({ kind, id, front, isNeeded, leadsTo, playsGame, changesLook }: Visitable, state: GameState, catalog: Catalog, date: Date): Visit {
   const { pieces, places, residents, texts } = catalog;
   const withName = (text: string, name: string) => text.replace('{name}', () => name);
   switch (kind) {
@@ -79,6 +79,7 @@ export function describeVisit({ kind, id, front, isNeeded, leadsTo, playsGame }:
       const { name, lines = [] } = findZone(front.area, catalog)?.nodes.find((node) => node.id === id) ?? {};
       if (isNeeded || !name) return { label: texts.use, title: texts.use, line: null };
       if (playsGame) return { label: withName(texts['play-with'], name), title: name, line: null };
+      if (changesLook) return { label: texts['open-wardrobe'], title: name, line: null };
       if (leadsTo) return { label: name, title: name, line: null };
       return { label: withName(texts['look-at'], name), title: name, line: pickLine(lines, state, catalog, date) };
     }

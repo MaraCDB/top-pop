@@ -46,12 +46,12 @@ export const NAME_MAX_LENGTH = 12;
 const DEFAULT_PLAYER_NAME = 'Pop';
 
 /**
- * Cleans the name typed by the player: control characters go, runs of spaces become one, the ends are trimmed, it is cut to 12 characters (whole code points) and an empty name becomes "Pop".
+ * Cleans the name typed by the player: control and invisible formatting characters go, runs of spaces become one, the ends are trimmed, it is cut to 12 characters (whole code points) and an empty name becomes "Pop".
  * It leaves `<` and `>` alone, so the name must always be shown as text.
  */
 export function cleanName(text: string): string {
   const words = text
-    .replace(/\p{Cc}/gu, (char) => (/\s/.test(char) ? ' ' : ''))
+    .replace(/[\p{Cc}\p{Cf}]/gu, (char) => (/\s/.test(char) ? ' ' : ''))
     .split(/\s+/)
     .filter(Boolean)
     .join(' ');

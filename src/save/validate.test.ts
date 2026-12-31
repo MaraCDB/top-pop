@@ -62,6 +62,14 @@ describe('readState', () => {
     );
   });
 
+  it('cleans the name read from a save that was edited by hand', () => {
+    const read = (name: unknown) => readJson({ ...v1, player: { ...v1.player, name } })!.player!.name;
+
+    expect(read(`  Anna\u0000\u202e   ${'x'.repeat(5000)}`)).toBe('Anna xxxxxxx');
+    expect(read('')).toBe('Pop');
+    expect(readJson({ ...v1, player: { ...v1.player, name: 7 } })).toBeNull();
+  });
+
   it('keeps the shapes that are in the options', () => {
     const look = { ...v1.player.look, topShape: 'sweatshirt', bottomShape: 'dungarees' };
 

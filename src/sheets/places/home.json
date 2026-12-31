@@ -18,10 +18,7 @@
         "x": -5.3,
         "z": -0.85,
         "block": { "radius": 1.9 },
-        "lines": [
-          { "text": "I vestiti sono ancora da stirare. Il ferro fa «psss» e ci mette tutto il tempo che vuole." },
-          { "text": "Qui dentro c’è odore di bucato. Le magliette aspettano il loro turno dal ferro da stiro." }
-        ]
+        "changesLook": true
       },
       {
         "id": "home-television",

@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_LOOK } from '../scene/avatar';
 import { createWorld, type World } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
 import { App } from './App';
@@ -56,7 +57,9 @@ describe('App with a city to measure', () => {
 
   it('gives the city and its canvas once, when the loading screen is gone, and stops with the page', async () => {
     const storage = new FakeStorage();
-    const { unmount } = render(<App game={createGame(catalog, storage, () => new Date())} storage={storage} onCity={onCity} />);
+    const game = createGame(catalog, storage, () => new Date());
+    game.change((state) => ({ ...state, player: { name: 'Pia', look: DEFAULT_LOOK } }));
+    const { unmount } = render(<App game={game} storage={storage} onCity={onCity} />);
     await act(async () => {});
     expect(onCity).not.toHaveBeenCalled();
 

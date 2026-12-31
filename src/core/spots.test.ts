@@ -439,6 +439,13 @@ describe('the home with a balcony', () => {
     ]);
   });
 
+  it('offers the wardrobe that changes the look, without a sentence', () => {
+    const wardrobe = listVisitables(real, newGame()).find(({ id }) => id === 'wardrobe');
+
+    expect(wardrobe).toMatchObject({ kind: 'node', front: { area: 'home' }, changesLook: true });
+    expect(real.places.home.interior!.nodes[0].lines).toBeUndefined();
+  });
+
   it('offers a thing that opens a guest game even when it has no sentence', () => {
     const interior = { ...home.interior!, nodes: [{ id: 'pot-at-home', shape: 'bush' as const, x: 0, z: 0, playsGame: 'flower-shop' as const }] };
     const found = listVisitables({ ...real, places: { ...real.places, home: { ...home, interior } } }, newGame());

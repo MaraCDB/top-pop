@@ -6,6 +6,7 @@ import type { Step } from '../core/sheets';
 import { unrollPiece } from '../core/rules';
 import { newGame, type GameState } from '../core/state';
 import { activeChanges, sceneOf } from '../core/story';
+import { DEFAULT_LOOK } from '../scene/avatar';
 import type { World } from '../scene/world';
 import { FakeStorage } from '../test/fake-storage';
 import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
@@ -116,6 +117,7 @@ async function closeAndRetryPuzzle(step: Extract<Step, { kind: 'order' }>) {
 
 async function openGame(storage: FakeStorage) {
   game = createGame(catalog, storage, () => new Date());
+  game.change((state) => ({ ...state, player: { name: 'Pia', look: DEFAULT_LOOK } }));
   render(<App game={game} storage={storage} />);
   await repeatWhile(() => screen.queryByRole('progressbar'), () => pass(SETTLED));
   await pass(SETTLED);

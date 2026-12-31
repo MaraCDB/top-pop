@@ -122,7 +122,7 @@ describe('the town', () => {
   it('has a sentence for everything the player can visit', () => {
     const state = { ...newGame(), unrolled: Object.keys(pieces) };
     const kindsWithoutSentence = ['resident', 'fishing', 'catches'];
-    const things = listVisitables(catalog, state).filter(({ kind, playsGame }) => !kindsWithoutSentence.includes(kind) && !playsGame);
+    const things = listVisitables(catalog, state).filter(({ kind, playsGame, changesLook }) => !kindsWithoutSentence.includes(kind) && !playsGame && !changesLook);
     const visits = things.map((visitable) => ({ ...visitable, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
     const isPassage = ({ id, leadsTo }: (typeof visits)[number]) => leadsTo !== undefined || findZone(id, catalog) !== undefined;
     const startsFinale = ({ id }: (typeof visits)[number]) => id === 'beach-screen';

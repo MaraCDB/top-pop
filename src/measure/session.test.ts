@@ -8,6 +8,7 @@ import { currentStep } from '../core/story';
 import { saveFrame } from '../save/frame-choice';
 import { readState } from '../save/migrate';
 import { BROKEN_KEY_PREFIX, FLOWER_SHOP_KEY, SAVE_KEY } from '../save/storage';
+import { DEFAULT_LOOK } from '../scene/avatar';
 import { measureState, measureStorage } from './session';
 
 const catalog = loadCatalog();
@@ -21,6 +22,10 @@ describe('measureState', () => {
   it('has the wood and the beach open', () => {
     expect(rollStatus(state, catalog, 'wood')).toBe('open');
     expect(rollStatus(state, catalog, 'beach')).toBe('open');
+  });
+
+  it('has the character already made, so that the measure does not stop at the creator', () => {
+    expect(state.player).toEqual({ name: 'Pop', look: expect.objectContaining(DEFAULT_LOOK) });
   });
 
   it('has the finale ready to start and not started', () => {

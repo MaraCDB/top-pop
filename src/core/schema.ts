@@ -57,6 +57,7 @@ const sceneNode = z.strictObject({
   name: z.string().optional(),
   leadsTo: z.string().optional(),
   playsGame: z.enum(GUEST_GAMES).optional(),
+  changesLook: z.boolean().optional(),
 });
 
 const zone = { nodes: z.array(sceneNode), entry: point };

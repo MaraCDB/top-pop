@@ -4,6 +4,7 @@ import type { Catalog, Spot, Step } from '../core/sheets';
 import { listVisitables, visitPlace } from '../core/spots';
 import { newGame } from '../core/state';
 import { previewStorage } from '../preview/session';
+import { DEFAULT_LOOK } from '../scene/avatar';
 import { createWorld, type World, type WorldEvent } from '../scene/world';
 import v1 from '../save/fixtures/v1.json';
 import { SAVE_KEY } from '../save/storage';
@@ -37,6 +38,7 @@ const NOWHERE: Spot = { area: 'town', x: -22, z: 0.6 };
 const SCHOOL = { kind: 'place', id: 'school' } as const;
 const VIDEO_SHOP = { kind: 'place', id: 'video-shop' } as const;
 const visitables = listVisitables(catalog, newGame());
+const PLAYER = { name: 'Pia', look: DEFAULT_LOOK };
 const PARK_ENTRY: Spot = { area: 'park', ...catalog.places.park.interior!.entry };
 const frontOfId = (wanted: string) => visitables.find(({ id }) => id === wanted)!.front;
 
@@ -112,6 +114,7 @@ describe('App', () => {
     );
     storage = new FakeStorage();
     game = createGame(catalog, storage, () => new Date());
+    game.change((state) => ({ ...state, player: PLAYER }));
   });
 
   afterEach(() => {
@@ -1573,6 +1576,88 @@ describe('App', () => {
     });
   });
 
+  describe('the character panel', () => {
+    const WARDROBE = frontOfId('wardrobe');
+    const wardrobeButton = () => visitButton('Apri l’armadio');
+    const doneButton = () => screen.queryByRole('button', { name: texts['creator-done'] });
+    const nameField = () => screen.getByLabelText(texts['creator-name']);
+    const lastPreview = () => world.previewPlayer.mock.lastCall![0];
+    const withoutPlayer = () => game.change((state) => ({ ...state, player: null }));
+
+    async function openFromWardrobe() {
+      game.change((state) => ({ ...state, where: WARDROBE }));
+      world.status.where = WARDROBE;
+      await play();
+      fireEvent.click(wardrobeButton()!);
+      wait();
+    }
+
+    it('opens from the wardrobe on the look in force, keeps the city still, and Done changes only the player', async () => {
+      await openFromWardrobe();
+      const before = game.state;
+
+      expect(doneButton()).toBeTruthy();
+      expect(world.previewPlayer).toHaveBeenCalledExactlyOnceWith(PLAYER.look);
+      pressKey('ArrowRight');
+      expect(world.steer).not.toHaveBeenCalledWith({ x: 1, z: 0 });
+
+      fireEvent.click(screen.getByRole('button', { name: texts['hair-long'] }));
+      expect(lastPreview()).toEqual({ ...PLAYER.look, topShape: 'tshirt', bottomShape: 'trousers', hairStyle: 'long' });
+      fireEvent.input(nameField(), { target: { value: 'Anna' } });
+      fireEvent.click(doneButton()!);
+
+      expect(doneButton()).toBeNull();
+      expect(game.state.player).toEqual({ name: 'Anna', look: { ...PLAYER.look, topShape: 'tshirt', bottomShape: 'trousers', hairStyle: 'long' } });
+      expect(game.state).toEqual({ ...before, player: game.state.player, revision: game.state.revision });
+      expect(lastPreview()).toBeNull();
+      expect(wardrobeButton()).toBeTruthy();
+    });
+
+    it('discards the draft with Esc when the character exists, and leaves the state as it was', async () => {
+      await openFromWardrobe();
+      const before = game.state;
+
+      fireEvent.click(screen.getByRole('button', { name: texts['hair-long'] }));
+      pressKey('Escape');
+
+      expect(doneButton()).toBeNull();
+      expect(game.state).toBe(before);
+      expect(lastPreview()).toBeNull();
+    });
+
+    it('does not close with Esc at the first run, and Done asks nothing but a clean name', async () => {
+      withoutPlayer();
+      render(<App game={game} />);
+      await finish();
+      act(() => void vi.advanceTimersByTime(SETTLED));
+
+      expect(doneButton()).toBeTruthy();
+      expect(world.previewPlayer).toHaveBeenCalledExactlyOnceWith(DEFAULT_LOOK);
+      pressKey('Escape');
+      expect(doneButton()).toBeTruthy();
+      expect(game.state.player).toBeNull();
+
+      fireEvent.click(doneButton()!);
+      expect(doneButton()).toBeNull();
+      expect(game.state.player).toEqual({ name: 'Pop', look: expect.objectContaining({ skin: DEFAULT_LOOK.skin }) });
+      expect(lastPreview()).toBeNull();
+    });
+
+    it('shows once the panel for a save without a character, and not again after Done', async () => {
+      withoutPlayer();
+      game = createGame(catalog, storage, () => new Date());
+      render(<App game={game} />);
+      await finish();
+      act(() => void vi.advanceTimersByTime(SETTLED));
+      fireEvent.click(doneButton()!);
+      act(() => void vi.advanceTimersByTime(SETTLED * 5));
+
+      expect(doneButton()).toBeNull();
+      expect(world.previewPlayer.mock.calls.filter(([look]) => look !== null)).toHaveLength(1);
+      expect(createGame(catalog, storage, () => new Date()).state.player).not.toBeNull();
+    });
+  });
+
   describe('with a guest game', () => {
     const POT = { id: 'pot-at-home', name: 'Vasco', shape: 'bush', x: 0, z: 0, playsGame: 'flower-shop' } as const;
     const GARDEN = { garden: ['rosa'], potStyles: [null], foundSeeds: [] };
@@ -1829,7 +1914,7 @@ describe('App', () => {
 
       async function playAt(where: Spot, played: Pick<Game, 'catalog' | 'state'>) {
         game = createGame(played.catalog, storage, () => new Date());
-        game.change(() => ({ ...played.state, where }));
+        game.change(() => ({ ...played.state, player: PLAYER, where }));
         world.visitables = listVisitables(played.catalog, played.state);
         world.status.where = where;
         await play();
@@ -1942,7 +2027,7 @@ describe('App', () => {
       it('comes after the story that needs the bench', async () => {
         const { catalog: withStory, state } = withSteps(withPot, [useStep(POT.id)]);
         game = createGame(withStory, storage, () => new Date());
-        game.change(() => ({ ...state, where: inFront, flowerShop: grown }));
+        game.change(() => ({ ...state, player: PLAYER, where: inFront, flowerShop: grown }));
         world.visitables = listVisitables(withStory, state);
         await play();
         fireEvent.click(visitButton(texts.use)!);
