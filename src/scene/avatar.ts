@@ -1,5 +1,6 @@
 import { BufferAttribute, CapsuleGeometry, Color, ConeGeometry, Group, Mesh, MeshToonMaterial, SphereGeometry, type BufferGeometry } from 'three';
 import { DAY_COLORS } from '../core/look';
+import { DEFAULT_BOTTOM_SHAPE, DEFAULT_TOP_SHAPE } from '../core/names';
 import type { AvatarLook, Point } from '../core/sheets';
 import { bakeParts } from './bake';
 import { ball, box, part, placement, placeParts, ring, SIDES, tube, type Part, type Triple } from './kit';
@@ -15,6 +16,8 @@ export interface AvatarPose {
 export interface Avatar {
   root: Group;
   setScale(scale: number): void;
+  setLook(look: AvatarLook): void;
+  setStill(isStill: boolean): void;
   update(pose: AvatarPose, seconds: number): void;
 }
 
@@ -49,8 +52,17 @@ const ACROSS: Triple = [0, 0, Math.PI / 2];
 
 const paint: Limb = (color, geometry, position, options) => ({ ...part(geometry, 'white', position, options), color });
 
+const SLEEVE_CUFF_Y = -0.46;
+const NECK_Y = 1.52;
+const TORSO_SLOPE = 0.175;
+
 const leg = ({ bottom }: AvatarLook): ColoredPart[] => [
   paint(bottom, box(0.36, 0.7, 0.4, 0.14), [0, -0.3, 0]),
+  paint(WHITE, box(0.4, 0.24, 0.6, 0.11), [0, -0.63, 0.08]),
+];
+
+const bareLeg = ({ skin }: AvatarLook): ColoredPart[] => [
+  paint(skin, box(0.36, 0.7, 0.4, 0.14), [0, -0.3, 0]),
   paint(WHITE, box(0.4, 0.24, 0.6, 0.11), [0, -0.63, 0.08]),
 ];
 
@@ -59,10 +71,73 @@ const arm = ({ top, skin }: AvatarLook): ColoredPart[] => [
   paint(skin, ball(0.16), [0, -0.58, 0]),
 ];
 
-const torso = ({ top, bottom }: AvatarLook): ColoredPart[] => [
-  paint(top, tube(0.4, 0.55, 0.85), [0, 1.1, 0]),
-  paint(bottom, tube(0.555, 0.57, 0.28), [0, 0.79, 0]),
-];
+const plainTorso = ({ top }: AvatarLook): ColoredPart[] => [paint(top, tube(0.4, 0.55, 0.85), [0, 1.1, 0])];
+
+const plainHips = ({ bottom }: AvatarLook): ColoredPart[] => [paint(bottom, tube(0.555, 0.57, 0.28), [0, 0.79, 0])];
+
+const torsoRadiusAt = (height: number): number => 0.55 - (height - 0.675) * TORSO_SLOPE;
+
+interface TopShape {
+  torso: (look: AvatarLook) => ColoredPart[];
+  arm: (look: AvatarLook) => ColoredPart[];
+}
+
+interface BottomShape {
+  hips: (look: AvatarLook) => ColoredPart[];
+  leg: (look: AvatarLook) => ColoredPart[];
+}
+
+const TOPS: Record<NonNullable<AvatarLook['topShape']>, TopShape> = {
+  tshirt: { torso: plainTorso, arm },
+  sweatshirt: {
+    torso: (look) => [
+      ...plainTorso(look),
+      paint(look.top, ring(0.42, 0.14, Math.PI), [0, NECK_Y, 0], { rotation: [-Math.PI / 2, 0, 0] }),
+      paint(look.top, tube(0.585, 0.585, 0.1), [0, 0.73, 0]),
+    ],
+    arm: (look) => [...arm(look), paint(look.top, tube(0.165, 0.165, 0.1), [0, SLEEVE_CUFF_Y, 0])],
+  },
+  shirt: {
+    torso: (look) => [
+      ...plainTorso(look),
+      paint(WHITE, ring(0.4, 0.05), [0, NECK_Y, 0], { rotation: [Math.PI / 2, 0, 0] }),
+      ...SIDES.map((side) => paint(WHITE, box(0.24, 0.14, 0.06, 0.03), [side * 0.13, 1.47, torsoRadiusAt(1.47) + 0.02], { rotation: [-TORSO_SLOPE, 0, side * 0.5] })),
+      ...[1.35, 1.17, 0.99].map((height) => paint(CORAL, ball(0.05), [0, height, torsoRadiusAt(height)], { scale: [1, 1, 0.5], flat: true })),
+    ],
+    arm,
+  },
+};
+
+const BOTTOMS: Record<NonNullable<AvatarLook['bottomShape']>, BottomShape> = {
+  trousers: { hips: plainHips, leg },
+  skirt: {
+    hips: (look) => [...plainHips(look), paint(look.bottom, tube(0.57, 0.82, 0.42), [0, 0.6, 0])],
+    leg: bareLeg,
+  },
+  dungarees: {
+    hips: (look) => [
+      ...plainHips(look),
+      paint(look.bottom, box(0.56, 0.45, 0.1, 0.05), [0, 1.12, torsoRadiusAt(1.12) + 0.01], { rotation: [-TORSO_SLOPE, 0, 0] }),
+      ...SIDES.flatMap((side) => [
+        paint(look.bottom, box(0.1, 0.4, 0.08, 0.04), [side * 0.2, 1.38, torsoRadiusAt(1.38) + 0.02], { rotation: [-TORSO_SLOPE, 0, 0] }),
+        paint(look.bottom, box(0.1, 0.07, 0.78, 0.03), [side * 0.2, NECK_Y + 0.01, 0]),
+        paint(look.bottom, box(0.1, 0.5, 0.08, 0.04), [side * 0.2, 1.28, -torsoRadiusAt(1.28) - 0.02], { rotation: [TORSO_SLOPE, 0, 0] }),
+      ]),
+    ],
+    leg,
+  },
+};
+
+const shapesOf = ({ topShape = DEFAULT_TOP_SHAPE, bottomShape = DEFAULT_BOTTOM_SHAPE }: AvatarLook) => ({ top: TOPS[topShape], bottom: BOTTOMS[bottomShape] });
+
+const torso = (look: AvatarLook): ColoredPart[] => {
+  const { top, bottom } = shapesOf(look);
+  return [...top.torso(look), ...bottom.hips(look)];
+};
+
+const armOf = (look: AvatarLook): ColoredPart[] => shapesOf(look).top.arm(look);
+
+const legOf = (look: AvatarLook): ColoredPart[] => shapesOf(look).bottom.leg(look);
 
 const hairCap = (color: string) =>
   paint(color, new SphereGeometry(0.9, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), [0, 0.08, -0.1], { rotation: [-0.32, 0, 0], scale: [1.04, 1, 1] });
@@ -84,8 +159,15 @@ const HAIR: Record<AvatarLook['hairStyle'], (color: string, tie: string) => Colo
       .filter(({ y, z }) => z < 0.45 || y > 0.62)
       .map(({ x, y, z }) => paint(color, ball(0.33), [x * 0.8, y * 0.78 + 0.1, z * 0.76 - 0.08])),
   bob: bobHair,
-  short: bobHair,
-  long: bobHair,
+  short: (color) => [
+    hairCap(color),
+    paint(color, box(0.8, 0.2, 0.32, 0.1), [0.12, 0.52, 0.52], { rotation: [0.35, 0, -0.12] }),
+    ...SIDES.map((side) => paint(color, ball(0.14), [side * 0.78, 0.18, 0.05], { scale: [0.8, 1.3, 1] })),
+  ],
+  long: (color) => [
+    hairCap(color),
+    paint(color, new CapsuleGeometry(0.4, 0.55, 6, 14), [0, -0.35, -0.7], { scale: [2, 1, 0.6] }),
+  ],
   ponytail: (color, tie) => [
     hairCap(color),
     paint(tie, ball(0.2), [0, 0.55, -0.88]),
@@ -160,8 +242,8 @@ function bakeColors(parts: ColoredPart[]): { fill: BufferGeometry; outline: Buff
 export function createFigure(look: AvatarLook): Group {
   const { fill, outline } = bakeColors([
     ...SIDES.flatMap((side) => [
-      ...placeLimb(leg(look), [side * LEG.x, LEG.y, 0]),
-      ...placeLimb(arm(look), [side * ARM.x, ARM.y, 0], [0, 0, side * ARM_SPREAD]),
+      ...placeLimb(legOf(look), [side * LEG.x, LEG.y, 0]),
+      ...placeLimb(armOf(look), [side * ARM.x, ARM.y, 0], [0, 0, side * ARM_SPREAD]),
     ]),
     ...torso(look),
     ...placeLimb(head(look), [0, HEAD_HEIGHT, 0]),
@@ -173,6 +255,7 @@ export function createFigure(look: AvatarLook): Group {
 
 /**
  * Builds the player on foot and on the scooter, with a drawn shadow, at the scale of the city; `update` places it for one frame.
+ * `setLook` redraws the body in place and `setStill` stands the player up, facing +z, for the character screen.
  */
 export function createAvatar(look: AvatarLook): Avatar {
   const material = new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient });
@@ -181,6 +264,7 @@ export function createAvatar(look: AvatarLook): Avatar {
   const body = new Group();
   const shadow = createPersonShadow();
   let stride = 0;
+  let isStill = false;
 
   function addPart(parent: Group, parts: ColoredPart[], position: Triple = [0, 0, 0]): Group {
     const { fill, outline } = bakeColors(parts);
@@ -190,19 +274,24 @@ export function createAvatar(look: AvatarLook): Avatar {
     return node;
   }
 
+  function buildBody(bodyLook: AvatarLook) {
+    const built = SIDES.map((side) => ({
+      side,
+      leg: addPart(body, legOf(bodyLook), [side * LEG.x, LEG.y, 0]),
+      arm: addPart(body, armOf(bodyLook), [side * ARM.x, ARM.y, 0]),
+    }));
+    addPart(body, torso(bodyLook));
+    addPart(body, head(bodyLook), [0, HEAD_HEIGHT, 0]);
+    for (const { side, arm: node } of built) node.rotation.z = side * ARM_SPREAD;
+    return built;
+  }
+
   const scooter = addPart(figure, scooterParts());
-  const limbs = SIDES.map((side) => ({
-    side,
-    leg: addPart(body, leg(look), [side * LEG.x, LEG.y, 0]),
-    arm: addPart(body, arm(look), [side * ARM.x, ARM.y, 0]),
-  }));
-  addPart(body, torso(look));
-  addPart(body, head(look), [0, HEAD_HEIGHT, 0]);
+  let limbs = buildBody(look);
   figure.add(body);
   figure.scale.setScalar(CITY_AVATAR_SCALE);
   figure.position.y = GROUND_HEIGHT;
   root.add(figure, shadow.mesh);
-  for (const { side, arm: node } of limbs) node.rotation.z = side * ARM_SPREAD;
 
   return {
     root,
@@ -210,21 +299,42 @@ export function createAvatar(look: AvatarLook): Avatar {
       figure.scale.setScalar(scale);
       shadow.mesh.scale.setScalar(scale / CITY_AVATAR_SCALE);
     },
+    setLook(newLook) {
+      for (const node of [...body.children]) {
+        node.traverse((child) => {
+          if (child instanceof Mesh) (child.geometry as BufferGeometry).dispose();
+        });
+        body.remove(node);
+      }
+      limbs = buildBody(newLook);
+    },
+    setStill(still) {
+      isStill = still;
+      if (!still) return;
+      figure.rotation.y = 0;
+      scooter.visible = false;
+      body.position.y = 0;
+      for (const { leg: legNode, arm: armNode } of limbs) {
+        legNode.rotation.x = 0;
+        armNode.rotation.x = 0;
+      }
+    },
     update({ at, heading, riding }, seconds) {
+      const isRiding = riding && !isStill;
       figure.position.x = at.x;
       figure.position.z = at.z;
       shadow.moveTo(at.x, at.z);
-      scooter.visible = riding;
-      body.position.y = riding ? SCOOTER_HEIGHT : 0;
-      if (heading) {
+      scooter.visible = isRiding;
+      body.position.y = isRiding ? SCOOTER_HEIGHT : 0;
+      if (heading && !isStill) {
         const angle = Math.atan2(heading.x, heading.z) - figure.rotation.y;
         figure.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, seconds * TURN_PER_SECOND);
       }
       stride += seconds;
-      const swing = heading && !riding ? Math.sin(stride * STRIDE.perSecond) * STRIDE.angle : 0;
+      const swing = heading && !isRiding && !isStill ? Math.sin(stride * STRIDE.perSecond) * STRIDE.angle : 0;
       for (const { side, leg: legNode, arm: armNode } of limbs) {
         legNode.rotation.x = side * swing;
-        armNode.rotation.x = riding ? RIDING_ARMS : -side * swing;
+        armNode.rotation.x = isRiding ? RIDING_ARMS : -side * swing;
       }
     },
   };

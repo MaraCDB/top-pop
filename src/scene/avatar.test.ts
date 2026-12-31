@@ -1,9 +1,15 @@
-import { Box3, Color, Group, Mesh, Vector3, type BufferGeometry } from 'three';
-import { describe, expect, it } from 'vitest';
+import { Box3, BufferGeometry, Color, Group, Mesh, Vector3 } from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import { AVATAR_OPTIONS } from '../core/names';
+import type { AvatarLook } from '../core/sheets';
 import { createAvatar, createFigure, DEFAULT_LOOK, ROOM_AVATAR_SCALE } from './avatar';
 
 const AT = { x: 3, z: -4 };
+const DEFAULT_LOOK_VERTICES = 52596;
+const BAKER_LOOK: AvatarLook = { skin: '#c98a5e', hairStyle: 'curly', hairColor: '#3a2420', top: '#ffffff', bottom: '#2f6fd0', accessory: 'cap' };
+const BAKER_VERTICES = 49461;
+const INES_LOOK: AvatarLook = { skin: '#f0c19c', hairStyle: 'bob', hairColor: '#c39bff', top: '#6a48b8', bottom: '#16918d', accessory: 'glasses' };
+const INES_VERTICES = 31955;
 
 function colorsOf(root: Group): Set<string> {
   const found = new Set<string>();
@@ -15,6 +21,34 @@ function colorsOf(root: Group): Set<string> {
   });
   return found;
 }
+
+function meshesOf(root: Group): number {
+  let count = 0;
+  root.traverse((node) => {
+    if (node instanceof Mesh) count++;
+  });
+  return count;
+}
+
+function verticesOfColor(root: Group, hex: string): Vector3[] {
+  const found: Vector3[] = [];
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    const { position, color } = (node.geometry as BufferGeometry).attributes;
+    for (let index = 0; color && index < position.count; index++) {
+      if (new Color(color.getX(index), color.getY(index), color.getZ(index)).getHexString() === hex.slice(1)) {
+        found.push(new Vector3(position.getX(index), position.getY(index), position.getZ(index)));
+      }
+    }
+  });
+  return found;
+}
+
+const boxOf = (look: AvatarLook, riding: boolean): Box3 => {
+  const avatar = createAvatar(look);
+  avatar.update({ at: { x: 0, z: 0 }, heading: null, riding }, 0);
+  return new Box3().setFromObject(avatar.root.children[0], true);
+};
 
 function trianglesOf(root: Group): number {
   let count = 0;
@@ -31,12 +65,138 @@ describe('createAvatar', () => {
     expect([...colorsOf(createAvatar(look).root)]).toEqual(expect.arrayContaining([look.skin, look.hairColor, look.top, look.bottom]));
   });
 
-  it('draws a different figure for every hair style and every accessory', () => {
+  it('draws a different figure for every hair style, accessory, top shape and bottom shape', () => {
     const hair = AVATAR_OPTIONS.hairStyle.map((hairStyle) => trianglesOf(createAvatar({ ...DEFAULT_LOOK, hairStyle }).root));
     const accessories = AVATAR_OPTIONS.accessory.map((accessory) => trianglesOf(createAvatar({ ...DEFAULT_LOOK, accessory }).root));
+    const tops = AVATAR_OPTIONS.topShape.map((topShape) => trianglesOf(createAvatar({ ...DEFAULT_LOOK, topShape }).root));
+    const bottoms = AVATAR_OPTIONS.bottomShape.map((bottomShape) => trianglesOf(createAvatar({ ...DEFAULT_LOOK, bottomShape }).root));
 
     expect(new Set(hair).size).toBe(AVATAR_OPTIONS.hairStyle.length);
     expect(new Set(accessories).size).toBe(AVATAR_OPTIONS.accessory.length);
+    expect(new Set(tops).size).toBe(AVATAR_OPTIONS.topShape.length);
+    expect(new Set(bottoms).size).toBe(AVATAR_OPTIONS.bottomShape.length);
+  });
+
+  it('draws a look without shapes as a t-shirt and trousers, exactly as before the shapes', () => {
+    const plain = trianglesOf(createAvatar(DEFAULT_LOOK).root);
+
+    expect(plain).toBe(DEFAULT_LOOK_VERTICES);
+    expect(trianglesOf(createAvatar({ ...DEFAULT_LOOK, topShape: 'tshirt', bottomShape: 'trousers' }).root)).toBe(plain);
+  });
+
+  it('keeps the hair, the top and the bottom in the colours of the look for every shape', () => {
+    for (const topShape of AVATAR_OPTIONS.topShape) {
+      for (const bottomShape of AVATAR_OPTIONS.bottomShape) {
+        const look = { ...DEFAULT_LOOK, topShape, bottomShape, hairStyle: 'long', hairColor: '#c39bff', accessory: 'none' } as const;
+
+        expect([...colorsOf(createAvatar(look).root)]).toEqual(expect.arrayContaining([look.top, look.bottom, look.hairColor]));
+      }
+    }
+  });
+
+  it('shows the skin on the legs under a skirt, and not under trousers', () => {
+    const look = { ...DEFAULT_LOOK, skin: '#6b3f2a', bottom: '#ffffff', accessory: 'none' } as const;
+    const legsOf = (bottomShape: AvatarLook['bottomShape']) => verticesOfColor(createFigure({ ...look, bottomShape }), look.skin).filter(({ y }) => y < 0.6).length;
+
+    expect(legsOf('skirt')).toBeGreaterThan(0);
+    expect(legsOf('trousers')).toBe(0);
+  });
+
+  it.each(['skirt', 'dungarees'] as const)('keeps %s, long hair and the accessories close to the body, riding or on foot', (bottomShape) => {
+    for (const riding of [false, true]) {
+      const reference = boxOf({ ...DEFAULT_LOOK, hairStyle: 'long', bottomShape, topShape: 'sweatshirt', accessory: 'none' }, riding).expandByScalar(0.5);
+      for (const accessory of ['headphones', 'cap'] as const) {
+        const box = boxOf({ ...DEFAULT_LOOK, hairStyle: 'long', bottomShape, topShape: 'sweatshirt', accessory }, riding);
+
+        expect(reference.containsBox(box)).toBe(true);
+      }
+      expect(boxOf(DEFAULT_LOOK, riding).expandByScalar(0.5).containsBox(boxOf({ ...DEFAULT_LOOK, hairStyle: 'long', bottomShape, topShape: 'shirt', accessory: 'none' }, riding))).toBe(true);
+    }
+  });
+
+  it('keeps long hair behind the torso, never through it', () => {
+    const hairVertices = verticesOfColor(createFigure({ ...DEFAULT_LOOK, hairStyle: 'long', hairColor: '#c39bff', accessory: 'none' }), '#c39bff');
+    const inTorso = hairVertices.filter(({ x, y, z }) => y > 0.675 && y < 1.525 && Math.hypot(x, z) < 0.4 + ((1.525 - y) / 0.85) * 0.15 - 0.01);
+
+    expect(hairVertices.length).toBeGreaterThan(0);
+    expect(inTorso).toEqual([]);
+  });
+
+  it('redraws the body with a new look and forgets the old colours', () => {
+    const avatar = createAvatar(DEFAULT_LOOK);
+    avatar.setLook({ ...DEFAULT_LOOK, skin: '#6b3f2a', top: '#ef4f3c', accessory: 'none', topShape: 'shirt', bottomShape: 'skirt', hairStyle: 'short' });
+    const colors = colorsOf(avatar.root);
+
+    expect(colors).toContain('#6b3f2a');
+    expect(colors).toContain('#ef4f3c');
+    expect(colors).not.toContain(DEFAULT_LOOK.skin);
+    expect(colors).not.toContain(DEFAULT_LOOK.top);
+    expect(trianglesOf(avatar.root)).toBe(
+      trianglesOf(createAvatar({ ...DEFAULT_LOOK, skin: '#6b3f2a', top: '#ef4f3c', accessory: 'none', topShape: 'shirt', bottomShape: 'skirt', hairStyle: 'short' }).root),
+    );
+  });
+
+  it('keeps its root, scooter and arm spread, frees the old geometries and does not grow', () => {
+    const avatar = createAvatar(DEFAULT_LOOK);
+    const [figure] = avatar.root.children;
+    const [scooter] = figure.children;
+    const meshes = meshesOf(avatar.root);
+    const dispose = vi.spyOn(BufferGeometry.prototype, 'dispose');
+    const bodyMeshes = meshesOf(figure.children[1] as Group);
+    avatar.setLook({ ...DEFAULT_LOOK, bottomShape: 'dungarees' });
+    const disposed = dispose.mock.calls.length;
+    dispose.mockRestore();
+    const spreads: number[] = [];
+    figure.children[1].traverse((node) => {
+      if (node instanceof Group && node.rotation.z !== 0) spreads.push(node.rotation.z);
+    });
+
+    expect(disposed).toBe(bodyMeshes);
+    expect(meshesOf(avatar.root)).toBe(meshes);
+    expect(avatar.root.children).toHaveLength(2);
+    expect(avatar.root.children[0]).toBe(figure);
+    expect(figure.children[0]).toBe(scooter);
+    expect(figure.children).toHaveLength(2);
+    expect(spreads.sort()).toEqual([-0.35, 0.35]);
+  });
+
+  it('keeps swinging and riding after the look changes', () => {
+    const avatar = createAvatar(DEFAULT_LOOK);
+    avatar.setLook({ ...DEFAULT_LOOK, topShape: 'sweatshirt' });
+    avatar.update({ at: AT, heading: { x: 0, z: 1 }, riding: false }, 0.1);
+    const swinging = new Box3().setFromObject(avatar.root.children[0], true);
+    avatar.update({ at: AT, heading: null, riding: true }, 0);
+    const [figure] = avatar.root.children;
+
+    expect(figure.children[0].visible).toBe(true);
+    expect(new Box3().setFromObject(figure, true).max.y).toBeGreaterThan(swinging.max.y);
+  });
+
+  it('stands still facing +z with no scooter, and goes back to its pose when it is not still any more', () => {
+    const avatar = createAvatar(DEFAULT_LOOK);
+    const [figure] = avatar.root.children;
+    const tilt = () => {
+      let most = 0;
+      figure.children[1].traverse((node) => {
+        if (node instanceof Group) most = Math.max(most, Math.abs(node.rotation.x));
+      });
+      return most;
+    };
+    for (let frame = 0; frame < 30; frame++) avatar.update({ at: AT, heading: { x: 1, z: 0 }, riding: false }, 1 / 30);
+
+    avatar.setStill(true);
+    expect(figure.rotation.y).toBe(0);
+    expect(figure.children[0].visible).toBe(false);
+    expect(figure.children[1].position.y).toBe(0);
+    expect(tilt()).toBe(0);
+    avatar.update({ at: AT, heading: { x: 1, z: 0 }, riding: true }, 1);
+    expect([figure.rotation.y, figure.children[0].visible, figure.children[1].position.y, tilt()]).toEqual([0, false, 0, 0]);
+    expect([figure.position.x, figure.position.z]).toEqual([3, -4]);
+
+    avatar.setStill(false);
+    avatar.update({ at: AT, heading: { x: 1, z: 0 }, riding: true }, 1);
+    expect(figure.children[0].visible).toBe(true);
+    expect(figure.rotation.y).toBeGreaterThan(1);
   });
 
   it('stands on the ground at its place, 0.72 of its full size, and taller on the scooter', () => {
@@ -94,6 +254,19 @@ describe('createFigure', () => {
     expect(colorsOf(figure)).toContain('#ef4f3c');
     expect(min.y).toBeGreaterThan(-0.2);
     expect(max.y).toBeGreaterThan(2);
+  });
+
+  it('draws the residents with the same number of vertices as before the shapes', () => {
+    expect(trianglesOf(createFigure(BAKER_LOOK))).toBe(BAKER_VERTICES);
+    expect(trianglesOf(createFigure(INES_LOOK))).toBe(INES_VERTICES);
+  });
+
+  it('draws the shapes of the player on a figure too', () => {
+    const plain = trianglesOf(createFigure(DEFAULT_LOOK));
+    const shaped = AVATAR_OPTIONS.bottomShape.map((bottomShape) => trianglesOf(createFigure({ ...DEFAULT_LOOK, topShape: 'shirt', bottomShape })));
+
+    expect(new Set(shaped).size).toBe(3);
+    expect(shaped).not.toContain(plain);
   });
 });
 
