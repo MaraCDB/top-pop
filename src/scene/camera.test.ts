@@ -243,9 +243,21 @@ describe('the view of the creator', () => {
     ...AVATAR_OPTIONS.accessory.map((accessory) => ({ ...DEFAULT_LOOK, accessory })),
   ];
 
-  function figureVertices(look: AvatarLook): Vector3[] {
+  const SCREEN_SIZES = [
+    [390, 844],
+    [390, 664],
+    [375, 553],
+    [360, 640],
+    [844, 390],
+    [568, 320],
+    [1440, 900],
+  ];
+  const TURN_STEPS = 8;
+
+  function figureVertices(look: AvatarLook, turn: number): Vector3[] {
     const figure = createFigure(look);
     figure.position.set(PLAYER.x, 0, PLAYER.z);
+    figure.rotation.y = turn;
     figure.updateMatrixWorld(true);
     const vertices: Vector3[] = [];
     figure.traverse((node) => {
@@ -264,26 +276,25 @@ describe('the view of the creator', () => {
     return follower.camera;
   }
 
-  it.each([
-    [390, 844],
-    [390, 664],
-    [375, 553],
-    [360, 640],
-    [844, 390],
-    [568, 320],
-    [1440, 900],
-  ])('keeps the whole standing player in the part that the panel leaves free at %ix%i', (width, height) => {
+  it.each(SCREEN_SIZES)('keeps the whole standing player in the part that the panel leaves free, at every turn of the preview, at %ix%i', (width, height) => {
     const camera = creatorCamera(width, height);
     const isTall = width < height;
+    const reach = { nearEdge: -Infinity, farEdge: -Infinity, sideEdge: -Infinity };
 
     for (const look of FIGURE_LOOKS) {
-      for (const vertex of figureVertices(look)) {
-        const { x, y } = vertex.project(camera);
-        expect(Math.abs(isTall ? x : y)).toBeLessThan(1 - FREE_AREA.fromEdge);
-        expect(isTall ? y : x).toBeGreaterThan(isTall ? FREE_AREA.fromMiddle : -1 + FREE_AREA.fromEdge);
-        expect(isTall ? 1 - y : -x).toBeGreaterThan(isTall ? FREE_AREA.fromEdge : FREE_AREA.fromMiddle);
+      for (let step = 0; step < TURN_STEPS; step++) {
+        for (const vertex of figureVertices(look, (step * 2 * Math.PI) / TURN_STEPS)) {
+          const { x, y } = vertex.project(camera);
+          reach.sideEdge = Math.max(reach.sideEdge, Math.abs(isTall ? x : y));
+          reach.nearEdge = Math.max(reach.nearEdge, isTall ? FREE_AREA.fromMiddle - y : -1 + FREE_AREA.fromEdge - x);
+          reach.farEdge = Math.max(reach.farEdge, isTall ? y - (1 - FREE_AREA.fromEdge) : x + FREE_AREA.fromMiddle);
+        }
       }
     }
+
+    expect(reach.sideEdge).toBeLessThan(1 - FREE_AREA.fromEdge);
+    expect(reach.nearEdge).toBeLessThan(0);
+    expect(reach.farEdge).toBeLessThan(0);
   });
 
   it('is a close-up of a figure that fills most of the free part, from the front and a little above', () => {

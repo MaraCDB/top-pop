@@ -139,8 +139,12 @@ const armOf = (look: AvatarLook): ColoredPart[] => shapesOf(look).top.arm(look);
 
 const legOf = (look: AvatarLook): ColoredPart[] => shapesOf(look).bottom.leg(look);
 
-const hairCap = (color: string) =>
-  paint(color, new SphereGeometry(0.9, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), [0, 0.08, -0.1], { rotation: [-0.32, 0, 0], scale: [1.04, 1, 1] });
+const HAIR_TILT = -0.32;
+const SHORT_HAIR_TILT = -0.55;
+const LOCK = { x: 0.88, y: -0.5, radius: 0.17, length: 0.95 };
+
+const hairCap = (color: string, tilt = HAIR_TILT) =>
+  paint(color, new SphereGeometry(0.9, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), [0, 0.08, -0.1], { rotation: [tilt, 0, 0], scale: [1.04, 1, 1] });
 
 const bobHair = (color: string): ColoredPart[] => [
   hairCap(color),
@@ -160,13 +164,14 @@ const HAIR: Record<AvatarLook['hairStyle'], (color: string, tie: string) => Colo
       .map(({ x, y, z }) => paint(color, ball(0.33), [x * 0.8, y * 0.78 + 0.1, z * 0.76 - 0.08])),
   bob: bobHair,
   short: (color) => [
-    hairCap(color),
-    paint(color, box(0.8, 0.2, 0.32, 0.1), [0.12, 0.52, 0.52], { rotation: [0.35, 0, -0.12] }),
+    hairCap(color, SHORT_HAIR_TILT),
+    paint(color, new CapsuleGeometry(0.17, 0.5, 6, 12), [0.12, 0.46, 0.72], { rotation: [0.2, 0, 1.25] }),
     ...SIDES.map((side) => paint(color, ball(0.14), [side * 0.78, 0.18, 0.05], { scale: [0.8, 1.3, 1] })),
   ],
   long: (color) => [
     hairCap(color),
     paint(color, new CapsuleGeometry(0.4, 0.55, 6, 14), [0, -0.35, -0.7], { scale: [2, 1, 0.6] }),
+    ...SIDES.map((side) => paint(color, new CapsuleGeometry(LOCK.radius, LOCK.length, 6, 12), [side * LOCK.x, LOCK.y, 0])),
   ],
   ponytail: (color, tie) => [
     hairCap(color),
@@ -181,19 +186,31 @@ const HAIR: Record<AvatarLook['hairStyle'], (color: string, tie: string) => Colo
   ],
 };
 
-const ACCESSORIES: Record<AvatarLook['accessory'], () => ColoredPart[]> = {
-  headphones: () => [
-    paint(CORAL, ring(1.02, 0.08, Math.PI)),
-    ...SIDES.map((side) => paint(CORAL, tube(0.3, 0.3, 0.24), [side, 0, 0], { rotation: ACROSS })),
-  ],
+const CURLY_HEADPHONES_FIT = 1.35;
+const CAPS = {
+  snug: { size: 1, brimRadius: 0.6, brimY: 0.47, brimZ: 0.8 },
+  curly: { size: 1.28, brimRadius: 0.7, brimY: 0.52, brimZ: 1.1 },
+};
+
+const ACCESSORIES: Record<AvatarLook['accessory'], (hairStyle: AvatarLook['hairStyle']) => ColoredPart[]> = {
+  headphones: (hairStyle) => {
+    const fit = hairStyle === 'curly' ? CURLY_HEADPHONES_FIT : 1;
+    return [
+      paint(CORAL, ring(1.02 * fit, 0.08 * fit, Math.PI)),
+      ...SIDES.map((side) => paint(CORAL, tube(0.3 * fit, 0.3 * fit, 0.24 * fit), [side * fit, 0, 0], { rotation: ACROSS })),
+    ];
+  },
   glasses: () => [
     ...SIDES.map((side) => paint(TEAL, ring(0.24, 0.045), [side * 0.3, -0.02, 0.84])),
     paint(TEAL, box(0.16, 0.06, 0.06, 0.02), [0, 0, 0.86]),
   ],
-  cap: () => [
-    paint(CAP, new SphereGeometry(0.98, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), [0, 0.2, 0]),
-    paint(CAP, tube(0.6, 0.6, 0.1), [0, 0.47, 0.8], { scale: [1, 1, 0.8] }),
-  ],
+  cap: (hairStyle) => {
+    const { size, brimRadius, brimY, brimZ } = hairStyle === 'curly' ? CAPS.curly : CAPS.snug;
+    return [
+      paint(CAP, new SphereGeometry(0.98 * size, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), [0, 0.2, 0]),
+      paint(CAP, tube(brimRadius, brimRadius, 0.1), [0, brimY, brimZ], { scale: [1, 1, 0.8] }),
+    ];
+  },
   none: () => [],
 };
 
@@ -207,7 +224,7 @@ const head = ({ skin, hairStyle, hairColor, top, accessory }: AvatarLook): Color
   ]),
   paint(INK, ring(0.15, 0.028, Math.PI), [0, -0.24, 0.765], { rotation: [0.25, 0, Math.PI], flat: true }),
   ...HAIR[hairStyle](hairColor, top),
-  ...ACCESSORIES[accessory](),
+  ...ACCESSORIES[accessory](hairStyle),
 ];
 
 const scooterParts = (): ColoredPart[] => [

@@ -30,7 +30,7 @@ const ROOM_AIM_DROP_PER_EXTRA_DEPTH = 0.2;
 const BALCONY_AIM_Z = 2;
 
 const CREATOR_DIRECTION = new Vector3(0, 0.35, 1).normalize();
-const CREATOR_FIGURE = { halfWidth: 1.15, halfHeight: 1.8, centerHeight: 1.76 };
+const CREATOR_FIGURE = { halfWidth: 1.65, halfHeight: 1.9, centerHeight: 1.85 };
 const CREATOR_FREE_AREA = {
   portrait: { centerX: 0, centerY: 0.55, halfWidth: 0.9, halfHeight: 0.4 },
   landscape: { centerX: -0.5, centerY: 0, halfWidth: 0.4, halfHeight: 0.85 },

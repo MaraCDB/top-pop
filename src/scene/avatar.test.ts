@@ -1,5 +1,6 @@
 import { Box3, BufferGeometry, Color, Group, Mesh, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { DAY_COLORS } from '../core/look';
 import { AVATAR_OPTIONS } from '../core/names';
 import type { AvatarLook } from '../core/sheets';
 import { createAvatar, createFigure, DEFAULT_LOOK, ROOM_AVATAR_SCALE } from './avatar';
@@ -197,6 +198,58 @@ describe('createAvatar', () => {
     avatar.update({ at: AT, heading: { x: 1, z: 0 }, riding: true }, 1);
     expect(figure.children[0].visible).toBe(true);
     expect(figure.rotation.y).toBeGreaterThan(1);
+  });
+
+  describe('hair with accessories', () => {
+    const HEAD = new Vector3(0, 2.25, 0);
+    const CAP_BLUE = '#2f6fd0';
+    const verticesAroundHead = (look: AvatarLook, hex: string) => verticesOfColor(createFigure(look), hex).map((vertex) => vertex.sub(HEAD));
+    const lookWith = (accessory: AvatarLook['accessory'], hairStyle: AvatarLook['hairStyle']): AvatarLook => ({ ...DEFAULT_LOOK, bottom: '#ffffff', accessory, hairStyle });
+
+    it('puts a bigger cap over curly hair, so that no curl comes out of the dome, and leaves the cap on other hair as it was', () => {
+      const curly = lookWith('cap', 'curly');
+      const domeRadius = 0.98 * 1.28;
+      const rim = 0.2 + domeRadius * Math.cos(Math.PI * 0.42);
+      const curls = verticesAroundHead(curly, curly.hairColor).filter(({ y }) => y > rim);
+
+      expect(curls.length).toBeGreaterThan(0);
+      expect(curls.filter((vertex) => vertex.distanceTo(new Vector3(0, 0.2, 0)) > domeRadius + 0.01)).toEqual([]);
+      expect(Math.max(...verticesAroundHead(curly, CAP_BLUE).map(({ y }) => y))).toBeCloseTo(0.2 + domeRadius);
+      expect(Math.max(...verticesAroundHead(lookWith('cap', 'bob'), CAP_BLUE).map(({ y }) => y))).toBeCloseTo(0.2 + 0.98);
+    });
+
+    it('holds the brim of the cap in front of curly hair, further out than for other hair', () => {
+      const brimFront = (hairStyle: AvatarLook['hairStyle']) => Math.max(...verticesAroundHead(lookWith('cap', hairStyle), CAP_BLUE).map(({ z }) => z));
+
+      expect(brimFront('curly')).toBeGreaterThan(brimFront('bob') + 0.2);
+    });
+
+    it('puts the headphones around curly hair, band above it and cups beside it', () => {
+      const curly = lookWith('headphones', 'curly');
+      const hair = verticesAroundHead(curly, curly.hairColor);
+      const coral = verticesAroundHead(curly, DAY_COLORS.coral);
+      const bandInside = Math.min(...coral.filter(({ y }) => y > 0.45).map((vertex) => vertex.length()));
+      const cupInside = Math.min(...coral.filter(({ x, y }) => Math.abs(x) > 0.9 && Math.abs(y) < 0.35).map(({ x }) => Math.abs(x)));
+
+      expect(bandInside).toBeGreaterThanOrEqual(Math.max(...hair.filter(({ y }) => y > 0.45).map((vertex) => vertex.length())));
+      expect(cupInside).toBeGreaterThanOrEqual(Math.max(...hair.map(({ x }) => Math.abs(x))));
+      expect(Math.max(...verticesAroundHead(lookWith('headphones', 'bob'), DAY_COLORS.coral).map(({ x }) => Math.abs(x)))).toBeLessThan(1.2);
+    });
+
+    it('shows a tuft over the forehead with short hair, and two locks along the face down to the chest with long hair', () => {
+      const hairOf = (hairStyle: AvatarLook['hairStyle']) => {
+        const look: AvatarLook = { ...lookWith('none', hairStyle), hairColor: '#c39bff' };
+        return verticesAroundHead(look, look.hairColor);
+      };
+      const bobFront = Math.max(...hairOf('bob').map(({ z }) => z));
+      const beside = ({ x, y, z }: Vector3) => Math.abs(x) > 0.75 && y < -0.8 && z > -0.3;
+
+      expect(Math.max(...hairOf('short').map(({ z }) => z))).toBeGreaterThan(bobFront + 0.1);
+      expect(hairOf('long').filter(beside).length).toBeGreaterThan(0);
+      expect(hairOf('short').filter(beside)).toEqual([]);
+      expect(hairOf('long').filter((vertex) => beside(vertex) && vertex.x > 0).length).toBeGreaterThan(0);
+      expect(hairOf('long').filter((vertex) => beside(vertex) && vertex.x < 0).length).toBeGreaterThan(0);
+    });
   });
 
   it('stands on the ground at its place, 0.72 of its full size, and taller on the scooter', () => {
