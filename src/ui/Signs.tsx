@@ -21,7 +21,7 @@ interface SignsProps {
   onSign: (sign: Sign) => void;
 }
 
-const SIGN_HEIGHT = { city: 5, room: 4.2, balcony: 4.2, show: 5 };
+const SIGN_HEIGHT = { city: 5, room: 4.2, balcony: 4.2, show: 5, creator: 5 };
 const GAP_FROM_DOORMAT = 7;
 const PLAYER_ON_RIGHT = { fromMiddle: 0.5, before: 3 };
 

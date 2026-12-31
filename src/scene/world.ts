@@ -7,7 +7,7 @@ import { layersFor, resolveLook } from '../core/look';
 import { buildCityArea, buildRoomArea, createWalker, NEXT_ROLL, openPieces, SPEEDS, stepWalker, type CityArea } from '../core/movement';
 import { isNextRollLocked, isNextRollVisible, rollStatus } from '../core/rules';
 import { canEnter, EXIT_REACH, exitOf, findSafeSpot, listActors, listVisitables, passageTo, toGround, visitPlace, wayTo, type Actor, type Visitable } from '../core/spots';
-import type { Look, PieceSheet, PlaceSheet, Point, Spot, UnrollShow as ShowSheet } from '../core/sheets';
+import type { AvatarLook, Look, PieceSheet, PlaceSheet, Point, Spot, UnrollShow as ShowSheet } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
 import { CITY_AVATAR_SCALE, createAvatar, DEFAULT_LOOK, ROOM_AVATAR_SCALE, type Avatar } from './avatar';
 import { runInSlices, type BuildStep } from './build-steps';
@@ -60,6 +60,7 @@ export interface World {
   steer(direction: Point | null): void;
   setView(view: View): void;
   applyLook(look: Look): void;
+  previewPlayer(look: AvatarLook | null): void;
   holdCast(isHeld: boolean): void;
   project(spot: Spot, height: number): { left: number; top: number; visible: boolean };
   frame(ms: number): void;
@@ -120,6 +121,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `goTo` walks on the ground where the player is, the city, a room or a balcony; `travelTo` also goes through the doors and up and down the stairs, waits for a curtain already closed, and ends when the player steers. `travelled` tells that such a trip has reached its spot, the same object given to `travelTo`; it never comes for a trip that ended earlier. `enter` takes the first passage on the way to an area, and `leave` goes from any part of a place back to the city. Both close a curtain with the `curtain` event, change the ground and open it again; the stairs between a room and its balcony have no curtain, because the player is seen climbing, and the spot changes only at their end. With the calm setting every passage is immediate. Walking on the doormat of a room leaves it.
  * `unroll` plays the show of a piece that the game has just opened: `unrolling` tells that it starts and `unrolled` that it is over, also when something interrupts it. Nobody moves meanwhile. With the calm setting the piece is open at once. `skipShow`, or a tap, ends the show at once, with the camera back on the player, but only when the contents of the piece are already up; before that it does nothing.
  * When every piece is open the roll of the next one waits to the north of the town: it appears at the end of the last show.
+ * `previewPlayer` shows the player standing in a close-up, with the look it is given, until it is called with `null`: then the view, the pose and the look of the game come back. Meanwhile nobody walks and taps do nothing, and the city stays drawn behind. Calls with other looks only redraw the body of the player. The look of `game.state.player` is followed by the world: when it changes, the player is redrawn at the next frame.
  * `holdCast` keeps the residents and the objects of this moment in the scene while the stories go on, until it is called with false. They are only drawn: `visitables` follows the stories, and nothing is saved.
  * `project` gives the point of the screen where a spot is seen at a height; for a spot behind the camera the point is on the side where the spot is, but not at its true distance.
  * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
@@ -151,6 +153,8 @@ export async function createWorld(
   let zone = findZone(where.area, catalog);
   let area = areaAround();
   let passage: PassageInProgress | null = null;
+  let previewedLook: AvatarLook | null = null;
+  let shownPlayerLook = playerLookOfGame();
   let view = viewAround();
   let visitables = listVisitables(catalog, game.state, look.variants);
   let savedWhere = where;
@@ -187,6 +191,10 @@ export async function createWorld(
     return resolveLook(layersFor(game.state, catalog, game.now()));
   }
 
+  function playerLookOfGame(): AvatarLook {
+    return game.state.player?.look ?? DEFAULT_LOOK;
+  }
+
   function pointOf(spot: Spot): Point {
     return toGround(spot, catalog).point;
   }
@@ -204,6 +212,7 @@ export async function createWorld(
   }
 
   function viewAround(): View {
+    if (previewedLook) return 'creator';
     const next = passage?.climb ? findZone(passage.to.area, catalog) : zone;
     if (!next) return 'city';
     return next.isBalcony ? 'balcony' : 'room';
@@ -421,7 +430,7 @@ export async function createWorld(
       actors.room = { place, view: roomView };
     }
     for (const { root } of [...actors.cities, ...listRolls(actors), ...actors.traffic]) root.visible = !place;
-    actors.avatar.setScale(place ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE);
+    actors.avatar.setScale(place || previewedLook ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE);
     updateLight(actors);
     setView(viewAround());
     if (!isSamePlace) follower.jump();
@@ -431,7 +440,30 @@ export async function createWorld(
 
   function setView(next: View): void {
     view = next;
-    follower.setView(next, zone && roomSize(zone.place));
+    follower.setView(next, zone && roomSize(zone.place), floorHeight(zone));
+  }
+
+  function previewPlayer(preview: AvatarLook | null): void {
+    if (!preview && !previewedLook) return;
+    previewedLook = preview;
+    setView(viewAround());
+    if (!actors) return;
+    const { avatar } = actors;
+    const wanted = preview ?? playerLookOfGame();
+    avatar.setStill(preview !== null);
+    avatar.setScale(preview || zone ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE);
+    if (wanted !== shownPlayerLook) {
+      avatar.setLook(wanted);
+      shownPlayerLook = wanted;
+      stage.refreshShadows();
+    }
+  }
+
+  function followPlayerLook(): void {
+    const wanted = playerLookOfGame();
+    if (!actors || previewedLook || wanted === shownPlayerLook) return;
+    actors.avatar.setLook(wanted);
+    shownPlayerLook = wanted;
   }
 
   function placePlayer(spot: Spot): void {
@@ -546,7 +578,9 @@ export async function createWorld(
     const city = createCity(catalog, pieces, palette, look, signal);
     const addActors: BuildStep = () => {
       const lights = addLights(scene, look.light);
-      const avatar = createAvatar(game.state.player?.look ?? DEFAULT_LOOK);
+      shownPlayerLook = previewedLook ?? playerLookOfGame();
+      const avatar = createAvatar(shownPlayerLook);
+      avatar.setStill(previewedLook !== null);
       const traffic = pieces.flatMap(({ anchor, streets }) =>
         streets
           .filter(({ id }) => id === RING)
@@ -618,7 +652,7 @@ export async function createWorld(
   }
 
   function isWaiting(): boolean {
-    return show !== null || passage !== null || actors?.room?.view.isOpen === false;
+    return show !== null || passage !== null || previewedLook !== null || actors?.room?.view.isOpen === false;
   }
 
   function withoutWayBack(tapped: Visitable): Visitable {
@@ -787,6 +821,7 @@ export async function createWorld(
     },
     setView,
     applyLook,
+    previewPlayer,
     holdCast,
     project(spot, height) {
       const { x, z } = pointOf(spot);
@@ -800,6 +835,7 @@ export async function createWorld(
     },
     frame(ms) {
       followLook();
+      followPlayerLook();
       if (!isReady || !actors) return;
       if (!show && !isEveryPieceDrawn(actors)) {
         rebuild();

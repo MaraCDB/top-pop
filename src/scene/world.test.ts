@@ -1,11 +1,11 @@
-import { InstancedMesh, Mesh, Texture, Vector3, type Color, MeshToonMaterial, type DataTexture, type MeshBasicMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
+import { Color, InstancedMesh, Mesh, Texture, Vector3, MeshToonMaterial, type DataTexture, type MeshBasicMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { createGame, type Game } from '../app/game';
 import { distanceBetween, toWorld } from '../core/geometry';
 import { BASE_LOOK } from '../core/look';
 import { buildCityArea, isWayClear, openPieces } from '../core/movement';
-import type { Spot, Step } from '../core/sheets';
+import type { AvatarLook, Spot, Step } from '../core/sheets';
 import { playUntil } from '../core/playthrough';
 import { unrollPiece } from '../core/rules';
 import { exitOf, passageTo, visitPlace } from '../core/spots';
@@ -14,6 +14,7 @@ import { FakeStorage } from '../test/fake-storage';
 import { threeStoriesCatalog } from '../test/three-stories';
 import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
+import { createAvatar, DEFAULT_LOOK, type Avatar } from './avatar';
 import { listHiddenPlants } from './city';
 import { createPlaceView } from './place-view';
 import { slotCoordinate } from './palette';
@@ -23,6 +24,10 @@ import { createSignTexture } from './sign-texture';
 import { createStage, type Stage } from './stage';
 import { createWorld, type World, type WorldEvent } from './world';
 
+vi.mock('./avatar', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./avatar')>();
+  return { ...original, createAvatar: vi.fn(original.createAvatar) };
+});
 vi.mock('./sign-texture', () => ({ createSignTexture: vi.fn() }));
 vi.mock('./place-view', async (importOriginal) => {
   const original = await importOriginal<typeof import('./place-view')>();
@@ -433,6 +438,111 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     game.change((state) => ({ ...state, time: 'night' }));
     world.frame(FRAME);
     expect(skyColor()).toBe('27305f');
+  });
+
+  describe('on the character screen', () => {
+    const SCREEN_LOOK: AvatarLook = { ...DEFAULT_LOOK, top: '#6a48b8', skin: '#6b3f2a' };
+    const OTHER_LOOK: AvatarLook = { ...DEFAULT_LOOK, hairStyle: 'long', bottomShape: 'skirt', bottom: '#ffffff' };
+    const SAVED_LOOK: AvatarLook = { ...DEFAULT_LOOK, top: '#16918d' };
+
+    function watchAvatar() {
+      const avatar = vi.mocked(createAvatar).mock.results.at(-1)!.value as Avatar;
+      return { avatar, setLook: vi.spyOn(avatar, 'setLook'), setStill: vi.spyOn(avatar, 'setStill') };
+    }
+
+    function colorsOf(avatar: Avatar): Set<string> {
+      const colors = new Set<string>();
+      avatar.root.traverse((node) => {
+        const attribute = node instanceof Mesh ? node.geometry.getAttribute('color') : null;
+        for (let index = 0; attribute && index < attribute.count; index++) colors.add(`#${new Color().fromBufferAttribute(attribute, index).getHexString()}`);
+      });
+      return colors;
+    }
+
+    it('shows the player in a close-up with the look it is given, and gives back the view, the pose and the look of the game without building anything again', async () => {
+      const world = await open();
+      const { setLook, setStill } = watchAvatar();
+      const { length: progressBefore } = progress;
+      const preparedBefore = stage.prepare.mock.calls.length;
+      const avatarsBefore = vi.mocked(createAvatar).mock.calls.length;
+
+      world.previewPlayer(SCREEN_LOOK);
+      world.previewPlayer(OTHER_LOOK);
+      world.frame(FRAME);
+
+      expect(world.status.view).toBe('creator');
+      expect(setLook.mock.calls).toEqual([[SCREEN_LOOK], [OTHER_LOOK]]);
+      expect(setStill).toHaveBeenLastCalledWith(true);
+
+      world.previewPlayer(null);
+      world.frame(FRAME);
+
+      expect(world.status.view).toBe('city');
+      expect(setStill).toHaveBeenLastCalledWith(false);
+      expect(setLook).toHaveBeenLastCalledWith(DEFAULT_LOOK);
+      expect(progress).toHaveLength(progressBefore);
+      expect(stage.prepare).toHaveBeenCalledTimes(preparedBefore);
+      expect(createAvatar).toHaveBeenCalledTimes(avatarsBefore);
+    });
+
+    it('does nothing when the preview is ended without having begun, and does not redraw a look it already shows', async () => {
+      const world = await open();
+      const { setLook, setStill } = watchAvatar();
+
+      world.previewPlayer(null);
+      world.previewPlayer(DEFAULT_LOOK);
+      world.previewPlayer(DEFAULT_LOOK);
+
+      expect(setLook).not.toHaveBeenCalled();
+      expect(setStill).toHaveBeenCalledTimes(2);
+    });
+
+    it('goes back to the view of the room it was in', async () => {
+      game.change((state) => ({ ...state, where: parkEntry }));
+      const world = await open();
+      expect(world.status.view).toBe('room');
+
+      world.previewPlayer(SCREEN_LOOK);
+      expect(world.status.view).toBe('creator');
+      world.previewPlayer(null);
+      expect(world.status.view).toBe('room');
+    });
+
+    it('keeps the player still and the taps idle meanwhile, and lets them walk again afterwards', async () => {
+      const world = await open();
+      world.previewPlayer(SCREEN_LOOK);
+      world.steer({ x: 1, z: 0 });
+      world.goTo(schoolDoor);
+      play(world, 0.5);
+
+      expect(game.state.where).toEqual(HOME);
+      expect(world.status.isTravelling).toBe(false);
+
+      world.previewPlayer(null);
+      play(world, 0.5);
+      expect(game.state.where.x).toBeGreaterThan(HOME.x + 1);
+    });
+
+    it('draws the new look of the player at the next frame, once, and only after the preview when one is on', async () => {
+      const world = await open();
+      const { avatar, setLook } = watchAvatar();
+
+      game.change((state) => ({ ...state, player: { name: 'Anna', look: SAVED_LOOK } }));
+      play(world, 0.1);
+      expect(setLook.mock.calls).toEqual([[SAVED_LOOK]]);
+      expect(colorsOf(avatar)).toContain('#16918d');
+      expect(colorsOf(avatar)).not.toContain(DEFAULT_LOOK.top);
+
+      world.previewPlayer(SCREEN_LOOK);
+      game.change((state) => ({ ...state, player: { name: 'Anna', look: { ...SAVED_LOOK, top: '#ffc629' } } }));
+      play(world, 0.1);
+      expect(colorsOf(avatar)).toContain('#6a48b8');
+      expect(colorsOf(avatar)).not.toContain('#ffc629');
+
+      world.previewPlayer(null);
+      expect(colorsOf(avatar)).toContain('#ffc629');
+      expect(colorsOf(avatar)).not.toContain('#6a48b8');
+    });
   });
 
   it('opens the way and draws the shadows again when a look hides a solid node', async () => {

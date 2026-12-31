@@ -61,6 +61,7 @@ describe('App', () => {
     steer: vi.fn(),
     setView: vi.fn(),
     applyLook: vi.fn(),
+    previewPlayer: vi.fn(),
     holdCast: vi.fn(),
     unroll: vi.fn(),
     skipShow: vi.fn(),

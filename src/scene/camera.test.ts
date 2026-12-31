@@ -1,9 +1,11 @@
-import { Vector3 } from 'three';
+import { Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { USUAL_ROOM } from '../core/areas';
-import type { RoomSize } from '../core/sheets';
+import { AVATAR_OPTIONS } from '../core/names';
+import type { AvatarLook, RoomSize } from '../core/sheets';
 import { exitOf } from '../core/spots';
+import { createFigure, DEFAULT_LOOK } from './avatar';
 import { createFollowCamera, frameView } from './camera';
 import { RAILING } from './home-case';
 import { BALCONY_HEIGHT } from './toy-style';
@@ -231,5 +233,73 @@ describe('the view of a room', () => {
     expect(distanceIn('room')).toBeLessThan(inCity);
     expect(distanceIn('show')).toBeGreaterThan(inCity);
     expect(distanceIn('city')).toBeCloseTo(inCity);
+  });
+});
+
+describe('the view of the creator', () => {
+  const FREE_AREA = { fromMiddle: 0.05, fromEdge: 0.02 };
+  const FIGURE_LOOKS = [
+    ...AVATAR_OPTIONS.hairStyle.map((hairStyle) => ({ ...DEFAULT_LOOK, hairStyle })),
+    ...AVATAR_OPTIONS.accessory.map((accessory) => ({ ...DEFAULT_LOOK, accessory })),
+  ];
+
+  function figureVertices(look: AvatarLook): Vector3[] {
+    const figure = createFigure(look);
+    figure.position.set(PLAYER.x, 0, PLAYER.z);
+    figure.updateMatrixWorld(true);
+    const vertices: Vector3[] = [];
+    figure.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const positions = node.geometry.getAttribute('position');
+      for (let index = 0; index < positions.count; index++) vertices.push(new Vector3().fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld));
+    });
+    return vertices;
+  }
+
+  function creatorCamera(width: number, height: number, floor = 0) {
+    const follower = createFollowCamera();
+    follower.setView('creator', undefined, floor);
+    follower.resize(width / height);
+    follower.follow(PLAYER, 0, false);
+    return follower.camera;
+  }
+
+  it.each([
+    [390, 844],
+    [390, 664],
+    [375, 553],
+    [360, 640],
+    [844, 390],
+    [568, 320],
+    [1440, 900],
+  ])('keeps the whole standing player in the part that the panel leaves free at %ix%i', (width, height) => {
+    const camera = creatorCamera(width, height);
+    const isTall = width < height;
+
+    for (const look of FIGURE_LOOKS) {
+      for (const vertex of figureVertices(look)) {
+        const { x, y } = vertex.project(camera);
+        expect(Math.abs(isTall ? x : y)).toBeLessThan(1 - FREE_AREA.fromEdge);
+        expect(isTall ? y : x).toBeGreaterThan(isTall ? FREE_AREA.fromMiddle : -1 + FREE_AREA.fromEdge);
+        expect(isTall ? 1 - y : -x).toBeGreaterThan(isTall ? FREE_AREA.fromEdge : FREE_AREA.fromMiddle);
+      }
+    }
+  });
+
+  it('is a close-up of a figure that fills most of the free part, from the front and a little above', () => {
+    const camera = creatorCamera(390, 844);
+    const feet = new Vector3(PLAYER.x, 0, PLAYER.z).project(camera);
+    const head = new Vector3(PLAYER.x, 3.1, PLAYER.z).project(camera);
+
+    expect(head.y - feet.y).toBeGreaterThan(0.6);
+    expect(camera.position.z).toBeGreaterThan(PLAYER.z);
+    expect(camera.position.y).toBeGreaterThan(1.7);
+    expect(camera.position.y).toBeLessThan(10);
+  });
+
+  it('follows the floor the player stands on', () => {
+    const [ground, upstairs] = [creatorCamera(390, 844), creatorCamera(390, 844, BALCONY_HEIGHT)];
+
+    expect(upstairs.position.y - ground.position.y).toBeCloseTo(BALCONY_HEIGHT);
   });
 });
