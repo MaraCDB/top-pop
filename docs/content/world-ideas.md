@@ -355,6 +355,42 @@ Proposte di Claude, da approvare:
 
 **Deciso da Mara il 29 dicembre 2026**: sulla spiaggia della prima versione c'è un negozietto di pesca, solo esterno, con la bacheca delle catture sulla facciata. È la futura casetta del vecchio pescatore. Fino ad allora lì non c'è nessuno, e nessun testo nomina lui, il fratello o l'allevamento.
 
+### Biglietto, sorpresa del giorno e album dei ricordi
+
+Idee di Mara del 30 dicembre 2026. La direzione è decisa. Il disegno è ancora da fare e da approvare: fino ad allora non si costruisce niente.
+
+Deciso da Mara:
+
+- **Biglietto:** si riceve alla prima apertura del gioco di ogni giorno, senza fare altro. Il giorno segue il fuso orario europeo. I biglietti si mettono da parte e si spendono quando i premi interessano. Serve a far tornare ogni giorno e a dare qualcosa da fare a missioni finite. I premi sono solo vestiti, per il personaggio e non per i pet, che in città sono troppo piccoli. Da Top-Pet si riprende il sistema: completi a tema di tre pezzi, e ogni pezzo si sblocca da solo. In più escono vestiti di stagione.
+- **Armadio di casa:** ha due schede. La prima è la personalizzazione di base, uguale a quella dell'inizio del gioco. La seconda è l'armadio personale e mostra solo i vestiti guadagnati, non quelli che mancano.
+- **Forma delle due schede (Mara, 30 dicembre 2026, sera):** la schermata del personaggio ha una scheda "Cambia aspetto" (pelle, capelli, colore dei capelli) e una scheda "Che cosa mi metto?" con vestiti e accessori, divisi a loro volta in schede. Ispirazione: la schermata dei vestiti di Top-Pet ("Che cosa mi metto?", schede Travestimenti, Testa, Occhi, Corpo, In mano, un pezzo per riquadro, costo in un angolo) e un gioco che Mara aveva in passato, con una fila di icone per categoria (capelli, occhi, sopra, gonna, pantaloni, calze e scarpe), tavolozza di colori a lato, completi già pronti, OK e Annulla. Sono solo spunti, non da copiare nei disegni. Le immagini sono in `reference/`, fuori da git.
+  - Rosmarino (`../rosmarino`, `site/screens/character.js`, `site/data.js`) ha già lo stesso sistema: forma più colore. Sopra: maglietta, camicia, felpa. Sotto: pantaloni, gonna, salopette. Cappello: da chef, bandana, niente. Capelli: corti, lunghi, ricci, coda. Grembiule solo colorato. È un disegno 2D in SVG: in Top Pop Ville ogni forma va ridisegnata in 3D.
+  - **Deciso da Mara (30 dicembre 2026, sera):** la base è forma più colore, almeno come Rosmarino. Sopra: maglietta, felpa, camicia. Sotto: pantaloni, gonna, salopette. Capelli: quattro tagli come in Rosmarino. Corretto da Mara subito dopo: i tagli sono sei, ricci, caschetto, corti (il taglio corto da maschio, diverso dal caschetto), lunghi, coda e a punte. Il caschetto e i capelli a punte restano, perché li usano Ines, Pia, Nilo, Teo e il pizzaiolo; i tagli nuovi sono "corti" e "lunghi".
+  - **Deciso da Mara:** "sopra", "sotto" e l'accessorio di base passano nella scheda "Che cosa mi metto?", con i pezzi guadagnati accanto. In "Cambia aspetto" restano pelle, capelli e colore dei capelli.
+  - **Deciso da Mara, 30 dicembre 2026:** i vestiti da guadagnare si scelgono su un **portatile, sulla scrivania in casa**. Niente edicola e niente negozio nuovo. Il pannello mostra il personaggio che prova il pezzo, il costo in biglietti e i biglietti che si hanno; un pezzo preso finisce nell'armadio, nella scheda "Che cosa mi metto?". L'armadio resta com'è: solo vestiti guadagnati. Da verificare nel design: posto per la scrivania nella stanza e tocco facile da trovare sul telefono.
+  - **Deciso da Mara, 30 dicembre 2026, costi:** ogni pezzo di un travestimento costa 2 biglietti (Mara aveva detto il doppio della proposta, poi ha trovato troppo): 6 biglietti, cioè 6 giorni, per un travestimento intero (sei travestimenti: 36). Il primo pezzo si può prendere dal secondo giorno. Il costo dei pezzi singoli di base e di stagione è da fissare.
+  - **Deciso da Mara, 30 dicembre 2026:** i primi completi sono i vestiti dei sei animali del gioco: gatto, cane, tartaruga, coniglio, criceto e pappagallino. In Top-Pet non esistono: i suoi 13 travestimenti sono Vacanza, Ape, Basket, Farfalla, Renna, Albero di Natale, Alieno, Fattore, Cappuccetto Rosso, Dinosauro, Pirata, Cavaliere, Mago. Pezzi proposti da Claude, non approvati: testa (orecchie, cappuccio, cresta), corpo (tuta), dorso (coda, guscio, ali). Costi e ordine dei biglietti: da decidere.
+  - **Deciso da Mara:** schede interne Travestimenti (come in Top-Pet, non "Completi"), Testa, Corpo, Dorso (non "Schiena"). Le tute dei sei travestimenti prendono i colori dell'animale (proposta di Claude, non approvata). Un pezzo di completo, come l'ape, è un vestito e non un accessorio: sta nel suo posto. Un pezzo del corpo prende il posto di sopra e sotto finché lo si indossa.
+- **Capelli:** nella personalizzazione di base va aggiunto almeno un paio di tagli ai quattro che ci sono già (ricci, caschetto, coda, a punte). Quali, è da decidere.
+- **Sorpresa del giorno:** resta, perché fa girare per la città a cercarla. Il gioco non aiuta troppo a trovarla. Chi la perde non perde niente: le sorprese si ripetono e tornano.
+- **Album dei ricordi:** raccoglie i ricordi delle missioni, l'arrivo dei personaggi in una polaroid in cui salutano, l'apertura del bosco e della spiaggia, l'arrivo del trenino. Serve a crescere con il gioco e a riprendere il filo dopo una pausa.
+
+Idee di Mara, non ancora decise:
+
+- **Conteggio di pesci e fiori** nell'album, scritto solo come "10/10". Il totale può crescere, perché ne possono arrivare sempre di nuovi.
+- **Vestiti di stagione:** Mara è orientata a farli tornare ogni anno, ma la decisione è rimandata. Resta aperto anche che cosa succede a chi ha solo una parte del completo quando la stagione finisce.
+- **Traguardi** in giro per la città, da ricordare nell'album.
+- **Calendari delle stagioni speciali**, un po' diversi, come un calendario dell'avvento: magari pezzi di un puzzle che, raccolti tutti, danno un oggetto. È un pensiero per più avanti.
+
+Da risolvere nel disegno:
+
+- Quali premi, quanti biglietti costano e dove si scelgono.
+- La sezione 5.7 del design doc dice "Non c'è una moneta": la frase va riscritta.
+- "Fuso orario europeo" è letto come ora italiana. La sorpresa del giorno, nel design doc, segue invece la data del dispositivo.
+- La 5.8 del design doc fa tornare le sorprese già viste senza premio: va confrontata con la nuova regola.
+- I salvataggi non hanno le date dei ricordi, quindi per ciò che è già successo la data manca.
+- I fiori stanno nel salvataggio del gioco dei fiori, che la città non legge.
+
 ## 5. Il pet
 
 **Deciso da Mara il 27 dicembre 2026**
@@ -441,3 +477,4 @@ Niente di urgente: queste risposte servono quando si progetta il pezzo che rigua
 8. **L'incrocio dei fiori** della sezione 4: si fa? I semi restano per sempre o si consumano? Va bene senza vendere le piante e senza aspettare che crescano?
 9. **Il tiro a canestro** della sezione 4: si fa? Come si tira sul telefono, qual è il premio, come finisce una partita e in quale uscita arriva?
 10. **L'allevamento dei pesci** della sezione 4: si fa anche dentro il gioco, al porto, o solo da solo sul Lab? Come si chiama il pescatore?
+11. **Biglietto, sorpresa del giorno e album** della sezione 4: quali premi e quanto costano? I traguardi e i calendari delle stagioni speciali si fanno, e quando?
