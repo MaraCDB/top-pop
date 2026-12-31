@@ -842,6 +842,8 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `creator-inner-body`: Corpo
 - `creator-done`: Fatto
 - `creator-name`: Come ti chiami?
+- `creator-turn-left`: Gira a sinistra
+- `creator-turn-right`: Gira a destra
 - `creator-skin`: Pelle
 - `creator-hair-style`: Capelli
 - `creator-hair-color`: Colore dei capelli

@@ -11,11 +11,13 @@ function open(options: { onCancel?: () => void } = {}) {
   const controls = createControls();
   const onPreview = vi.fn();
   const onDone = vi.fn();
-  render(<Creator texts={texts} controls={controls} initial={null} onPreview={onPreview} onDone={onDone} {...options} />);
-  return { controls, onPreview, onDone };
+  const onTurn = vi.fn();
+  render(<Creator texts={texts} controls={controls} initial={null} onPreview={onPreview} onTurn={onTurn} onDone={onDone} {...options} />);
+  return { controls, onPreview, onDone, onTurn };
 }
 
 const choose = (text: string) => fireEvent.click(screen.getByRole('button', { name: text }));
+const stage = () => document.querySelector('.creator-stage')!;
 const press = (controls: ReturnType<typeof createControls>, key: 'Escape' | 'ArrowRight') =>
   act(() => {
     controls.press(key);
@@ -86,7 +88,7 @@ describe('Creator', () => {
   it('starts from the player already made and gives the same look back', () => {
     const look = { skin: '#6b3f2a', hairStyle: 'long', hairColor: '#c39bff', top: '#ef4f3c', bottom: '#ffffff', accessory: 'none', topShape: 'shirt', bottomShape: 'dungarees' } as const;
     const onDone = vi.fn();
-    render(<Creator texts={texts} controls={createControls()} initial={{ name: 'Anna', look }} onPreview={vi.fn()} onDone={onDone} />);
+    render(<Creator texts={texts} controls={createControls()} initial={{ name: 'Anna', look }} onPreview={vi.fn()} onTurn={vi.fn()} onDone={onDone} />);
 
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Anna');
     expect(screen.getByRole('button', { name: texts['hair-long'] }).getAttribute('aria-pressed')).toBe('true');
@@ -134,5 +136,47 @@ describe('Creator', () => {
     expect(document.activeElement).toBe(second);
     act(() => controls.press('Enter'));
     expect(second.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('turns the character by an eighth of a turn with the two round buttons, one way and the other', () => {
+    const { onTurn } = open();
+
+    choose(texts['creator-turn-right']);
+    choose(texts['creator-turn-right']);
+    choose(texts['creator-turn-left']);
+    expect(onTurn.mock.calls).toEqual([[Math.PI / 4], [Math.PI / 2], [Math.PI / 4]]);
+  });
+
+  it('turns the character while a finger drags over the free part of the screen, and stops when it lets go', () => {
+    const { onTurn } = open();
+
+    fireEvent.pointerDown(stage(), { pointerId: 1, clientX: 100 });
+    fireEvent.pointerMove(stage(), { pointerId: 1, clientX: 150 });
+    fireEvent.pointerMove(stage(), { pointerId: 1, clientX: 120 });
+    fireEvent.pointerUp(stage(), { pointerId: 1, clientX: 120 });
+    fireEvent.pointerMove(stage(), { pointerId: 1, clientX: 300 });
+    expect(onTurn).toHaveBeenCalledTimes(2);
+    expect(onTurn.mock.calls[0][0]).toBeCloseTo(0.5);
+    expect(onTurn.mock.calls[1][0]).toBeCloseTo(0.2);
+  });
+
+  it('goes on from the angle of the buttons when a drag begins, and a press on a button is not a drag', () => {
+    const { onTurn } = open();
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: texts['creator-turn-right'] }), { pointerId: 1, clientX: 10 });
+    fireEvent.pointerMove(stage(), { pointerId: 1, clientX: 90 });
+    expect(onTurn).not.toHaveBeenCalled();
+
+    choose(texts['creator-turn-right']);
+    fireEvent.pointerDown(stage(), { pointerId: 1, clientX: 0 });
+    fireEvent.pointerMove(stage(), { pointerId: 1, clientX: 100 });
+    expect(onTurn).toHaveBeenLastCalledWith(Math.PI / 4 + 1);
+  });
+
+  it('keeps the drag area outside of the panel, so the panel never starts a turn', () => {
+    open();
+
+    expect(stage().closest('.creator-panel')).toBeNull();
+    expect(document.querySelector('.creator-panel')!.contains(stage())).toBe(false);
   });
 });

@@ -122,6 +122,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
     })();
   const cancelCreator = hasPlayer ? settle(() => setIsCreatorOpen(false)) : undefined;
   const previewLook = (look: AvatarLook) => world?.previewPlayer(look);
+  const turnLook = (angle: number) => world?.turnPreview(angle);
   const playFlowers = () => {
     setCityPanel(null);
     if (game.saveStatus !== 'stale') openGuest('flower-shop');
@@ -210,7 +211,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
           </PanelFrame>
         )}
         {screen === 'title' && <TitleScreen texts={texts} controls={controls} onStart={startFromTitle} />}
-        {screen === 'creator' && <Creator texts={texts} controls={controls} initial={game.state.player} onPreview={previewLook} onDone={finishCreator} onCancel={cancelCreator} />}
+        {screen === 'creator' && <Creator texts={texts} controls={controls} initial={game.state.player} onPreview={previewLook} onTurn={turnLook} onDone={finishCreator} onCancel={cancelCreator} />}
         {screen === 'flower-bench' && <FlowerBenchPanel texts={texts} controls={controls} onPlay={playFlowers} onRestart={restartFlowers} onClose={closeCityPanel} />}
         {screen === 'guest' && <GuestGame texts={texts} container={container} />}
         {screen === 'guest-failed' && <Notice text={texts['guest-failed']} action={texts['close-panel']} onAction={wakeUp} />}

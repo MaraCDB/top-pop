@@ -200,6 +200,27 @@ describe('createAvatar', () => {
     expect(figure.rotation.y).toBeGreaterThan(1);
   });
 
+  it('turns to the angle it is given only while it stands still, and starts again from the front each time it stands up', () => {
+    const avatar = createAvatar(DEFAULT_LOOK);
+    const [figure] = avatar.root.children;
+
+    avatar.setFacing(1);
+    expect(figure.rotation.y).toBe(0);
+
+    avatar.setStill(true);
+    avatar.setFacing(1.2);
+    expect(figure.rotation.y).toBe(1.2);
+    avatar.setStill(true);
+    avatar.setLook({ ...DEFAULT_LOOK, hairStyle: 'long' });
+    expect(figure.rotation.y).toBe(1.2);
+
+    avatar.setStill(false);
+    avatar.setFacing(2);
+    expect(figure.rotation.y).toBe(1.2);
+    avatar.setStill(true);
+    expect(figure.rotation.y).toBe(0);
+  });
+
   describe('hair with accessories', () => {
     const HEAD = new Vector3(0, 2.25, 0);
     const CAP_BLUE = '#2f6fd0';

@@ -65,6 +65,7 @@ describe('App', () => {
     setView: vi.fn(),
     applyLook: vi.fn(),
     previewPlayer: vi.fn(),
+    turnPreview: vi.fn(),
     holdCast: vi.fn(),
     unroll: vi.fn(),
     skipShow: vi.fn(),
@@ -1612,6 +1613,18 @@ describe('App', () => {
       expect(game.state).toEqual({ ...before, player: game.state.player, revision: game.state.revision });
       expect(lastPreview()).toBeNull();
       expect(wardrobeButton()).toBeTruthy();
+    });
+
+    it('turns the player in the close-up with the round buttons, without touching the saved state', async () => {
+      await openFromWardrobe();
+      const before = game.state;
+
+      fireEvent.click(screen.getByRole('button', { name: texts['creator-turn-right'] }));
+      fireEvent.click(screen.getByRole('button', { name: texts['creator-turn-left'] }));
+      fireEvent.click(screen.getByRole('button', { name: texts['creator-turn-left'] }));
+
+      expect(world.turnPreview.mock.calls).toEqual([[Math.PI / 4], [0], [-Math.PI / 4]]);
+      expect(game.state).toBe(before);
     });
 
     it('discards the draft with Esc when the character exists, and leaves the state as it was', async () => {

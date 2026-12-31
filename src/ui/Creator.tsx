@@ -9,6 +9,9 @@ import type { PanelControls } from './PanelFrame';
 type Field = 'skin' | 'hairStyle' | 'hairColor' | 'accessory' | 'topShape' | 'top' | 'bottomShape' | 'bottom';
 type Player = { name: string; look: AvatarLook };
 
+const TURN_STEP = Math.PI / 4;
+const RADIANS_PER_PIXEL = 0.01;
+
 interface Row {
   field: Field;
   names: string;
@@ -24,6 +27,7 @@ interface CreatorProps {
   controls: PanelControls;
   initial: Player | null;
   onPreview: (look: AvatarLook) => void;
+  onTurn: (angle: number) => void;
   onDone: (player: Player) => void;
   onCancel?: () => void;
 }
@@ -94,14 +98,23 @@ function OptionRow({ texts, row, current, onPick }: OptionRowProps) {
   );
 }
 
+const TurnIcon = () => (
+  <svg class="creator-turn-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <polyline points="23 4 23 10 17 10" />
+    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+  </svg>
+);
+
 /**
  * The panel where the player writes a name and chooses how the character looks. Every change of the look goes to `onPreview` while it stays a draft; "Fatto" hands name and look to `onDone`. Without `initial` it starts from the usual look and an empty name. Escape and B call `onCancel`, if there is one.
- * Arrows move the focus, Enter and A press the button that has it.
+ * Dragging over the free part of the screen or pressing one of the two round buttons turns the character: `onTurn` gets the angle in radians, 0 facing the player. Arrows move the focus, Enter and A press the button that has it.
  */
-export function Creator({ texts, controls, initial, onPreview, onDone, onCancel }: CreatorProps) {
+export function Creator({ texts, controls, initial, onPreview, onTurn, onDone, onCancel }: CreatorProps) {
   const panel = useRef<HTMLDivElement>(null);
   const latestCancel = useRef(onCancel);
   latestCancel.current = onCancel;
+  const facing = useRef(0);
+  const dragFrom = useRef<number | null>(null);
   const [look, setLook] = useState<AvatarLook>(() => ({ topShape: DEFAULT_TOP_SHAPE, bottomShape: DEFAULT_BOTTOM_SHAPE, ...(initial?.look ?? DEFAULT_LOOK) }));
   const [name, setName] = useState(initial?.name ?? '');
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('look');
@@ -112,6 +125,23 @@ export function Creator({ texts, controls, initial, onPreview, onDone, onCancel 
     const next = { ...look, [field]: option } as AvatarLook;
     setLook(next);
     onPreview(next);
+  }
+
+  function turn(angle: number): void {
+    facing.current = angle;
+    onTurn(angle);
+  }
+
+  function startDrag(event: PointerEvent): void {
+    if ((event.target as Element).closest('button')) return;
+    dragFrom.current = event.clientX;
+    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+  }
+
+  function drag(event: PointerEvent): void {
+    if (dragFrom.current === null) return;
+    turn(facing.current + (event.clientX - dragFrom.current) * RADIANS_PER_PIXEL);
+    dragFrom.current = event.clientX;
   }
 
   function moveFocus(shift: 1 | -1): void {
@@ -140,48 +170,58 @@ export function Creator({ texts, controls, initial, onPreview, onDone, onCancel 
   }, [controls]);
 
   return (
-    <div ref={panel} class="creator-panel">
-      <div class="creator-tabs">
-        {TABS.map(({ id, text }) => (
-          <PanelButton key={id} look="creator-tab" isPressed={tab === id} onTap={() => setTab(id)}>
-            {texts[text]}
-          </PanelButton>
-        ))}
-      </div>
-      <div class="creator-content">
-        {tab === 'wear' && (
-          <div class="creator-inner-tabs">
-            {INNER_TABS.map(({ id, text }) => (
-              <PanelButton key={id} look="creator-tab" isPressed={innerTab === id} onTap={() => setInnerTab(id)}>
-                {texts[text]}
-              </PanelButton>
-            ))}
-          </div>
-        )}
-        {sections.map(({ title, rows }) => (
-          <section key={title} class="creator-section">
-            <h3>{texts[title]}</h3>
-            {rows.map((row) => (
-              <OptionRow key={row.field} texts={texts} row={row} current={look[row.field] as string} onPick={(option) => choose(row.field, option)} />
-            ))}
-          </section>
-        ))}
-      </div>
-      <div class="creator-bar">
-        <input
-          type="text"
-          value={name}
-          maxLength={NAME_MAX_LENGTH}
-          placeholder={texts['creator-name']}
-          aria-label={texts['creator-name']}
-          autoComplete="off"
-          spellcheck={false}
-          onInput={(event) => setName(event.currentTarget.value)}
-        />
-        <PanelButton look="btn main creator-done" onTap={() => onDone({ name: cleanName(name), look })}>
-          {texts['creator-done']}
+    <>
+      <div class="creator-stage" onPointerDown={startDrag} onPointerMove={drag} onPointerUp={() => (dragFrom.current = null)} onPointerCancel={() => (dragFrom.current = null)}>
+        <PanelButton look="creator-turn creator-turn-left" label={texts['creator-turn-left']} onTap={() => turn(facing.current - TURN_STEP)}>
+          <TurnIcon />
+        </PanelButton>
+        <PanelButton look="creator-turn creator-turn-right" label={texts['creator-turn-right']} onTap={() => turn(facing.current + TURN_STEP)}>
+          <TurnIcon />
         </PanelButton>
       </div>
-    </div>
+      <div ref={panel} class="creator-panel">
+        <div class="creator-tabs">
+          {TABS.map(({ id, text }) => (
+            <PanelButton key={id} look="creator-tab" isPressed={tab === id} onTap={() => setTab(id)}>
+              {texts[text]}
+            </PanelButton>
+          ))}
+        </div>
+        <div class="creator-content">
+          {tab === 'wear' && (
+            <div class="creator-inner-tabs">
+              {INNER_TABS.map(({ id, text }) => (
+                <PanelButton key={id} look="creator-tab" isPressed={innerTab === id} onTap={() => setInnerTab(id)}>
+                  {texts[text]}
+                </PanelButton>
+              ))}
+            </div>
+          )}
+          {sections.map(({ title, rows }) => (
+            <section key={title} class="creator-section">
+              <h3>{texts[title]}</h3>
+              {rows.map((row) => (
+                <OptionRow key={row.field} texts={texts} row={row} current={look[row.field] as string} onPick={(option) => choose(row.field, option)} />
+              ))}
+            </section>
+          ))}
+        </div>
+        <div class="creator-bar">
+          <input
+            type="text"
+            value={name}
+            maxLength={NAME_MAX_LENGTH}
+            placeholder={texts['creator-name']}
+            aria-label={texts['creator-name']}
+            autoComplete="off"
+            spellcheck={false}
+            onInput={(event) => setName(event.currentTarget.value)}
+          />
+          <PanelButton look="btn main creator-done" onTap={() => onDone({ name: cleanName(name), look })}>
+            {texts['creator-done']}
+          </PanelButton>
+        </div>
+      </div>
+    </>
   );
 }

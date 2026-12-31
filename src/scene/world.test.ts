@@ -497,6 +497,26 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
       expect(setStill).toHaveBeenCalledTimes(2);
     });
 
+    it('turns the player in the close-up while the preview lasts, keeps the turn through a change of look, and starts from the front the next time', async () => {
+      const world = await open();
+      const [figure] = watchAvatar().avatar.root.children;
+
+      world.turnPreview(1);
+      expect(figure.rotation.y).toBe(0);
+
+      world.previewPlayer(SCREEN_LOOK);
+      world.turnPreview(1);
+      world.previewPlayer(OTHER_LOOK);
+      expect(figure.rotation.y).toBe(1);
+
+      world.previewPlayer(null);
+      world.turnPreview(2);
+      expect(figure.rotation.y).toBe(1);
+
+      world.previewPlayer(SCREEN_LOOK);
+      expect(figure.rotation.y).toBe(0);
+    });
+
     it('goes back to the view of the room it was in', async () => {
       game.change((state) => ({ ...state, where: parkEntry }));
       const world = await open();

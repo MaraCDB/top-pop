@@ -18,6 +18,7 @@ export interface Avatar {
   setScale(scale: number): void;
   setLook(look: AvatarLook): void;
   setStill(isStill: boolean): void;
+  setFacing(angle: number): void;
   update(pose: AvatarPose, seconds: number): void;
 }
 
@@ -272,7 +273,7 @@ export function createFigure(look: AvatarLook): Group {
 
 /**
  * Builds the player on foot and on the scooter, with a drawn shadow, at the scale of the city; `update` places it for one frame.
- * `setLook` redraws the body in place and `setStill` stands the player up, facing +z, for the character screen.
+ * `setLook` redraws the body in place and `setStill` stands the player up, facing +z, for the character screen. While the player stands still, `setFacing` turns the figure to an angle (radians around the vertical axis, 0 = facing +z); otherwise it does nothing.
  */
 export function createAvatar(look: AvatarLook): Avatar {
   const material = new MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient });
@@ -325,10 +326,14 @@ export function createAvatar(look: AvatarLook): Avatar {
       }
       limbs = buildBody(newLook);
     },
+    setFacing(angle) {
+      if (isStill) figure.rotation.y = angle;
+    },
     setStill(still) {
+      const wasStill = isStill;
       isStill = still;
       if (!still) return;
-      figure.rotation.y = 0;
+      if (!wasStill) figure.rotation.y = 0;
       scooter.visible = false;
       body.position.y = 0;
       for (const { leg: legNode, arm: armNode } of limbs) {
