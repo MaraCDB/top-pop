@@ -30,6 +30,7 @@ import { PanelFrame } from '../ui/PanelFrame';
 import { Pictures } from '../ui/Pictures';
 import { Signs } from '../ui/Signs';
 import { StoryPanels } from '../ui/StoryPanels';
+import { TicketNote } from '../ui/TicketNote';
 import { TitleScreen } from '../ui/TitleScreen';
 import { cancelEarlyTap, dropEarlyTap, useTapSettle } from '../ui/use-tap-settle';
 import { Visits } from '../ui/Visits';
@@ -38,6 +39,7 @@ import { hasBrowserBars, hasTouch, isInstalledGame, onBrowserBarsChange, reloadP
 import type { Game } from './game';
 import type { Installer } from './install';
 import { startLoop } from './loop';
+import { useDailyTicket } from './use-daily-ticket';
 import { useFrame } from './use-frame';
 import { useGameValue } from './use-game-value';
 import { useGuest } from './use-guest';
@@ -76,6 +78,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
   const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
   const { isUnrolling, hasNews } = useUnrolling(world);
+  const { hasTicket, dismiss: dismissTicket } = useDailyTicket(game);
   const { guest, hasFailed, container, open: openGuest, dismissFailure, settleExit } = useGuest(game, controls);
   const { texts } = game.catalog;
 
@@ -207,6 +210,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
         {screen === 'playing' && (isTouch || frame === 'phone') && <Joystick label={texts.joystick} onSteer={controls.point} />}
         {isRunning && <NoteButton texts={texts} isHidden={screen !== 'playing'} onOpen={settle(story.openNote)} />}
         {screen === 'playing' && hint && <HintLine goal={hint.goal} hint={hint.hint} />}
+        {screen === 'playing' && !isCovered && !world?.status.isTravelling && hasTicket && <TicketNote texts={texts} onGone={dismissTicket} />}
         {isRunning && (
           <Visits texts={texts} near={isUnrolling ? null : describe(near)} opened={describe(opened)} isInterrupted={story.panel !== null || isAtCityPanel} onOpen={openNear} onClose={close} />
         )}

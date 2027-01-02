@@ -888,3 +888,4 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `picture-wood`: Bosco
 - `picture-beach`: Spiaggia
 - `picture-city`: Città
+- `ticket-arrived`: È arrivato un biglietto!

@@ -1701,6 +1701,60 @@ describe('App', () => {
     });
   });
 
+  describe('the daily ticket', () => {
+    const note = () => screen.queryByText(texts['ticket-arrived']);
+    const tap = (name: string) => {
+      wait();
+      fireEvent.click(screen.getByRole('button', { name }));
+    };
+
+    it('keeps the note back while the creator, a panel, a story or a trip is on and shows it once after', async () => {
+      storage = new FakeStorage();
+      game = createGame(catalog, storage, () => new Date());
+      game.change((state) => ({ ...state, unrolled: ['wood', 'beach'] }));
+      render(<App game={game} />);
+      await finish();
+      wait();
+      expect(game.state.wardrobe.tickets).toBe(1);
+      expect(note()).toBeNull();
+
+      act(() => game.change((state) => ({ ...state, player: PLAYER })));
+      expect(note()).toBeTruthy();
+
+      world.visitables = listVisitables(catalog, game.state);
+      sendWorldEvent({ type: 'changed' });
+      moveTo(world.visitables.find(({ kind }) => kind === 'catches')!.front);
+      wait();
+      pressKey('Enter');
+      expect(screen.getByRole('dialog', { name: 'Bacheca delle catture' })).toBeTruthy();
+      expect(note()).toBeNull();
+      act(() => void vi.advanceTimersByTime(6000));
+      tap(texts.close);
+      expect(note()).toBeTruthy();
+
+      world.travelTo.mockImplementationOnce(() => void (world.status.isTravelling = true));
+      tap(texts.missions);
+      expect(panel()).toBeTruthy();
+      expect(note()).toBeNull();
+      wait();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Portami lì' })[0]);
+      expect(panel()).toBeNull();
+      expect(note()).toBeNull();
+      act(() => void vi.advanceTimersByTime(6000));
+
+      world.status.isTravelling = false;
+      sendWorldEvent({ type: 'curtain', isClosed: true });
+      sendWorldEvent({ type: 'curtain', isClosed: false });
+      expect(note()).toBeTruthy();
+      act(() => void vi.advanceTimersByTime(4000));
+      expect(note()).toBeNull();
+
+      tap(texts.missions);
+      tap('Chiudi');
+      expect(note()).toBeNull();
+    });
+  });
+
   describe('the title', () => {
     const titleButton = () => screen.queryByRole('button', { name: new RegExp(texts['game-name']) });
     const clockButton = () => screen.queryByRole('button', { name: texts['switch-to-night'] });
