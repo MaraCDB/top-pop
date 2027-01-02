@@ -8,6 +8,7 @@ const v1 = {
   ...v1BeforeFlowers,
   player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' } },
   flowerShop: NEW_FLOWER_SHOP,
+  picture: 'wood',
 };
 
 const readJson = (value: unknown) => readState(JSON.parse(JSON.stringify(value)));
@@ -93,6 +94,19 @@ describe('readState', () => {
 
   it.each([null, 'flowers', [], 7, { state: 'x', seeds: 3 }, { state: [], seeds: [null] }])('loses no progress when the flower shop is %j', (flowerShop) => {
     expect(readJson({ ...v1, flowerShop })).toEqual(v1);
+  });
+
+  it('reads a save of the previous phase without picture and gives the wood', () => {
+    expect(v1BeforeFlowers).not.toHaveProperty('picture');
+    expect(readJson(v1BeforeFlowers)).toEqual({ ...v1, picture: 'wood' });
+  });
+
+  it('keeps the save readable when picture is broken', () => {
+    expect(readJson({ ...v1, picture: 42 })).toEqual(v1);
+  });
+
+  it('reads the chosen picture', () => {
+    expect(readJson({ ...v1, picture: 'city' })!.picture).toBe('city');
   });
 
   it('keeps the fields of the flower shop game that the city does not know', () => {

@@ -10,6 +10,7 @@ const v1 = {
   ...v1BeforeFlowers,
   player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' } },
   flowerShop: NEW_FLOWER_SHOP,
+  picture: 'wood',
 };
 const FLOWERS: FlowerShopSave = {
   state: { garden: ['sunflower', null], potStyles: ['forest', null], foundSeeds: ['pumpkin'], herbarium: ['sunflower'] },

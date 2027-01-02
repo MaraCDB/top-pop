@@ -135,6 +135,10 @@ export const AVATAR_OPTIONS = {
 export const DEFAULT_TOP_SHAPE = 'tshirt';
 export const DEFAULT_BOTTOM_SHAPE = 'trousers';
 
+export const PICTURE_NAMES = ['wood', 'beach', 'city'] as const;
+export type PictureName = (typeof PICTURE_NAMES)[number];
+export const DEFAULT_PICTURE: PictureName = 'wood';
+
 export const HOUSE_VARIANTS = ['plain', 'school', 'pizzeria', 'newsstand', 'bakery', 'flower-shop'] as const;
 
 export const VARIANT_NAMES: Partial<Record<ShapeName, readonly string[]>> = {

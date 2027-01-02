@@ -1,4 +1,5 @@
 import { NEW_FLOWER_SHOP, type FlowerShopSave } from './flower-shop';
+import { DEFAULT_PICTURE, type PictureName } from './names';
 import type { AvatarLook, SlotName, Spot, Time } from './sheets';
 
 export interface StoryProgress {
@@ -38,6 +39,7 @@ export interface GameState {
   albumDay: string | null;
   surprises: { today: { date: string; id: string; found: boolean } | null; seen: string[] };
   flowerShop: FlowerShopSave;
+  picture: PictureName;
   settings: Settings;
   installInvited: boolean;
 }
@@ -78,6 +80,7 @@ export function newGame(): GameState {
     albumDay: null,
     surprises: { today: null, seen: [] },
     flowerShop: NEW_FLOWER_SHOP,
+    picture: DEFAULT_PICTURE,
     settings: { volume: 0.7, muted: false, calm: null, largeText: false },
     installInvited: false,
   };

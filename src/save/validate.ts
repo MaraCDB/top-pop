@@ -1,5 +1,6 @@
 import { repairFlowerShop } from '../core/flower-shop';
 import { AVATAR_OPTIONS, DEFAULT_BOTTOM_SHAPE, DEFAULT_TOP_SHAPE, SLOT_NAMES } from '../core/names';
+import { repairPicture } from '../core/pictures';
 import { cleanName, newGame, type GameState, type PlacedItem, type Settings, type StoryProgress } from '../core/state';
 import type { AvatarLook, Spot } from '../core/sheets';
 
@@ -85,7 +86,7 @@ const readStoryProgress = recordOf<StoryProgress>({
 
 const readPlacedItem = recordOf<PlacedItem>({ item: readText, column: readCount, row: readCount, turn: oneOf([0, 1, 2, 3]) });
 
-const readProgress = recordOf<Omit<GameState, 'settings' | 'flowerShop'>>({
+const readProgress = recordOf<Omit<GameState, 'settings' | 'flowerShop' | 'picture'>>({
   version: oneOf([1]),
   revision: readCount,
   player: orNull(recordOf<NonNullable<GameState['player']>>({ name: (value) => (typeof value === 'string' ? cleanName(value) : undefined), look: readLook })),
@@ -118,10 +119,12 @@ function repairSettings(value: unknown): Settings {
 }
 
 /**
- * Builds the state from a save of the current version: broken settings go back to their initial values, a broken flower shop is repaired, anything else broken gives `null`.
+ * Builds the state from a save of the current version: broken settings go back to their initial values, a broken flower shop is repaired, a missing or broken picture becomes the default one, anything else broken gives `null`.
  * Ids are not compared with the catalog, so an unknown one stays; fields that the game does not know are left out.
  */
 export function validateState(save: RawRecord): GameState | null {
   const progress = readProgress(save);
-  return progress === undefined ? null : { ...progress, settings: repairSettings(save.settings), flowerShop: repairFlowerShop(save.flowerShop) };
+  return progress === undefined
+    ? null
+    : { ...progress, settings: repairSettings(save.settings), flowerShop: repairFlowerShop(save.flowerShop), picture: repairPicture(save.picture) };
 }
