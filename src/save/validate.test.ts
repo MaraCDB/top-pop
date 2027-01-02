@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NEW_FLOWER_SHOP } from '../core/flower-shop';
 import { newGame } from '../core/state';
+import { NEW_WARDROBE } from '../core/tickets';
 import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
 
@@ -9,6 +10,7 @@ const v1 = {
   player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' } },
   flowerShop: NEW_FLOWER_SHOP,
   picture: 'wood',
+  wardrobe: NEW_WARDROBE,
 };
 
 const readJson = (value: unknown) => readState(JSON.parse(JSON.stringify(value)));
@@ -107,6 +109,22 @@ describe('readState', () => {
 
   it('reads the chosen picture', () => {
     expect(readJson({ ...v1, picture: 'city' })!.picture).toBe('city');
+  });
+
+  it('reads a save of the previous phase without wardrobe', () => {
+    expect(v1BeforeFlowers).not.toHaveProperty('wardrobe');
+    expect(readJson(v1BeforeFlowers)!.wardrobe).toEqual(NEW_WARDROBE);
+  });
+
+  it('keeps the save readable when wardrobe is broken', () => {
+    expect(readJson({ ...v1, wardrobe: 42 })).toEqual(v1);
+    expect(readJson({ ...v1, wardrobe: { tickets: -1, lastTicketDay: 7, pieces: null } })).toEqual(v1);
+  });
+
+  it('reads the wardrobe it saved', () => {
+    const wardrobe = { tickets: 3, lastTicketDay: '2027-01-02', pieces: ['cat-head'] };
+
+    expect(readJson({ ...v1, wardrobe })!.wardrobe).toEqual(wardrobe);
   });
 
   it('keeps the fields of the flower shop game that the city does not know', () => {

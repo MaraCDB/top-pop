@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NEW_FLOWER_SHOP, type FlowerShopSave } from '../core/flower-shop';
 import { newGame, type GameState } from '../core/state';
+import { NEW_WARDROBE } from '../core/tickets';
 import { FakeStorage } from '../test/fake-storage';
 import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
@@ -11,6 +12,7 @@ const v1 = {
   player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' } },
   flowerShop: NEW_FLOWER_SHOP,
   picture: 'wood',
+  wardrobe: NEW_WARDROBE,
 };
 const FLOWERS: FlowerShopSave = {
   state: { garden: ['sunflower', null], potStyles: ['forest', null], foundSeeds: ['pumpkin'], herbarium: ['sunflower'] },
