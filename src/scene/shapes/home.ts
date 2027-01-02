@@ -111,6 +111,7 @@ export const houseDoor: ShapeBuilder = () =>
   );
 
 const PICTURE_LAYER = 0.01;
+const PICTURE_SCALE = 3.5;
 const STREET = -0.35;
 const PINES = [
   { x: -0.27, height: 0.34 },
@@ -176,7 +177,7 @@ export const pictureFrame: ShapeBuilder = ({ variant }) =>
       part(frame({ width: 1.08, height: 0.88, radius: 0.1 }, { width: 0.9, height: 0.7, radius: 0.04 }, 0.12), 'wood'),
       ...PICTURES[repairPicture(variant)](),
     ],
-    placement([0, 2.5, -0.6]),
+    placement([0, 7.2, -2.3], [0, 0, 0], [PICTURE_SCALE, PICTURE_SCALE, PICTURE_SCALE]),
   );
 
 export const staircase: ShapeBuilder = () => {

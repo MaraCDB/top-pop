@@ -92,14 +92,15 @@ describe('shapes', () => {
     expect(signsOf(shapes[name]({ crown: 'green', variant: 'lived-in' }))).toEqual([]);
   });
 
-  it.each(PICTURE_NAMES)('hangs the %s picture in front of the wall, narrow enough for the space beside the stairs', (variant) => {
+  it.each(PICTURE_NAMES)('hangs the %s picture big, in front of the upper wall, over the balcony', (variant) => {
     const { min, max } = boundsOf(shapes['picture-frame']({ crown: 'green', variant }));
 
-    expect((min.y + max.y) / 2).toBeCloseTo(2.5, 1);
-    expect(max.x - min.x).toBeLessThanOrEqual(1.1);
+    expect((min.y + max.y) / 2).toBeCloseTo(7.2, 1);
+    expect(min.y).toBeGreaterThan(5.5);
+    expect(max.x - min.x).toBeGreaterThanOrEqual(2.2);
     expect(Math.abs(min.x + max.x)).toBeLessThan(0.01);
-    expect(min.z).toBeGreaterThan(-0.75);
-    expect(max.z).toBeLessThan(0);
+    expect(min.z).toBeGreaterThan(-2.55);
+    expect(max.z).toBeLessThan(-2);
   });
 
   it('lights the windows of a friend house only when somebody lives there', () => {
