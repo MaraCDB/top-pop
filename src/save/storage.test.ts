@@ -7,9 +7,10 @@ import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
 import { BROKEN_KEY_PREFIX, FLOWER_SHOP_KEY, loadGame, openStorage, replaceFlowerShopCopy, SAVE_KEY, saveGame } from './storage';
 
+const NO_PIECES = { headPiece: 'none', bodyPiece: 'none', backPiece: 'none' };
 const v1 = {
   ...v1BeforeFlowers,
-  player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' } },
+  player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers', ...NO_PIECES } },
   flowerShop: NEW_FLOWER_SHOP,
   picture: 'wood',
   wardrobe: NEW_WARDROBE,

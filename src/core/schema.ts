@@ -117,6 +117,9 @@ export const avatarLookSchema = z.strictObject({
   accessory: z.enum(AVATAR_OPTIONS.accessory),
   topShape: z.enum(AVATAR_OPTIONS.topShape).optional(),
   bottomShape: z.enum(AVATAR_OPTIONS.bottomShape).optional(),
+  headPiece: z.enum(AVATAR_OPTIONS.headPiece).optional(),
+  bodyPiece: z.enum(AVATAR_OPTIONS.bodyPiece).optional(),
+  backPiece: z.enum(AVATAR_OPTIONS.backPiece).optional(),
 });
 
 export const residentSchema = z.strictObject({

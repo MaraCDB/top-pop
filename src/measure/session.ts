@@ -1,4 +1,4 @@
-import { DEFAULT_BOTTOM_SHAPE, DEFAULT_TOP_SHAPE } from '../core/names';
+import { DEFAULT_OPTIONAL_LOOK } from '../core/names';
 import { playUntil } from '../core/playthrough';
 import { unrollPiece } from '../core/rules';
 import type { Catalog } from '../core/sheets';
@@ -6,7 +6,7 @@ import { newGame, type GameState } from '../core/state';
 import { SAVE_KEY } from '../save/storage';
 import { DEFAULT_LOOK } from '../scene/avatar';
 
-const MEASURE_PLAYER: NonNullable<GameState['player']> = { name: 'Pop', look: { ...DEFAULT_LOOK, topShape: DEFAULT_TOP_SHAPE, bottomShape: DEFAULT_BOTTOM_SHAPE } };
+const MEASURE_PLAYER: NonNullable<GameState['player']> = { name: 'Pop', look: { ...DEFAULT_LOOK, ...DEFAULT_OPTIONAL_LOOK } };
 
 /**
  * Returns the game the measure starts from: every chapter the beach waits for is played, the wood and the beach are open, the finale can be started and the character is already made.

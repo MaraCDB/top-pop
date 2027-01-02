@@ -122,6 +122,14 @@ export const SLOT_NAMES = [
 
 const CLOTHES_COLORS = ['#ffc629', '#ef4f3c', '#16918d', '#2f6fd0', '#6a48b8', '#ffffff'] as const;
 
+export const ANIMALS = ['cat'] as const;
+export type Animal = (typeof ANIMALS)[number];
+export const PIECE_PLACES = ['head', 'body', 'back'] as const;
+export type PiecePlace = (typeof PIECE_PLACES)[number];
+export const DEFAULT_PIECE = 'none';
+
+const PIECE_OPTIONS = [DEFAULT_PIECE, ...ANIMALS] as const;
+
 export const AVATAR_OPTIONS = {
   skin: ['#f6d3b8', '#f0c19c', '#c98a5e', '#9a6240', '#6b3f2a'],
   hairStyle: ['curly', 'bob', 'short', 'long', 'ponytail', 'spiky'],
@@ -131,19 +139,24 @@ export const AVATAR_OPTIONS = {
   accessory: ['headphones', 'glasses', 'cap', 'none'],
   topShape: ['tshirt', 'sweatshirt', 'shirt'],
   bottomShape: ['trousers', 'skirt', 'dungarees'],
+  headPiece: PIECE_OPTIONS,
+  bodyPiece: PIECE_OPTIONS,
+  backPiece: PIECE_OPTIONS,
 } as const;
 
 export const DEFAULT_TOP_SHAPE = 'tshirt';
 export const DEFAULT_BOTTOM_SHAPE = 'trousers';
+export const DEFAULT_OPTIONAL_LOOK = {
+  topShape: DEFAULT_TOP_SHAPE,
+  bottomShape: DEFAULT_BOTTOM_SHAPE,
+  headPiece: DEFAULT_PIECE,
+  bodyPiece: DEFAULT_PIECE,
+  backPiece: DEFAULT_PIECE,
+} as const;
 
 export const PICTURE_NAMES = ['wood', 'beach', 'city'] as const;
 export type PictureName = (typeof PICTURE_NAMES)[number];
 export const DEFAULT_PICTURE: PictureName = 'wood';
-
-export const ANIMALS = ['cat'] as const;
-export type Animal = (typeof ANIMALS)[number];
-export const PIECE_PLACES = ['head', 'body', 'back'] as const;
-export type PiecePlace = (typeof PIECE_PLACES)[number];
 
 export const HOUSE_VARIANTS = ['plain', 'school', 'pizzeria', 'newsstand', 'bakery', 'flower-shop'] as const;
 

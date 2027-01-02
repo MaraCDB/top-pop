@@ -1633,12 +1633,12 @@ describe('App', () => {
       expect(world.steer).not.toHaveBeenCalledWith({ x: 1, z: 0 });
 
       fireEvent.click(screen.getByRole('button', { name: texts['hair-long'] }));
-      expect(lastPreview()).toEqual({ ...PLAYER.look, topShape: 'tshirt', bottomShape: 'trousers', hairStyle: 'long' });
+      expect(lastPreview()).toEqual({ ...PLAYER.look, topShape: 'tshirt', bottomShape: 'trousers', headPiece: 'none', bodyPiece: 'none', backPiece: 'none', hairStyle: 'long' });
       fireEvent.input(nameField(), { target: { value: 'Anna' } });
       fireEvent.click(doneButton()!);
 
       expect(doneButton()).toBeNull();
-      expect(game.state.player).toEqual({ name: 'Anna', look: { ...PLAYER.look, topShape: 'tshirt', bottomShape: 'trousers', hairStyle: 'long' } });
+      expect(game.state.player).toEqual({ name: 'Anna', look: { ...PLAYER.look, topShape: 'tshirt', bottomShape: 'trousers', headPiece: 'none', bodyPiece: 'none', backPiece: 'none', hairStyle: 'long' } });
       expect(game.state).toEqual({ ...before, player: game.state.player, revision: game.state.revision });
       expect(lastPreview()).toBeNull();
       expect(wardrobeButton()).toBeTruthy();

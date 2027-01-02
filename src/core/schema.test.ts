@@ -139,6 +139,19 @@ describe('parseSheets', () => {
     expect(errorsOf({ hairStyle: 'mullet' })).toEqual([expect.stringContaining('residents/nilo.json, campo look.hairStyle: ')]);
   });
 
+  it('accepts a resident look without costume pieces or with them, and refuses an unknown animal', () => {
+    const { nilo } = tinyCatalog().residents;
+    const errorsOf = (look: object) => parseSheets({ 'residents/nilo.json': { ...nilo, look: { ...nilo.look, ...look } } }).errors;
+
+    expect(nilo.look).not.toHaveProperty('headPiece');
+    expect(errorsOf({})).toEqual([]);
+    expect(errorsOf({ headPiece: 'cat' })).toEqual([]);
+    expect(errorsOf({ headPiece: 'none', bodyPiece: 'cat', backPiece: 'cat' })).toEqual([]);
+    for (const field of ['headPiece', 'bodyPiece', 'backPiece']) {
+      expect(errorsOf({ [field]: 'dragon' })).toEqual([expect.stringContaining(`residents/nilo.json, campo look.${field}: `)]);
+    }
+  });
+
   it('reports a text key defined twice and an unknown folder', () => {
     const { errors } = parseSheets({
       'texts/a.json': { play: 'Gioca' },

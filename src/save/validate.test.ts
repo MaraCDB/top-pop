@@ -5,9 +5,10 @@ import { NEW_WARDROBE } from '../core/tickets';
 import v1BeforeFlowers from './fixtures/v1.json';
 import { readState } from './migrate';
 
+const NO_PIECES = { headPiece: 'none', bodyPiece: 'none', backPiece: 'none' };
 const v1 = {
   ...v1BeforeFlowers,
-  player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' } },
+  player: { ...v1BeforeFlowers.player, look: { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers', ...NO_PIECES } },
   flowerShop: NEW_FLOWER_SHOP,
   picture: 'wood',
   wardrobe: NEW_WARDROBE,
@@ -45,7 +46,7 @@ describe('readState', () => {
   it('opens a save from before the shapes with a t-shirt and trousers', () => {
     expect(v1BeforeFlowers.player.look).not.toHaveProperty('topShape');
     expect(v1BeforeFlowers.player.look).not.toHaveProperty('bottomShape');
-    expect(readJson({ ...v1BeforeFlowers, flowerShop: NEW_FLOWER_SHOP })!.player!.look).toEqual({ ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' });
+    expect(readJson({ ...v1BeforeFlowers, flowerShop: NEW_FLOWER_SHOP })!.player!.look).toEqual({ ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers', ...NO_PIECES });
   });
 
   it.each([
@@ -63,6 +64,31 @@ describe('readState', () => {
     expect(state.player!.look).toMatchObject(
       field === 'topShape' ? { topShape: 'tshirt', bottomShape: 'skirt' } : { topShape: 'shirt', bottomShape: 'trousers' },
     );
+  });
+
+  it('reads a look without pieces as no pieces', () => {
+    const look = { ...v1BeforeFlowers.player.look, topShape: 'tshirt', bottomShape: 'trousers' };
+
+    expect(readJson({ ...v1, player: { ...v1.player, look } })!.player!.look).toEqual({ ...look, ...NO_PIECES });
+  });
+
+  it('reads a worn cat head', () => {
+    const look = { ...v1.player.look, headPiece: 'cat' };
+
+    expect(readJson({ ...v1, player: { ...v1.player, look } })!.player!.look).toEqual(look);
+  });
+
+  it.each([
+    ['headPiece', 'dragon'],
+    ['bodyPiece', 7],
+    ['backPiece', null],
+    ['headPiece', 'toString'],
+  ])('falls back to no piece when a piece name is broken: %s %j', (field, broken) => {
+    const worn = { ...v1.player.look, headPiece: 'cat', bodyPiece: 'cat', backPiece: 'cat' };
+
+    const state = readJson({ ...v1, player: { ...v1.player, look: { ...worn, [field]: broken } } })!;
+
+    expect(state.player!.look).toEqual({ ...worn, [field]: 'none' });
   });
 
   it('cleans the name read from a save that was edited by hand', () => {

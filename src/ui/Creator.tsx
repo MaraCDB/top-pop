@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { AVATAR_OPTIONS, DEFAULT_BOTTOM_SHAPE, DEFAULT_TOP_SHAPE } from '../core/names';
+import { AVATAR_OPTIONS, DEFAULT_OPTIONAL_LOOK } from '../core/names';
 import type { AvatarLook, Catalog, Point } from '../core/sheets';
 import { cleanName, NAME_MAX_LENGTH } from '../core/state';
 import { DEFAULT_LOOK } from '../scene/avatar';
@@ -129,7 +129,7 @@ export function Creator({ texts, controls, initial, onPreview, onTurn, onDone, o
   latestCancel.current = onCancel;
   const facing = useRef(0);
   const dragFrom = useRef<number | null>(null);
-  const [look, setLook] = useState<AvatarLook>(() => ({ topShape: DEFAULT_TOP_SHAPE, bottomShape: DEFAULT_BOTTOM_SHAPE, ...(initial?.look ?? DEFAULT_LOOK) }));
+  const [look, setLook] = useState<AvatarLook>(() => ({ ...DEFAULT_OPTIONAL_LOOK, ...(initial?.look ?? DEFAULT_LOOK) }));
   const [name, setName] = useState(initial?.name ?? '');
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('body');
 

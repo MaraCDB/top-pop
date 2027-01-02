@@ -86,7 +86,7 @@ describe('Creator', () => {
     expect(field.value).toBe('<b>Ciao</b>');
     expect(document.querySelector('b')).toBeNull();
     choose(texts['creator-done']);
-    expect(onDone).toHaveBeenCalledWith({ name: cleanName('<b>Ciao</b>'), look: expect.objectContaining({ topShape: 'tshirt', bottomShape: 'trousers' }) });
+    expect(onDone).toHaveBeenCalledWith({ name: cleanName('<b>Ciao</b>'), look: expect.objectContaining({ topShape: 'tshirt', bottomShape: 'trousers', headPiece: 'none', bodyPiece: 'none', backPiece: 'none' }) });
   });
 
   it('turns an empty name into Pop', () => {
@@ -97,14 +97,14 @@ describe('Creator', () => {
   });
 
   it('starts from the player already made and gives the same look back', () => {
-    const look = { skin: '#6b3f2a', hairStyle: 'long', hairColor: '#c39bff', top: '#ef4f3c', bottom: '#ffffff', accessory: 'none', topShape: 'shirt', bottomShape: 'dungarees' } as const;
+    const look = { skin: '#6b3f2a', hairStyle: 'long', hairColor: '#c39bff', top: '#ef4f3c', bottom: '#ffffff', accessory: 'none', topShape: 'shirt', bottomShape: 'dungarees', headPiece: 'cat' } as const;
     const onDone = vi.fn();
     render(<Creator texts={texts} controls={createControls()} initial={{ name: 'Anna', look }} onPreview={vi.fn()} onTurn={vi.fn()} onDone={onDone} />);
 
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Anna');
     expect(screen.getByRole('button', { name: texts['hair-long'] }).getAttribute('aria-pressed')).toBe('true');
     choose(texts['creator-done']);
-    expect(onDone).toHaveBeenCalledWith({ name: 'Anna', look });
+    expect(onDone).toHaveBeenCalledWith({ name: 'Anna', look: { ...look, bodyPiece: 'none', backPiece: 'none' } });
   });
 
   it('keeps the button Fatto outside of what scrolls', () => {
