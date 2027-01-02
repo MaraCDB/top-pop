@@ -13,7 +13,7 @@ function openPanel(isScrolled: boolean, scrollEnd = 1000) {
       <button type="button">Due</button>
     </PanelFrame>,
   );
-  const press = (key: 'ArrowUp' | 'ArrowDown' | 'ArrowRight') =>
+  const press = (key: 'ArrowUp' | 'ArrowDown' | 'ArrowRight' | 'Enter') =>
     act(() => {
       controls.press(key);
       controls.release(key);
@@ -85,6 +85,29 @@ describe('PanelFrame', () => {
 
     expect(content).toBeNull();
     press('ArrowDown');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Due' }));
+  });
+
+  it('gives the first focus to a button that can be pressed', () => {
+    render(
+      <PanelFrame controls={createControls()} title="Prova" onClose={vi.fn()}>
+        <button type="button" disabled>
+          Uno
+        </button>
+        <button type="button">Due</button>
+      </PanelFrame>,
+    );
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Due' }));
+  });
+
+  it('moves the focus on with Enter when the button that has it cannot be pressed any more', () => {
+    const { press } = openPanel(false);
+    const first = screen.getByRole<HTMLButtonElement>('button', { name: 'Uno' });
+
+    first.disabled = true;
+    expect(document.activeElement).toBe(first);
+    press('Enter');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Due' }));
   });
 });

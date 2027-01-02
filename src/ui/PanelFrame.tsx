@@ -9,6 +9,7 @@ export type PanelControls = Pick<Controls, 'connect'>;
 export const PANEL_TEXT = 'panel-text';
 
 const SCROLL_STEP = 120;
+const ENABLED_BUTTON = 'button:not(:disabled)';
 
 interface PanelFrameProps {
   controls: PanelControls;
@@ -31,7 +32,7 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, isScrolle
   latestClose.current = onClose;
 
   function moveFocus(shift: 1 | -1): void {
-    const buttons = [...dialog.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+    const buttons = [...dialog.current!.querySelectorAll<HTMLButtonElement>(ENABLED_BUTTON)];
     const index = buttons.findIndex((button) => button === document.activeElement);
     const next = index < 0 ? 0 : (index + shift + buttons.length) % buttons.length;
     buttons[next]?.focus();
@@ -39,7 +40,7 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, isScrolle
 
   function pressFocused(): void {
     const { activeElement } = document;
-    if (activeElement instanceof HTMLElement && dialog.current!.contains(activeElement)) activeElement.click();
+    if (activeElement instanceof HTMLElement && dialog.current!.contains(activeElement) && !activeElement.matches(':disabled')) activeElement.click();
     else moveFocus(1);
   }
 
@@ -70,7 +71,7 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, isScrolle
   }, []);
 
   useLayoutEffect(() => {
-    dialog.current!.querySelector('button')?.focus();
+    dialog.current!.querySelector<HTMLButtonElement>(ENABLED_BUTTON)?.focus();
     let isHeld = true;
     return controls.connect({
       steer(direction: Point | null) {

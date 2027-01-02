@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { createControls } from '../app/controls';
 import { ANIMALS, AVATAR_OPTIONS, PIECE_PLACES } from '../core/names';
-import { NEW_WARDROBE, pieceId, type Wardrobe } from '../core/tickets';
+import { NEW_WARDROBE, PIECE_COST, pieceId, type Wardrobe } from '../core/tickets';
 import { DEFAULT_LOOK } from '../scene/avatar';
 import { Laptop } from './Laptop';
 
@@ -40,6 +40,7 @@ describe('Laptop', () => {
     expect(screen.getByRole('dialog', { name: 'Portatile' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Gattino' })).toBeTruthy();
     for (const piece of [EARS, SUIT, TAIL]) expect(rowOf(piece).textContent).toContain('2 biglietti');
+    expect(texts['laptop-cost']).toContain(String(PIECE_COST));
   });
 
   it('tries a piece on without spending', () => {
