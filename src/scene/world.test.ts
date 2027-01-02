@@ -16,7 +16,7 @@ import { SLOW_TEST_TIMEOUT_MS } from '../test/slow-test';
 import { findStep, talkStep, useStep, withSteps } from '../test/with-steps';
 import { createAvatar, DEFAULT_LOOK, type Avatar } from './avatar';
 import { listHiddenPlants } from './city';
-import { createPlaceView } from './place-view';
+import { createPlaceView, type PlaceView } from './place-view';
 import { slotCoordinate } from './palette';
 import { startingQuality } from './quality';
 import { LANTERN_FLAME } from './shapes/wood';
@@ -438,6 +438,51 @@ describe('createWorld', { timeout: SLOW_TEST_TIMEOUT_MS }, () => {
     game.change((state) => ({ ...state, time: 'night' }));
     world.frame(FRAME);
     expect(skyColor()).toBe('27305f');
+  });
+
+  describe('with the picture of the home', () => {
+    const inHome: Spot = { area: 'home', x: -1, z: 5 };
+    const roomViews = () => vi.mocked(createPlaceView).mock.results.map(({ value }) => value as PlaceView);
+
+    async function openAtHome(): Promise<World> {
+      game.change((state) => ({ ...state, where: inHome }));
+      const world = await open();
+      play(world, 2);
+      return world;
+    }
+
+    it('redraws the room picture when the saved picture changes', async () => {
+      const world = await openAtHome();
+      const [before] = roomViews();
+      const close = vi.spyOn(before, 'close');
+      const meshes = countMeshes();
+
+      game.change((state) => ({ ...state, picture: 'beach' }));
+      play(world, 0.1);
+
+      expect(close).toHaveBeenCalledOnce();
+      expect(before.root.parent).toBeNull();
+      expect(roomViews()).toHaveLength(2);
+      expect(vi.mocked(createPlaceView).mock.lastCall![3]).toBe('beach');
+      expect(roomViews()[1].root.parent).toBe(scene);
+      expect(countMeshes()).toBe(meshes);
+    });
+
+    it('keeps the player where it stands when the picture changes', async () => {
+      const world = await openAtHome();
+      const avatar = vi.mocked(createAvatar).mock.results.at(-1)!.value as Avatar;
+      const standing = avatar.root.position.clone();
+      const seenFrom = camera.position.clone();
+
+      game.change((state) => ({ ...state, picture: 'city' }));
+      play(world, 0.1);
+
+      expect(game.state.where).toEqual(inHome);
+      expect(world.status.view).toBe('room');
+      expect(avatar.root.position).toEqual(standing);
+      expect(avatar.root.visible).toBe(true);
+      expect(camera.position.distanceTo(seenFrom)).toBeLessThan(0.01);
+    });
   });
 
   describe('on the character screen', () => {

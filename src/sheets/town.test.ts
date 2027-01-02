@@ -122,7 +122,7 @@ describe('the town', () => {
   it('has a sentence for everything the player can visit', () => {
     const state = { ...newGame(), unrolled: Object.keys(pieces) };
     const kindsWithoutSentence = ['resident', 'fishing', 'catches'];
-    const things = listVisitables(catalog, state).filter(({ kind, playsGame, changesLook }) => !kindsWithoutSentence.includes(kind) && !playsGame && !changesLook);
+    const things = listVisitables(catalog, state).filter(({ kind, playsGame, changesLook, opensPanel }) => !kindsWithoutSentence.includes(kind) && !playsGame && !changesLook && !opensPanel);
     const visits = things.map((visitable) => ({ ...visitable, ...describeVisit(visitable, state, catalog, new Date(2026, 5, 1)) }));
     const isPassage = ({ id, leadsTo }: (typeof visits)[number]) => leadsTo !== undefined || findZone(id, catalog) !== undefined;
     const startsFinale = ({ id }: (typeof visits)[number]) => id === 'beach-screen';
@@ -263,7 +263,7 @@ describe('the rooms', () => {
     const [room, balcony] = listZones(places.home);
 
     expect(places.home).toMatchObject({ opens: {}, shape: 'television' });
-    expect(room.nodes.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-stairs']);
+    expect(room.nodes.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-picture', 'home-stairs']);
     expect(balcony).toMatchObject({ id: 'home-balcony', nodes: [{ id: 'home-stairs-down', leadsTo: 'home' }] });
   });
 

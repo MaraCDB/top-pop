@@ -602,6 +602,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `home-television`, frase: Il programma più visto è quello di cucina: il cuoco brucia sempre le frittelle.
 - `home-television`, frase (dopo la storia ines): Il nastro arriva fino al mare, poi ricomincia dai tetti. Non ci si stanca mai.
 - `home-television`, frase (di notte): A quest’ora il televisore sbadiglia. Anche la sigla si è messa il pigiama.
+- `home-picture`, nome: Quadro
 - `home-stairs`, nome: Sali sulla balconata
 - `home-stairs-down`, nome: Scendi in salotto
 

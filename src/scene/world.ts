@@ -7,6 +7,7 @@ import { layersFor, resolveLook } from '../core/look';
 import { buildCityArea, buildRoomArea, createWalker, NEXT_ROLL, openPieces, SPEEDS, stepWalker, type CityArea } from '../core/movement';
 import { isNextRollLocked, isNextRollVisible, rollStatus } from '../core/rules';
 import { canEnter, EXIT_REACH, exitOf, findSafeSpot, listActors, listVisitables, passageTo, toGround, visitPlace, wayTo, type Actor, type Visitable } from '../core/spots';
+import type { PictureName } from '../core/names';
 import type { AvatarLook, Look, PieceSheet, PlaceSheet, Point, Spot, UnrollShow as ShowSheet } from '../core/sheets';
 import { buildStreetGraph, findRoute, sampleStreet } from '../core/streets';
 import { CITY_AVATAR_SCALE, createAvatar, DEFAULT_LOOK, ROOM_AVATAR_SCALE, type Avatar } from './avatar';
@@ -80,7 +81,7 @@ interface Actors {
   traffic: Traffic[];
   cast: Cast;
   palette: Palette;
-  room: { place: PlaceSheet; view: PlaceView } | null;
+  room: { place: PlaceSheet; view: PlaceView; picture: PictureName } | null;
 }
 
 interface PreparedCity {
@@ -122,7 +123,7 @@ const isSameSpot = (first: Spot, second: Spot) => first.area === second.area && 
  * `goTo` walks on the ground where the player is, the city, a room or a balcony; `travelTo` also goes through the doors and up and down the stairs, waits for a curtain already closed, and ends when the player steers. `travelled` tells that such a trip has reached its spot, the same object given to `travelTo`; it never comes for a trip that ended earlier. `enter` takes the first passage on the way to an area, and `leave` goes from any part of a place back to the city. Both close a curtain with the `curtain` event, change the ground and open it again; the stairs between a room and its balcony have no curtain, because the player is seen climbing, and the spot changes only at their end. With the calm setting every passage is immediate. Walking on the doormat of a room leaves it.
  * `unroll` plays the show of a piece that the game has just opened: `unrolling` tells that it starts and `unrolled` that it is over, also when something interrupts it. Nobody moves meanwhile. With the calm setting the piece is open at once. `skipShow`, or a tap, ends the show at once, with the camera back on the player, but only when the contents of the piece are already up; before that it does nothing.
  * When every piece is open the roll of the next one waits to the north of the town: it appears at the end of the last show.
- * `previewPlayer` shows the player standing in a close-up, with the look it is given, until it is called with `null`: then the view, the pose and the look of the game come back. Meanwhile nobody walks and taps do nothing, and the city stays drawn behind. Calls with other looks only redraw the body of the player. The look of `game.state.player` is followed by the world: when it changes, the player is redrawn at the next frame. `turnPreview` turns the previewed player to an angle in radians (0 = facing the camera) and does nothing when no preview is on.
+ * `previewPlayer` shows the player standing in a close-up, with the look it is given, until it is called with `null`: then the view, the pose and the look of the game come back. Meanwhile nobody walks and taps do nothing, and the city stays drawn behind. Calls with other looks only redraw the body of the player. The look of `game.state.player` is followed by the world: when it changes, the player is redrawn at the next frame. So is `game.state.picture`: the inside of the place is built again with it, and the player stays where it is. `turnPreview` turns the previewed player to an angle in radians (0 = facing the camera) and does nothing when no preview is on.
  * `holdCast` keeps the residents and the objects of this moment in the scene while the stories go on, until it is called with false. They are only drawn: `visitables` follows the stories, and nothing is saved.
  * `project` gives the point of the screen where a spot is seen at a height; for a spot behind the camera the point is on the side where the spot is, but not at its true distance.
  * `visitables` is what the player can visit now, with the look in force: `changed` tells that it is a new list.
@@ -416,6 +417,22 @@ export async function createWorld(
 
   const listRolls = ({ rolls, nextRoll }: Actors) => [...rolls.values(), ...(nextRoll ? [nextRoll] : [])];
 
+  function buildRoom(place: PlaceSheet, palette: Palette): NonNullable<Actors['room']> {
+    const { picture } = game.state;
+    const roomView = createPlaceView(place, palette, lookoutPieces(game.state, catalog), picture);
+    roomView.setLook(look);
+    scene.add(roomView.root);
+    return { place, view: roomView, picture };
+  }
+
+  function followPicture(): void {
+    const room = actors?.room;
+    if (!actors || !room || room.picture === game.state.picture) return;
+    room.view.close();
+    actors.room = buildRoom(room.place, actors.palette);
+    stage.refreshShadows();
+  }
+
   function showGround(): void {
     if (!actors) return;
     const place = placeAround();
@@ -424,12 +441,7 @@ export async function createWorld(
       actors.room.view.close();
       actors.room = null;
     }
-    if (place && !actors.room) {
-      const roomView = createPlaceView(place, actors.palette, lookoutPieces(game.state, catalog));
-      roomView.setLook(look);
-      scene.add(roomView.root);
-      actors.room = { place, view: roomView };
-    }
+    if (place && !actors.room) actors.room = buildRoom(place, actors.palette);
     for (const { root } of [...actors.cities, ...listRolls(actors), ...actors.traffic]) root.visible = !place;
     actors.avatar.setScale(place || previewedLook ? ROOM_AVATAR_SCALE : CITY_AVATAR_SCALE);
     updateLight(actors);
@@ -842,6 +854,7 @@ export async function createWorld(
     frame(ms) {
       followLook();
       followPlayerLook();
+      followPicture();
       if (!isReady || !actors) return;
       if (!show && !isEveryPieceDrawn(actors)) {
         rebuild();

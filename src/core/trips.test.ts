@@ -122,10 +122,10 @@ describe.each(cases.filter(({ name }) => name === 'a room'))('trips at home at $
   };
   const frontsIn = (area: string) => homeVisitables.map(({ front }) => front).filter((front) => front.area === area);
 
-  it('go from the entry to the wardrobe, the television and the stairs, and between them', () => {
+  it('go from the entry to the wardrobe, the television, the picture and the stairs, and between them', () => {
     const trips = walkBetween(false, [home.interior!.entry, exitOf(home), ...frontsIn('home')]);
 
-    expect(trips).toHaveLength(20);
+    expect(trips).toHaveLength(30);
     expect(notArrived(trips)).toEqual([]);
   });
 

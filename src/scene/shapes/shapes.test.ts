@@ -1,6 +1,6 @@
 import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { SHAPE_NAMES, SLOT_NAMES } from '../../core/names';
+import { PICTURE_NAMES, SHAPE_NAMES, SLOT_NAMES } from '../../core/names';
 import type { Crown, ShapeName, SlotName } from '../../core/sheets';
 import { bakeParts } from '../bake';
 import { CARPET_THICKNESS } from '../ground';
@@ -27,6 +27,7 @@ const VARIANTS: Partial<Record<ShapeName, string[]>> = {
   screen: ['hung', 'lit'],
   projector: ['plugged', 'on'],
   'cinema-chairs': ['rows'],
+  'picture-frame': [...PICTURE_NAMES],
 };
 const LABELLED: ShapeName[] = ['house', 'friend-house', 'television', 'lunch-basket', 'videotape', 'tower', 'blackboard'];
 const MAX_TRIANGLES = 6000;
@@ -73,7 +74,7 @@ describe('shapes', () => {
     expect(fill.getAttribute('position').count / 3).toBe(triangleCount(parts.filter(({ sign }) => !sign)));
   });
 
-  it.each(SHAPE_NAMES)('stands %s on the ground, around its centre', (name) => {
+  it.each(SHAPE_NAMES.filter((name) => name !== 'picture-frame'))('stands %s on the ground, around its centre', (name) => {
     const { min, max } = boundsOf(shapes[name]({ crown: 'green', label: 'Prova' }));
     const ground = name === 'roll' ? -CARPET_THICKNESS : 0;
 
@@ -89,6 +90,16 @@ describe('shapes', () => {
   it.each(LABELLED)('writes on %s only the text it receives', (name) => {
     expect(signsOf(shapes[name]({ crown: 'green', variant: 'lived-in', label: 'Prova' }))).toEqual(['Prova']);
     expect(signsOf(shapes[name]({ crown: 'green', variant: 'lived-in' }))).toEqual([]);
+  });
+
+  it.each(PICTURE_NAMES)('hangs the %s picture in front of the wall, narrow enough for the space beside the stairs', (variant) => {
+    const { min, max } = boundsOf(shapes['picture-frame']({ crown: 'green', variant }));
+
+    expect((min.y + max.y) / 2).toBeCloseTo(2.5, 1);
+    expect(max.x - min.x).toBeLessThanOrEqual(1.1);
+    expect(Math.abs(min.x + max.x)).toBeLessThan(0.01);
+    expect(min.z).toBeGreaterThan(-0.75);
+    expect(max.z).toBeLessThan(0);
   });
 
   it('lights the windows of a friend house only when somebody lives there', () => {
@@ -246,7 +257,7 @@ describe('shapes', () => {
 
   it('shows the city and the photos in the same colours all year round', () => {
     const seasonal: SlotName[] = ['grass', 'leaves', 'leaves-dark', 'leaves-light'];
-    const pictures = [...['city-view', 'home-city-view'].map((variant) => shapes['tv-set']({ crown: 'snow', variant })), shapes['photo-wall']({ crown: 'snow', variant: 'with-photos' }), shapes['city-poster']({ crown: 'snow' }), shapes.screen({ crown: 'snow', variant: 'lit' })];
+    const pictures = [...['city-view', 'home-city-view'].map((variant) => shapes['tv-set']({ crown: 'snow', variant })), shapes['photo-wall']({ crown: 'snow', variant: 'with-photos' }), shapes['city-poster']({ crown: 'snow' }), shapes.screen({ crown: 'snow', variant: 'lit' }), ...PICTURE_NAMES.map((variant) => shapes['picture-frame']({ crown: 'snow', variant }))];
 
     expect(pictures.flatMap((parts) => seasonal.filter((slot) => slotsOf(parts).has(slot)))).toEqual([]);
   });

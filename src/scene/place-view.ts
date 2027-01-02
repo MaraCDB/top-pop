@@ -1,6 +1,7 @@
 import { BufferGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, type Material } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { listZones, roomSize, USUAL_ROOM } from '../core/areas';
+import { DEFAULT_PICTURE, type PictureName } from '../core/names';
 import type { Crown, LightLook, Look, PlaceSheet, Point, RoomSize, SceneNode, ShapeName } from '../core/sheets';
 import { DOORMAT, exitOf } from '../core/spots';
 import { bakeParts } from './bake';
@@ -140,9 +141,9 @@ function frontParts({ front, floor, radius, facade }: ToyStyle, { width, depth }
 
 /**
  * Prepares the inside of a place, the room and its balcony, as a toy case of the size of the room that opens: `open` closes it and lets `animate` lower the facade, which becomes the floor, and then raise the furniture; `close` takes it off the scene and throws it away.
- * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true. `lightFor` gives the light of a look as it is inside, where the lamps of the place can make the night warmer. `pieces` tells how the pieces of the city are, for a place from which they can be seen.
+ * The root stands so that the coordinates of the room are the ones of the scene. `animate` tells whether the picture has changed; the player can move when `isOpen` is true. `lightFor` gives the light of a look as it is inside, where the lamps of the place can make the night warmer. `pieces` tells how the pieces of the city are, for a place from which they can be seen. `picture` is the one shown by a picture frame.
  */
-export function createPlaceView(place: PlaceSheet, palette: Palette, pieces: LookoutPiece[] = []): PlaceView {
+export function createPlaceView(place: PlaceSheet, palette: Palette, pieces: LookoutPiece[] = [], picture: PictureName = DEFAULT_PICTURE): PlaceView {
   const style = VARIANT_STYLES[place.variant ?? ''] ?? SHAPE_STYLES[place.shape] ?? PLAIN_STYLE;
   const nodes = listZones(place).flatMap((zone) => zone.nodes.map((node) => ({ node, isBalcony: zone.isBalcony })));
   const size = roomSize(place);
@@ -184,7 +185,7 @@ export function createPlaceView(place: PlaceSheet, palette: Palette, pieces: Loo
   }
 
   function bakeNode({ id, shape, x, z, angle = 0, scale = 1, color, label, variant }: SceneNode, height: number): BakedNode | null {
-    const parts = shapes[shape]({ color, label, variant: variants?.[id] ?? variant, crown });
+    const parts = shapes[shape]({ color, label, variant: shape === 'picture-frame' ? picture : variants?.[id] ?? variant, crown });
     if (parts.length === 0) return null;
     placeParts(parts, placement([x, FLOOR_SURFACE / 2 + height, z], [0, angle, 0], [scale, scale, scale]));
     return { ...bakeParts(parts), signs: parts.filter(({ sign }) => sign) };

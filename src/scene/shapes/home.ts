@@ -1,6 +1,8 @@
-import { Shape, Vector2, type BufferGeometry } from 'three';
+import { CircleGeometry, PlaneGeometry, Shape, ShapeGeometry, Vector2, type BufferGeometry } from 'three';
+import type { PictureName } from '../../core/names';
+import { repairPicture } from '../../core/pictures';
 import type { SlotName } from '../../core/sheets';
-import { ball, blob, box, extrude, mat, part, placement, placeParts, SIDES, slab, star, tube, TURNED_TO_FRONT, type Part, type ShapeBuilder } from '../kit';
+import { ball, blob, box, extrude, frame, mat, part, placement, placeParts, SIDES, slab, star, tube, TURNED_TO_FRONT, type Part, type ShapeBuilder } from '../kit';
 import { cityFromAbove, shopTelevision } from './video-shop';
 
 const STEPS = 10;
@@ -106,6 +108,75 @@ export const houseDoor: ShapeBuilder = () =>
       part(box(1.5, 0.06, 0.45, 0.02, 1), 'yellow', [0, 0.07, 0.75], { flat: true }),
     ],
     placement([0, 0, -0.6]),
+  );
+
+const PICTURE_LAYER = 0.01;
+const STREET = -0.35;
+const PINES = [
+  { x: -0.27, height: 0.34 },
+  { x: -0.06, height: 0.42 },
+  { x: 0.17, height: 0.3 },
+];
+const BUILDINGS: { x: number; width: number; height: number; wall: SlotName; roof: SlotName }[] = [
+  { x: -0.29, width: 0.22, height: 0.34, wall: 'teal', roof: 'red' },
+  { x: -0.03, width: 0.24, height: 0.46, wall: 'coral', roof: 'purple-dark' },
+  { x: 0.27, width: 0.28, height: 0.28, wall: 'purple', roof: 'orange' },
+];
+
+const painted = (geometry: BufferGeometry, slot: SlotName, x: number, y: number, layer: number): Part =>
+  part(geometry, slot, [x, y, layer * PICTURE_LAYER], { flat: true });
+
+const rectangle = (width: number, height: number, slot: SlotName, x: number, y: number, layer: number): Part =>
+  painted(new PlaneGeometry(width, height), slot, x, y, layer);
+
+const disc = (radius: number, slot: SlotName, x: number, y: number, layer: number, arc = Math.PI * 2): Part =>
+  painted(new CircleGeometry(radius, 16, 0, arc), slot, x, y, layer);
+
+const triangle = (width: number, height: number, slot: SlotName, x: number, base: number, layer: number): Part =>
+  painted(new ShapeGeometry(new Shape([new Vector2(-width / 2, 0), new Vector2(width / 2, 0), new Vector2(0, height)])), slot, x, base, layer);
+
+const canvasOf = (slot: SlotName): Part => rectangle(0.94, 0.74, slot, 0, 0, 0);
+
+const PICTURES: Record<PictureName, () => Part[]> = {
+  wood: () => [
+    canvasOf('glass'),
+    disc(0.08, 'yellow', 0.31, 0.21, 1),
+    rectangle(0.94, 0.22, 'green', 0, -0.26, 2),
+    ...PINES.flatMap(({ x, height }) => [
+      rectangle(0.05, 0.12, 'wood', x, -0.18, 3),
+      triangle(height * 0.6, height * 0.7, 'teal-dark', x, -0.14, 4),
+      triangle(height * 0.46, height * 0.65, 'teal', x, -0.14 + height * 0.35, 5),
+    ]),
+  ],
+  beach: () => [
+    canvasOf('glass'),
+    disc(0.08, 'yellow', -0.27, 0.21, 1),
+    rectangle(0.94, 0.24, 'blue', 0, -0.06, 1),
+    rectangle(0.14, 0.02, 'white', -0.2, -0.03, 2),
+    rectangle(0.14, 0.02, 'white', -0.02, -0.11, 2),
+    rectangle(0.94, 0.2, 'sand', 0, -0.27, 3),
+    rectangle(0.025, 0.32, 'wood', 0.18, -0.12, 4),
+    disc(0.2, 'coral', 0.18, 0.02, 5, Math.PI),
+    triangle(0.12, 0.2, 'white', 0.18, 0.02, 6),
+  ],
+  city: () => [
+    canvasOf('butter'),
+    disc(0.07, 'orange', 0.26, 0.2, 1),
+    ...BUILDINGS.flatMap(({ x, width, height, wall, roof }) => [
+      rectangle(width, height, wall, x, STREET + height / 2, 2),
+      triangle(width + 0.04, 0.12, roof, x, STREET + height, 3),
+      ...SIDES.flatMap((side) => [0.09, 0.2].map((rise) => rectangle(0.05, 0.06, 'white', x + side * width * 0.22, STREET + rise, 3))),
+    ]),
+  ],
+};
+
+export const pictureFrame: ShapeBuilder = ({ variant }) =>
+  placeParts(
+    [
+      part(frame({ width: 1.08, height: 0.88, radius: 0.1 }, { width: 0.9, height: 0.7, radius: 0.04 }, 0.12), 'wood'),
+      ...PICTURES[repairPicture(variant)](),
+    ],
+    placement([0, 2.5, -0.6]),
   );
 
 export const staircase: ShapeBuilder = () => {

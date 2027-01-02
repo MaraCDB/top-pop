@@ -433,6 +433,7 @@ describe('the home with a balcony', () => {
     expect(inside.map(({ id, front, leadsTo, isNeeded }) => [id, front.area, leadsTo, isNeeded])).toEqual([
       ['wardrobe', 'home', undefined, undefined],
       ['home-television', 'home', undefined, undefined],
+      ['home-picture', 'home', undefined, undefined],
       ['home-stairs', 'home', 'home-balcony', undefined],
       ['home-stairs-down', 'home-balcony', 'home', undefined],
     ]);

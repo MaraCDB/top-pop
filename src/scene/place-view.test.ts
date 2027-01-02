@@ -2,6 +2,7 @@ import { Box3, Color, Group, Mesh, MeshBasicMaterial, Scene, Texture, Vector3 } 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../app/catalog';
 import { BASE_LOOK, layersFor, resolveLook } from '../core/look';
+import { DEFAULT_PICTURE, PICTURE_NAMES, type PictureName } from '../core/names';
 import type { PlaceSheet, RoomSize } from '../core/sheets';
 import { newGame } from '../core/state';
 import { tinyCatalog } from '../test/tiny-catalog';
@@ -27,8 +28,8 @@ const warmth = (sunColor: string) => {
 };
 const lookWith = (variants: Record<string, string>) => ({ ...BASE_LOOK, variants });
 
-function build(place: PlaceSheet = park, pieces?: LookoutPiece[]) {
-  const view = createPlaceView(place, createPalette(), pieces);
+function build(place: PlaceSheet = park, pieces?: LookoutPiece[], picture?: PictureName) {
+  const view = createPlaceView(place, createPalette(), pieces, picture);
   view.setLook(BASE_LOOK);
   const [hinge, inside] = view.root.children.filter((child): child is Group => child instanceof Group);
   return { view, hinge, inside };
@@ -159,10 +160,27 @@ describe('createPlaceView', () => {
     it('has a solid to tap for the things of the room and of the balcony, each on its floor', () => {
       const { view } = build(home);
 
-      expect(view.bodies.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-stairs', 'home-stairs-down']);
-      for (const id of ['wardrobe', 'home-television', 'home-stairs'])expect(boxOf(view, id).min.y, id).toBeLessThan(0.4);
+      expect(view.bodies.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-picture', 'home-stairs', 'home-stairs-down']);
+      for (const id of ['wardrobe', 'home-television', 'home-stairs']) expect(boxOf(view, id).min.y, id).toBeLessThan(0.4);
       expect(boxOf(view, 'home-stairs').max.y).toBeGreaterThanOrEqual(BALCONY_HEIGHT);
       expect(boxOf(view, 'home-stairs-down').min.y).toBeGreaterThan(BALCONY_HEIGHT - 0.4);
+    });
+
+    it('has a solid for the frame', () => {
+      const { view } = build(home);
+
+      expect(view.bodies.map(({ id }) => id)).toContain('home-picture');
+      expect(boxOf(view, 'home-picture').min.y).toBeGreaterThan(1.5);
+    });
+
+    it('draws the chosen picture in the frame', () => {
+      const coloursOf = (picture?: PictureName) => {
+        const { geometry } = build(home, undefined, picture).view.bodies.find(({ id }) => id === 'home-picture')!.mesh;
+        return Array.from(geometry.getAttribute('uv').array).join();
+      };
+
+      expect(new Set(PICTURE_NAMES.map(coloursOf)).size).toBe(PICTURE_NAMES.length);
+      expect(coloursOf()).toBe(coloursOf(DEFAULT_PICTURE));
     });
 
     it('is drawn again with the night, when its lamps light up and the light is warmer', () => {

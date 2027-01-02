@@ -6,7 +6,7 @@ import { friendHouse, house, tower } from './buildings';
 import { cinemaChairs, extensionLead, projector, screen } from './cinema';
 import { fishingRod, fishingShop } from './fishing';
 import { flowerBench, flowerBuckets, flowerShelf, leafyPlant, wateringCan } from './flower-shop';
-import { houseDoor, staircase, stairsDown, tvSet, wardrobe } from './home';
+import { houseDoor, pictureFrame, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
 import { cityPoster, directorsChair, flavourPoster, iceCreamLamp, leafRug, miniKiosk, smallLantern, tapeStack, towerModel } from './prizes';
@@ -100,6 +100,7 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'cinema-chairs': cinemaChairs,
   'extension-lead': extensionLead,
   'directors-chair': directorsChair,
+  'picture-frame': pictureFrame,
 };
 
 const hideable =
@@ -108,6 +109,6 @@ const hideable =
     options.variant === 'hidden' ? [] : build(options);
 
 /**
- * Builds the parts of every shape around the centre of its base, resting on y = 0 and facing +z; the variant `hidden` gives no parts.
+ * Builds the parts of every shape around the centre of its base, resting on y = 0 (what hangs on a wall stays above it) and facing +z; the variant `hidden` gives no parts.
  */
 export const shapes = Object.fromEntries(SHAPE_NAMES.map((name) => [name, hideable(builders[name])])) as Record<ShapeName, ShapeBuilder>;

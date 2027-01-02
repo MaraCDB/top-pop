@@ -34,6 +34,7 @@
           { "text": "A quest’ora il televisore sbadiglia. Anche la sigla si è messa il pigiama.", "when": { "time": "night" } }
         ]
       },
+      { "id": "home-picture", "name": "Quadro", "shape": "picture-frame", "variant": "wood", "x": 4.7, "z": -0.85, "opensPanel": "pictures" },
       { "id": "home-stairs", "name": "Sali sulla balconata", "shape": "staircase", "x": 6.2, "z": 2.4, "block": { "radius": 1.9 }, "leadsTo": "home-balcony" }
     ],
     "balcony": {
