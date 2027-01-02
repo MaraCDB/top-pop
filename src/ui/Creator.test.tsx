@@ -7,16 +7,21 @@ import { Creator } from './Creator';
 
 const { texts } = loadCatalog();
 
-function open(options: { onCancel?: () => void } = {}) {
+const WHOLE_CAT = ['cat-head', 'cat-body', 'cat-back'];
+
+function open({ pieces = [], ...options }: { onCancel?: () => void; pieces?: string[] } = {}) {
   const controls = createControls();
   const onPreview = vi.fn();
   const onDone = vi.fn();
   const onTurn = vi.fn();
-  render(<Creator texts={texts} controls={controls} initial={null} onPreview={onPreview} onTurn={onTurn} onDone={onDone} {...options} />);
+  render(<Creator texts={texts} controls={controls} pieces={pieces} initial={null} onPreview={onPreview} onTurn={onTurn} onDone={onDone} {...options} />);
   return { controls, onPreview, onDone, onTurn };
 }
 
 const choose = (text: string) => fireEvent.click(screen.getByRole('button', { name: text }));
+const tabNames = () => [...document.querySelectorAll('.creator-tab')].map((tab) => tab.textContent);
+const heading = (text: string) => screen.queryByRole('heading', { name: text });
+const optionsUnder = (text: string) => within(heading(text)!.parentElement!).getAllByRole('button').map((button) => button.textContent);
 const stage = () => document.querySelector('.creator-stage')!;
 const press = (controls: ReturnType<typeof createControls>, key: 'Escape' | 'ArrowRight') =>
   act(() => {
@@ -89,6 +94,69 @@ describe('Creator', () => {
     expect(onDone).toHaveBeenCalledWith({ name: cleanName('<b>Ciao</b>'), look: expect.objectContaining({ topShape: 'tshirt', bottomShape: 'trousers', headPiece: 'none', bodyPiece: 'none', backPiece: 'none' }) });
   });
 
+  it('has the three tabs of phase 1 and no costumes tab without pieces', () => {
+    open({ pieces: ['cat-head', 'cat-back'] });
+
+    expect(tabNames()).toEqual([texts['creator-tab-body'], texts['creator-tab-clothes'], texts['creator-tab-accessories']]);
+  });
+
+  it('adds the costumes tab once a whole animal is owned', () => {
+    open({ pieces: WHOLE_CAT });
+
+    expect(tabNames()).toEqual([texts['creator-tab-body'], texts['creator-tab-clothes'], texts['creator-tab-accessories'], texts['creator-tab-costumes']]);
+    expect(screen.getByRole('button', { name: texts['creator-tab-costumes'] }).querySelector('svg[aria-hidden="true"]')!.childElementCount).toBeGreaterThan(0);
+  });
+
+  it('puts the whole cat on with one tap on its card', () => {
+    const { onPreview } = open({ pieces: WHOLE_CAT });
+
+    choose(texts['creator-tab-costumes']);
+    const card = screen.getByRole('button', { name: texts['animal-cat'] });
+    expect(card.getAttribute('aria-pressed')).toBe('false');
+    choose(texts['animal-cat']);
+    expect(onPreview).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ headPiece: 'cat', bodyPiece: 'cat', backPiece: 'cat' }));
+    expect(card.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('lists only the pieces owned in the head, body and back rows', () => {
+    open({ pieces: WHOLE_CAT });
+
+    choose(texts['creator-tab-clothes']);
+    expect(optionsUnder(texts['creator-body-piece'])).toEqual([texts['body-piece-none'], texts['body-piece-cat']]);
+    choose(texts['creator-tab-accessories']);
+    expect(optionsUnder(texts['creator-head-piece'])).toEqual([texts['head-piece-none'], texts['head-piece-cat']]);
+    expect(optionsUnder(texts['creator-back-piece'])).toEqual([texts['back-piece-none'], texts['back-piece-cat']]);
+  });
+
+  it('hides a row when no piece of that place is owned', () => {
+    open({ pieces: ['cat-head'] });
+
+    choose(texts['creator-tab-clothes']);
+    expect(heading(texts['creator-top'])).toBeTruthy();
+    expect(heading(texts['creator-body-piece'])).toBeNull();
+    expect(screen.queryByRole('button', { name: texts['body-piece-cat'] })).toBeNull();
+    choose(texts['creator-tab-accessories']);
+    expect(heading(texts['creator-head-piece'])).toBeTruthy();
+    expect(heading(texts['creator-back-piece'])).toBeNull();
+  });
+
+  it('mixes a piece of one animal with others', () => {
+    const { onPreview } = open({ pieces: ['cat-head'] });
+
+    choose(texts['creator-tab-accessories']);
+    choose(texts['head-piece-cat']);
+    expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ headPiece: 'cat', bodyPiece: 'none', backPiece: 'none' }));
+  });
+
+  it('saves the pieces with Fatto', () => {
+    const { onDone } = open({ pieces: WHOLE_CAT });
+
+    choose(texts['creator-tab-costumes']);
+    choose(texts['animal-cat']);
+    choose(texts['creator-done']);
+    expect(onDone).toHaveBeenCalledWith({ name: 'Pop', look: expect.objectContaining({ headPiece: 'cat', bodyPiece: 'cat', backPiece: 'cat' }) });
+  });
+
   it('turns an empty name into Pop', () => {
     const { onDone } = open();
 
@@ -99,7 +167,7 @@ describe('Creator', () => {
   it('starts from the player already made and gives the same look back', () => {
     const look = { skin: '#6b3f2a', hairStyle: 'long', hairColor: '#c39bff', top: '#ef4f3c', bottom: '#ffffff', accessory: 'none', topShape: 'shirt', bottomShape: 'dungarees', headPiece: 'cat' } as const;
     const onDone = vi.fn();
-    render(<Creator texts={texts} controls={createControls()} initial={{ name: 'Anna', look }} onPreview={vi.fn()} onTurn={vi.fn()} onDone={onDone} />);
+    render(<Creator texts={texts} controls={createControls()} pieces={[]} initial={{ name: 'Anna', look }} onPreview={vi.fn()} onTurn={vi.fn()} onDone={onDone} />);
 
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Anna');
     expect(screen.getByRole('button', { name: texts['hair-long'] }).getAttribute('aria-pressed')).toBe('true');

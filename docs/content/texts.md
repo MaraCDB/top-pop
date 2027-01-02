@@ -840,6 +840,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `creator-tab-body`: Corpo
 - `creator-tab-clothes`: Vestiti
 - `creator-tab-accessories`: Accessori
+- `creator-tab-costumes`: Travestimenti
 - `creator-done`: Fatto
 - `creator-name`: Come ti chiami?
 - `creator-turn-left`: Gira a sinistra
@@ -850,6 +851,9 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `creator-top`: Sopra
 - `creator-bottom`: Sotto
 - `creator-accessory`: Accessorio
+- `creator-head-piece`: Testa
+- `creator-body-piece`: Tuta
+- `creator-back-piece`: Dorso
 - `clothes-color-ffc629`: Giallo
 - `clothes-color-ef4f3c`: Rosso
 - `clothes-color-16918d`: Verde acqua

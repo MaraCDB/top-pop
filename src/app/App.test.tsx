@@ -1692,6 +1692,16 @@ describe('App', () => {
       expect(wardrobeButton()).toBeTruthy();
     });
 
+    it('offers the costumes of the pieces taken and previews the whole animal', async () => {
+      game.change((state) => ({ ...state, wardrobe: { ...state.wardrobe, pieces: ['cat-head', 'cat-body', 'cat-back'] } }));
+      await openFromWardrobe();
+
+      fireEvent.click(screen.getByRole('button', { name: texts['creator-tab-costumes'] }));
+      fireEvent.click(screen.getByRole('button', { name: texts['animal-cat'] }));
+
+      expect(lastPreview()).toMatchObject({ headPiece: 'cat', bodyPiece: 'cat', backPiece: 'cat' });
+    });
+
     it('turns the player in the close-up with the round buttons, without touching the saved state', async () => {
       await openFromWardrobe();
       const before = game.state;

@@ -1395,6 +1395,23 @@ nav button {
   stroke-linejoin: round;
 }
 
+.creator-tabs-stacked {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.creator-tabs-stacked .creator-tab {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 2px;
+  font-size: 12px;
+}
+
+.creator-costumes {
+  padding-top: 10px;
+}
+
 .creator-choice {
   min-height: 44px;
   padding: 4px 12px;

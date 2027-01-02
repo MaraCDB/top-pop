@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { AVATAR_OPTIONS, DEFAULT_OPTIONAL_LOOK } from '../core/names';
+import { AVATAR_OPTIONS, DEFAULT_OPTIONAL_LOOK, DEFAULT_PIECE, type Animal, type PiecePlace } from '../core/names';
 import type { AvatarLook, Catalog, Point } from '../core/sheets';
 import { cleanName, NAME_MAX_LENGTH } from '../core/state';
+import { completeAnimals, pieceId } from '../core/tickets';
 import { DEFAULT_LOOK } from '../scene/avatar';
 import { PanelButton } from './PanelButton';
 import type { PanelControls } from './PanelFrame';
 
-type Field = 'skin' | 'hairStyle' | 'hairColor' | 'accessory' | 'topShape' | 'top' | 'bottomShape' | 'bottom';
+type Field = 'skin' | 'hairStyle' | 'hairColor' | 'accessory' | 'topShape' | 'top' | 'bottomShape' | 'bottom' | 'headPiece' | 'bodyPiece' | 'backPiece';
 type Player = { name: string; look: AvatarLook };
 
 const TURN_STEP = Math.PI / 4;
@@ -15,6 +16,7 @@ const RADIANS_PER_PIXEL = 0.01;
 interface Row {
   field: Field;
   names: string;
+  place?: PiecePlace;
 }
 
 interface Section {
@@ -26,6 +28,7 @@ interface CreatorProps {
   texts: Catalog['texts'];
   controls: PanelControls;
   initial: Player | null;
+  pieces: readonly string[];
   onPreview: (look: AvatarLook) => void;
   onTurn: (angle: number) => void;
   onDone: (player: Player) => void;
@@ -36,6 +39,7 @@ const TABS = [
   { id: 'body', text: 'creator-tab-body' },
   { id: 'clothes', text: 'creator-tab-clothes' },
   { id: 'accessories', text: 'creator-tab-accessories' },
+  { id: 'costumes', text: 'creator-tab-costumes' },
 ] as const;
 
 const TAB_ICONS = {
@@ -52,6 +56,12 @@ const TAB_ICONS = {
       <circle cx="6.8" cy="13.5" r="3.8" />
       <circle cx="17.2" cy="13.5" r="3.8" />
       <path d="M10.6 13.2c.9-.7 1.9-.7 2.8 0M3 13.2 2 9.5M21 13.2l1-3.7" />
+    </>
+  ),
+  costumes: (
+    <>
+      <path d="M4.5 11 4 3.5 9.5 7c1.6-.4 3.4-.4 5 0L20 3.5 19.5 11c.3.8.5 1.7.5 2.5 0 4-3.6 7-8 7s-8-3-8-7c0-.8.2-1.7.5-2.5z" />
+      <path d="M9 12v.6M15 12v.6M10.8 15h2.4L12 16.3zM12 16.5v1" />
     </>
   ),
 } as const;
@@ -77,19 +87,29 @@ const SECTIONS = {
         { field: 'bottom', names: 'clothes-color' },
       ],
     },
+    { title: 'creator-body-piece', rows: [{ field: 'bodyPiece', names: 'body-piece', place: 'body' }] },
   ],
-  accessories: [{ title: 'creator-accessory', rows: [{ field: 'accessory', names: 'accessory' }] }],
+  accessories: [
+    { title: 'creator-accessory', rows: [{ field: 'accessory', names: 'accessory' }] },
+    { title: 'creator-head-piece', rows: [{ field: 'headPiece', names: 'head-piece', place: 'head' }] },
+    { title: 'creator-back-piece', rows: [{ field: 'backPiece', names: 'back-piece', place: 'back' }] },
+  ],
 } satisfies Record<string, Section[]>;
+
+function optionsOf({ field, place }: Row, pieces: readonly string[]): readonly string[] {
+  const options: readonly string[] = AVATAR_OPTIONS[field];
+  return place ? options.filter((option) => option === DEFAULT_PIECE || pieces.includes(pieceId(option as Animal, place))) : options;
+}
 
 interface OptionRowProps {
   texts: Catalog['texts'];
   row: Row;
+  options: readonly string[];
   current: string;
   onPick: (option: string) => void;
 }
 
-function OptionRow({ texts, row, current, onPick }: OptionRowProps) {
-  const options: readonly string[] = AVATAR_OPTIONS[row.field];
+function OptionRow({ texts, row, options, current, onPick }: OptionRowProps) {
   const isSwatch = options[0].startsWith('#');
   const nameOf = (option: string) => texts[`${row.names}-${option.replace('#', '')}`];
   return (
@@ -123,7 +143,7 @@ const TurnIcon = () => (
  * The panel where the player writes a name and chooses how the character looks. Every change of the look goes to `onPreview` while it stays a draft; "Fatto" hands name and look to `onDone`. Without `initial` it starts from the usual look and an empty name. Escape and B call `onCancel`, if there is one.
  * Dragging over the free part of the screen or pressing one of the two round buttons turns the character: `onTurn` gets the angle in radians, 0 facing the player. Arrows move the focus, Enter and A press the button that has it.
  */
-export function Creator({ texts, controls, initial, onPreview, onTurn, onDone, onCancel }: CreatorProps) {
+export function Creator({ texts, controls, initial, pieces, onPreview, onTurn, onDone, onCancel }: CreatorProps) {
   const panel = useRef<HTMLDivElement>(null);
   const latestCancel = useRef(onCancel);
   latestCancel.current = onCancel;
@@ -132,9 +152,11 @@ export function Creator({ texts, controls, initial, onPreview, onTurn, onDone, o
   const [look, setLook] = useState<AvatarLook>(() => ({ ...DEFAULT_OPTIONAL_LOOK, ...(initial?.look ?? DEFAULT_LOOK) }));
   const [name, setName] = useState(initial?.name ?? '');
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('body');
+  const animals = completeAnimals(pieces);
+  const tabs = TABS.filter(({ id }) => id !== 'costumes' || animals.length > 0);
 
-  function choose(field: Field, option: string): void {
-    const next = { ...look, [field]: option } as AvatarLook;
+  function wear(changes: Partial<Record<Field, string>>): void {
+    const next = { ...look, ...changes } as AvatarLook;
     setLook(next);
     onPreview(next);
   }
@@ -192,8 +214,8 @@ export function Creator({ texts, controls, initial, onPreview, onTurn, onDone, o
         </PanelButton>
       </div>
       <div ref={panel} class="creator-panel">
-        <div class="creator-tabs">
-          {TABS.map(({ id, text }) => (
+        <div class={tabs.length > 3 ? 'creator-tabs creator-tabs-stacked' : 'creator-tabs'}>
+          {tabs.map(({ id, text }) => (
             <PanelButton key={id} look="creator-tab" isPressed={tab === id} onTap={() => setTab(id)}>
               <svg class="creator-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
                 {TAB_ICONS[id]}
@@ -203,14 +225,34 @@ export function Creator({ texts, controls, initial, onPreview, onTurn, onDone, o
           ))}
         </div>
         <div class="creator-content">
-          {SECTIONS[tab].map(({ title, rows }) => (
-            <section key={title} class="creator-section">
-              <h3>{texts[title]}</h3>
-              {rows.map((row) => (
-                <OptionRow key={row.field} texts={texts} row={row} current={look[row.field] as string} onPick={(option) => choose(row.field, option)} />
+          {tab === 'costumes' ? (
+            <div class="creator-row creator-costumes">
+              {animals.map((animal) => (
+                <PanelButton
+                  key={animal}
+                  look="creator-choice"
+                  isPressed={look.headPiece === animal && look.bodyPiece === animal && look.backPiece === animal}
+                  onTap={() => wear({ headPiece: animal, bodyPiece: animal, backPiece: animal })}
+                >
+                  {texts[`animal-${animal}`]}
+                </PanelButton>
               ))}
-            </section>
-          ))}
+            </div>
+          ) : (
+            SECTIONS[tab].map(({ title, rows }: Section) => {
+              const shown = rows.map((row) => ({ row, options: optionsOf(row, pieces) })).filter(({ options }) => options.length > 1);
+              return (
+                shown.length > 0 && (
+                  <section key={title} class="creator-section">
+                    <h3>{texts[title]}</h3>
+                    {shown.map(({ row, options }) => (
+                      <OptionRow key={row.field} texts={texts} row={row} options={options} current={look[row.field] as string} onPick={(option) => wear({ [row.field]: option })} />
+                    ))}
+                  </section>
+                )
+              );
+            })
+          )}
         </div>
         <div class="creator-bar">
           <input

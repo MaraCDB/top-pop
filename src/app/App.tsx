@@ -227,7 +227,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
           </PanelFrame>
         )}
         {screen === 'title' && <TitleScreen texts={texts} controls={controls} onStart={startFromTitle} />}
-        {screen === 'creator' && <Creator texts={texts} controls={controls} initial={game.state.player} onPreview={previewLook} onTurn={turnLook} onDone={finishCreator} onCancel={cancelCreator} />}
+        {screen === 'creator' && <Creator texts={texts} controls={controls} initial={game.state.player} pieces={wardrobe.pieces} onPreview={previewLook} onTurn={turnLook} onDone={finishCreator} onCancel={cancelCreator} />}
         {screen === 'flower-bench' && <FlowerBenchPanel texts={texts} controls={controls} onPlay={playFlowers} onRestart={restartFlowers} onClose={closeCityPanel} />}
         {screen === 'pictures' && <Pictures texts={texts} controls={controls} current={picture} onPick={pickPicture} onClose={closeCityPanel} />}
         {screen === 'laptop' && <Laptop texts={texts} controls={controls} wardrobe={wardrobe} look={game.state.player?.look ?? DEFAULT_LOOK} onPreview={previewLook} onBuy={takePiece} onClose={closeCityPanel} />}
