@@ -62,6 +62,8 @@ Ogni colore ha un nome leggibile. Il nome del personaggio si scrive nella scherm
 
 ## 5. Fase 2: biglietti e travestimenti
 
+Le proposte di questa sezione sono state decise da Mara il 2 gennaio 2027. Il testo aggiornato, con l'ordine dei lavori, è in `2027-01-02-tickets-and-costumes-design.md`: in caso di differenza vale quello.
+
 **Il biglietto.** Si riceve uno alla prima apertura del gioco di ogni giorno, senza fare altro. **[M]** Il giorno cambia a mezzanotte in ora italiana, ovunque sia il giocatore. **[M, letto da Claude come `Europe/Rome`]** I biglietti si mettono da parte, senza limite. **[P]** Si dà solo se il giorno è successivo all'ultimo ritirato, così spostare la data indietro non dà niente. Il primo biglietto arriva alla prima apertura, quindi il primo pezzo si prende dal secondo giorno. "Prima apertura" vuol dire: il gioco si carica, la pagina torna in primo piano dopo una pausa, o a gioco aperto cambia il giorno. In tutti e tre i casi si controlla se il giorno è nuovo. Una frase breve dice che è arrivato un biglietto, ma compare solo quando il giocatore è libero: mai sopra la schermata del personaggio, una storia o il film, e dopo la loro chiusura. **[P]**
 
 **Il portatile.** Sta su una scrivania nella stanza di casa. **[M]** Un tocco apre un pannello con il personaggio che prova il pezzo, il costo e i biglietti che si hanno. Mostra tutti i pezzi, anche quelli che mancano. **[P]** Un pezzo si prende con un tocco, senza conferma e senza rimborso, perché costa poco. **[P]** Un pezzo preso finisce nell'armadio. **[M]**
