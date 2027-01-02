@@ -35,7 +35,7 @@ export interface Part {
 
 export type ColoredPart = Part & { color: string };
 
-export type ShapeBuilder =(options: { color?: SlotName; label?: string; variant?: string; crown: Crown }) => Part[];
+export type ShapeBuilder = (options: { color?: SlotName; label?: string; variant?: string; crown: Crown }) => Part[];
 
 interface RoundedSize {
   width: number;
