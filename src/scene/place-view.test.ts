@@ -159,8 +159,8 @@ describe('createPlaceView', () => {
     it('has a solid to tap for the things of the room and of the balcony, each on its floor', () => {
       const { view } = build(home);
 
-      expect(view.bodies.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-door', 'home-stairs', 'home-stairs-down']);
-      for (const id of ['wardrobe', 'home-television', 'home-door', 'home-stairs']) expect(boxOf(view, id).min.y, id).toBeLessThan(0.4);
+      expect(view.bodies.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-stairs', 'home-stairs-down']);
+      for (const id of ['wardrobe', 'home-television', 'home-stairs'])expect(boxOf(view, id).min.y, id).toBeLessThan(0.4);
       expect(boxOf(view, 'home-stairs').max.y).toBeGreaterThanOrEqual(BALCONY_HEIGHT);
       expect(boxOf(view, 'home-stairs-down').min.y).toBeGreaterThan(BALCONY_HEIGHT - 0.4);
     });

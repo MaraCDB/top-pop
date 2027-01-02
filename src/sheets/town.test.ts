@@ -132,7 +132,7 @@ describe('the town', () => {
     expect(visits.filter(({ front }) => front.area in pieces)).toHaveLength(placesInSight.length + byShape('friend-house').length + 2);
     expect(visits.filter(({ kind, front }) => kind === 'node' && front.area in pieces).filter((visit) => !startsFinale(visit))).toEqual([]);
     expect(visits.filter(({ kind }) => kind === 'next-roll').map(({ line }) => line)).toEqual(['Il prossimo pezzo è ancora in lavorazione.']);
-    expect(visits.filter(isPassage).map(({ id }) => id)).toEqual(expect.arrayContaining(['home', 'park', 'home-door', 'home-stairs', 'home-stairs-down']));
+    expect(visits.filter(isPassage).map(({ id }) => id)).toEqual(expect.arrayContaining(['home', 'park', 'home-stairs', 'home-stairs-down']));
     expect(visits.filter((visit) => ![visit.label, visit.title, ...(isPassage(visit) || startsFinale(visit) ? [] : [visit.line])].every((text) => text?.trim())).map(({ id }) => id)).toEqual([]);
   });
 
@@ -263,7 +263,7 @@ describe('the rooms', () => {
     const [room, balcony] = listZones(places.home);
 
     expect(places.home).toMatchObject({ opens: {}, shape: 'television' });
-    expect(room.nodes.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-door', 'home-stairs']);
+    expect(room.nodes.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-stairs']);
     expect(balcony).toMatchObject({ id: 'home-balcony', nodes: [{ id: 'home-stairs-down', leadsTo: 'home' }] });
   });
 

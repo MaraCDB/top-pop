@@ -19,7 +19,7 @@ describe('areaBehind', () => {
   const areaOf = (id: string) => areaBehind(listVisitables(real, newGame()).find((visitable) => visitable.id === id)!, newGame(), real);
 
   it('is the room of a place, the city beyond the door and the other end of the stairs', () => {
-    expect(['home', 'park', 'home-door', 'home-stairs', 'home-stairs-down'].map(areaOf)).toEqual(['home', 'park', 'town', 'home-balcony', 'home']);
+    expect(['home', 'park', 'home-stairs', 'home-stairs-down'].map(areaOf)).toEqual(['home', 'park', 'home-balcony', 'home']);
   });
 
   it('is nothing for what only shows a sentence', () => {
