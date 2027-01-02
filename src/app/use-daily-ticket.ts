@@ -5,7 +5,7 @@ import type { Game } from './game';
 const DAY_CHECK_MS = 60_000;
 
 /**
- * Collects the ticket of the day when the game loads, when the page becomes visible again and once a minute.
+ * Collects the ticket of the day when the game loads, when the page becomes visible again and once a minute while it is visible.
  * `hasTicket` is true from the arrival of a ticket until `dismiss`.
  */
 export function useDailyTicket(game: Game): { hasTicket: boolean; dismiss: () => void } {
@@ -22,7 +22,7 @@ export function useDailyTicket(game: Game): { hasTicket: boolean; dismiss: () =>
     };
     collect();
     document.addEventListener('visibilitychange', collectWhenVisible);
-    const timer = setInterval(collect, DAY_CHECK_MS);
+    const timer = setInterval(collectWhenVisible, DAY_CHECK_MS);
     return () => {
       document.removeEventListener('visibilitychange', collectWhenVisible);
       clearInterval(timer);

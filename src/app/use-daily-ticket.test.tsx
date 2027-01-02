@@ -75,6 +75,23 @@ describe('useDailyTicket', () => {
     expect(result.current.hasTicket).toBe(false);
   });
 
+  it('waits for the page to be visible when the day changes while it is hidden', () => {
+    clock = new Date('2027-01-02T22:59:30Z');
+    const { game, result } = load();
+    act(() => result.current.dismiss());
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+    clock = new Date('2027-01-02T23:00:30Z');
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(game.state.wardrobe).toMatchObject({ tickets: 1, lastTicketDay: '2027-01-02' });
+    expect(result.current.hasTicket).toBe(false);
+
+    visibility.mockReturnValue('visible');
+    comeBack();
+    expect(game.state.wardrobe).toMatchObject({ tickets: 2, lastTicketDay: '2027-01-03' });
+    expect(result.current.hasTicket).toBe(true);
+  });
+
   it('gives nothing on a second opening the same day', () => {
     load().unmount();
 
