@@ -27,6 +27,7 @@ import { LoadingScreen } from '../ui/LoadingScreen';
 import { NoteButton } from '../ui/MissionNote';
 import { Notice } from '../ui/Notice';
 import { PanelFrame } from '../ui/PanelFrame';
+import { Pictures } from '../ui/Pictures';
 import { Signs } from '../ui/Signs';
 import { StoryPanels } from '../ui/StoryPanels';
 import { TitleScreen } from '../ui/TitleScreen';
@@ -71,6 +72,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
   const [isTitleOpen, setIsTitleOpen] = useState(withTitle);
   const hasPlayer = useGameValue(game, ({ state }) => state.player !== null);
   const isRiding = useGameValue(game, ({ state }) => state.riding);
+  const picture = useGameValue(game, ({ state }) => state.picture);
   const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
   const { isUnrolling, hasNews } = useUnrolling(world);
@@ -115,6 +117,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
   const reload = settle(reloadPage);
   const wakeUp = settle(dismissFailure);
   const closeCityPanel = settle(() => setCityPanel(null));
+  const pickPicture = (picked: GameState['picture']) => game.change((state) => (state.picture === picked ? state : { ...state, picture: picked }));
   const startFromTitle = settle(() => setIsTitleOpen(false));
   const finishCreator = (player: NonNullable<GameState['player']>) =>
     settle(() => {
@@ -214,6 +217,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
         {screen === 'title' && <TitleScreen texts={texts} controls={controls} onStart={startFromTitle} />}
         {screen === 'creator' && <Creator texts={texts} controls={controls} initial={game.state.player} onPreview={previewLook} onTurn={turnLook} onDone={finishCreator} onCancel={cancelCreator} />}
         {screen === 'flower-bench' && <FlowerBenchPanel texts={texts} controls={controls} onPlay={playFlowers} onRestart={restartFlowers} onClose={closeCityPanel} />}
+        {screen === 'pictures' && <Pictures texts={texts} controls={controls} current={picture} onPick={pickPicture} onClose={closeCityPanel} />}
         {screen === 'guest' && <GuestGame texts={texts} container={container} />}
         {screen === 'guest-failed' && <Notice text={texts['guest-failed']} action={texts['close-panel']} onAction={wakeUp} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}

@@ -145,5 +145,9 @@
   "accessory-none": "Niente",
   "open-wardrobe": "Apri l’armadio",
   "open-pictures": "Guarda i quadri",
-  "open-laptop": "Apri il portatile"
+  "open-laptop": "Apri il portatile",
+  "pictures-title": "Quadri",
+  "picture-wood": "Bosco",
+  "picture-beach": "Spiaggia",
+  "picture-city": "Città"
 }

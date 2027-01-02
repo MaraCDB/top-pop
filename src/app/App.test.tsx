@@ -1578,6 +1578,33 @@ describe('App', () => {
     });
   });
 
+  it('opens the pictures panel from the frame and saves the picked picture', async () => {
+    const FRAME_FRONT = frontOfId('home-picture');
+    const picturesButton = () => visitButton('Guarda i quadri');
+    const leaveButton = () => screen.queryByRole('button', { name: texts['back-to-city'] });
+    game.change((state) => ({ ...state, where: FRAME_FRONT }));
+    world.status.where = FRAME_FRONT;
+    await play();
+    expect(leaveButton()).toBeTruthy();
+
+    fireEvent.click(picturesButton()!);
+    wait();
+    expect(screen.getByRole('dialog', { name: 'Quadri' })).toBeTruthy();
+    expect(picturesButton()).toBeNull();
+    expect(leaveButton()).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Spiaggia' }));
+    expect(game.state.picture).toBe('beach');
+    expect(screen.getByRole('button', { name: 'Spiaggia' }).getAttribute('aria-pressed')).toBe('true');
+    expect(createGame(catalog, storage, () => new Date()).state.picture).toBe('beach');
+
+    pressKey('Escape');
+    wait();
+    expect(panel()).toBeNull();
+    expect(picturesButton()).toBeTruthy();
+    expect(leaveButton()).toBeTruthy();
+  });
+
   describe('the character panel', () => {
     const WARDROBE = frontOfId('wardrobe');
     const wardrobeButton = () => visitButton('Apri l’armadio');

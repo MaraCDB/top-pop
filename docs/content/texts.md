@@ -884,3 +884,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `open-wardrobe`: Apri l’armadio
 - `open-pictures`: Guarda i quadri
 - `open-laptop`: Apri il portatile
+- `pictures-title`: Quadri
+- `picture-wood`: Bosco
+- `picture-beach`: Spiaggia
+- `picture-city`: Città
