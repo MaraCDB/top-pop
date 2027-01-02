@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { describeVisit } from '../core/lines';
+import type { RoomPanel } from '../core/names';
 import type { AvatarLook, GuestName, Point } from '../core/sheets';
 import type { Sign } from '../core/signs';
 import type { Visitable } from '../core/spots';
@@ -45,7 +46,7 @@ import { useUnrolling } from './use-unrolling';
 import { useVisits, type PierPanel } from './use-visits';
 import { useWorld } from './use-world';
 
-type CityPanel = PierPanel | 'flower-bench';
+type CityPanel = PierPanel | 'flower-bench' | RoomPanel;
 type Screen = 'loading' | 'undrawable' | 'broken' | 'stale' | 'playing' | 'unrolling' | 'visiting' | 'story' | 'creator' | 'title' | CityPanel | 'guest' | 'guest-failed';
 
 interface AppProps {
@@ -91,10 +92,10 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
     else openGuest(name);
   };
   const openCreator = () => setIsCreatorOpen(true);
-  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play, openFromCity, setCityPanel, openCreator);
+  const { near, opened, place, isCovered, settle, openNear, close, leave, stop } = useVisits(game, world, controls, screen, story.play, openFromCity, setCityPanel, openCreator, setCityPanel);
   if (opened) screen = 'visiting';
   const answerInstall = useInstallInvite({ game, world, installer, story, isTouch, isFree: screen === 'playing' && !isCovered, hasNews });
-  const isAtCityPanel = screen === 'fishing' || screen === 'catches' || screen === 'flower-bench';
+  const isAtCityPanel = screen === 'fishing' || screen === 'catches' || screen === 'flower-bench' || screen === 'pictures' || screen === 'laptop';
   const isCreating = screen === 'creator';
   const isTitled = screen === 'title';
   const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story' || isAtCityPanel;

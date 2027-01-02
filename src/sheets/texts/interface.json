@@ -143,5 +143,7 @@
   "accessory-glasses": "Occhiali",
   "accessory-cap": "Cappellino",
   "accessory-none": "Niente",
-  "open-wardrobe": "Apri l’armadio"
+  "open-wardrobe": "Apri l’armadio",
+  "open-pictures": "Guarda i quadri",
+  "open-laptop": "Apri il portatile"
 }

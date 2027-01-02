@@ -881,3 +881,5 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `accessory-cap`: Cappellino
 - `accessory-none`: Niente
 - `open-wardrobe`: Apri l’armadio
+- `open-pictures`: Guarda i quadri
+- `open-laptop`: Apri il portatile

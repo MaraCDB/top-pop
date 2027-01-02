@@ -181,6 +181,13 @@ describe('describeVisit', () => {
     expect(describeVisit({ ...bench, isNeeded: true }, newGame(), catalog, today).label).toBe('Usa');
   });
 
+  it('offers to open the panel of a thing of a room, with no sentence', () => {
+    const thing = { kind: 'node', id: 'wardrobe', front: { area: 'home', x: 0, z: 0 } } as const;
+
+    expect(describeVisit({ ...thing, opensPanel: 'pictures' }, newGame(), catalog, today)).toEqual({ label: 'Guarda i quadri', title: 'Armadio', line: null });
+    expect(describeVisit({ ...thing, opensPanel: 'laptop' }, newGame(), catalog, today)).toEqual({ label: 'Apri il portatile', title: 'Armadio', line: null });
+  });
+
   it('offers to try a puzzle again with the title of its chapter', () => {
     const stories = { ...threeStoriesCatalog(), texts: catalog.texts };
     const state = playUntil(stories, newGame(), { story: 'nilo', chapter: 'nilo-2', step: 'sort-morning' });

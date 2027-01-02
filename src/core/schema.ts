@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { USUAL_ROOM } from './areas';
-import { AVATAR_OPTIONS, GUEST_GAMES, type CatchDrawingName, type ShapeName, type SlotName } from './names';
+import { AVATAR_OPTIONS, GUEST_GAMES, ROOM_PANELS, type CatchDrawingName, type ShapeName, type SlotName } from './names';
 import { groupSheets, sheetFolder, type Catalog, type SheetFolder } from './sheets';
 
 const isString = (value: unknown) => typeof value === 'string';
@@ -58,6 +58,7 @@ const sceneNode = z.strictObject({
   leadsTo: z.string().optional(),
   playsGame: z.enum(GUEST_GAMES).optional(),
   changesLook: z.boolean().optional(),
+  opensPanel: z.enum(ROOM_PANELS).optional(),
 });
 
 const zone = { nodes: z.array(sceneNode), entry: point };

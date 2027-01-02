@@ -605,6 +605,38 @@ describe('checkCatalog', () => {
     });
   });
 
+  describe('a thing that opens a panel', () => {
+    it('is accepted in a room without a sentence, but wants a name and a free way', () => {
+      const withEasel = (node: Partial<SceneNode>) =>
+        checkCatalog(changed(({ places }) => void places.home.interior!.nodes.push({ id: 'easel', name: 'Quadri', shape: 'bush', x: 0, z: 0, opensPanel: 'pictures', ...node })));
+
+      expect(withEasel({})).toEqual([]);
+      expect(withEasel({ name: undefined })).toEqual(['places/home.json, campo interior.nodes.1.name: una cosa da guardare o da usare vuole un nome']);
+      expect(withEasel({ x: -20 })).toEqual(['places/home.json, campo interior.nodes.1: "easel" irraggiungibile']);
+    });
+
+    it('is reported outside a room', () => {
+      const errors = checkCatalog(
+        changed(({ pieces, surprises }) => {
+          pieces.town.nodes[0].opensPanel = 'pictures';
+          surprises.kite = {
+            id: 'kite',
+            at: { area: 'town', x: 4, z: 0 },
+            time: 'always',
+            node: { id: 'kite-node', shape: 'bush', x: 0, z: 0, opensPanel: 'laptop' },
+            lines: ['Un aquilone!'],
+            sticker: 'Aquilone',
+            boardNote: 'Vola.',
+          };
+        }),
+      );
+      expect(errors).toEqual([
+        'pieces/town.json, campo nodes.0.opensPanel: solo dentro un luogo un nodo apre un pannello',
+        'surprises/kite.json, campo node.opensPanel: solo dentro un luogo un nodo apre un pannello',
+      ]);
+    });
+  });
+
   it('reports doors, residents, guides and objects that cannot be reached', () => {
     const errors = checkCatalog(
       changed((catalog) => {

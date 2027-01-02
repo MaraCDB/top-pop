@@ -159,6 +159,9 @@ export const VARIANT_NAMES: Partial<Record<ShapeName, readonly string[]>> = {
 
 export const GUEST_GAMES = ['flower-shop'] as const;
 
+export const ROOM_PANELS = ['pictures', 'laptop'] as const;
+export type RoomPanel = (typeof ROOM_PANELS)[number];
+
 export const CATCH_DRAWINGS = [
   'pajama-fish',
   'giggle-puffer',

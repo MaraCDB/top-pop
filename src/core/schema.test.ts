@@ -103,6 +103,17 @@ describe('parseSheets', () => {
     }
   });
 
+  it('accepts a node that opens a panel of a room, and refuses an unknown panel', () => {
+    const errorsWith = (opensPanel: string) => {
+      const { places } = tinyCatalog();
+      const interior = { ...places.home.interior!, nodes: [{ id: 'easel', shape: 'bush', x: 0, z: 0, opensPanel }] };
+      return parseSheets({ ...toFiles(tinyCatalog()), 'places/home.json': { ...places.home, interior } }).errors;
+    };
+
+    expect(errorsWith('pictures')).toEqual([]);
+    expect(errorsWith('shop')).toEqual([expect.stringContaining('places/home.json, campo interior.nodes.0.opensPanel')]);
+  });
+
   it('leaves a missing sign object and missing hints to the catalog check', () => {
     const story = structuredClone(tinyCatalog().stories.nilo) as unknown as Record<string, unknown> & {
       chapters: { steps: Record<string, unknown>[] }[];
