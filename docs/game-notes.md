@@ -65,9 +65,13 @@ Le proposte per la prima versione e per la scuola sono nel design doc, segnate *
 - **Top Parking in città** (disegno e piano approvati da Mara il 29 dicembre 2026): il gioco finito di `../top-parking` si apre come gioco ospite, sul modello di Vasco, da un cartello blu con la P al parcheggio. Arriva con la scuola, nel secondo capitolo: una maestra è rimasta bloccata e si libera vincendo il livello 9. Poi la sua auto resta in un posto libero del parcheggio. I progressi del Lab non si copiano. Quale maestra e i dialoghi si decidono con il disegno della scuola. Disegno: `docs/superpowers/specs/2026-12-29-top-parking-design.md`; piano: `docs/superpowers/plans/2026-12-29-top-parking.md`.
 - **Forse, idea di Mara** (27 dicembre 2026): qualcuno di nuovo arriva da fuori con il treno, e gli insegnanti arrivano con la scuola.
 
+## Stato della fase 2, biglietti e travestimenti (2 gennaio 2027)
+
+Disegno approvato da Mara il 2 gennaio 2027: `docs/superpowers/specs/2027-01-02-tickets-and-costumes-design.md`. Piano riletto e approvato da Mara lo stesso giorno: `docs/superpowers/plans/2027-01-02-tickets-and-costumes.md`, in tre parti (quadro e porta; percorso completo con il Gattino; altri cinque animali), da eseguire con subagent, un task alla volta. Non c'è ancora codice di prodotto. Ogni parte chiude con i controlli verdi e un push solo con un nuovo sì di Mara; i biglietti si provano sul telefono spostando l'orologio.
+
 ## Stato della fase 1, il personaggio (31 dicembre 2026)
 
-Piano: `docs/superpowers/plans/2026-12-31-character-phase-1.md`; disegno: `docs/superpowers/specs/2026-12-30-character-and-tickets-design.md`. Non c'è una card TOP dedicata: la storia F5 è TOP-11. I task 1-6 sono commit locali sopra `13dde72`, non pubblicati. Ogni pubblicazione chiede un nuovo sì di Mara.
+Piano: `docs/superpowers/plans/2026-12-31-character-phase-1.md`; disegno: `docs/superpowers/specs/2026-12-30-character-and-tickets-design.md`. Non c'è una card TOP dedicata: la storia F5 è TOP-11. La fase 1 è chiusa e pubblicata su `main` (`e6dcb53`, 31 dicembre 2026, con il pannello a tre schede con icone). Mara ha dato il suo ok a rotazione, capelli, maniche corte e orlo. Ogni nuova pubblicazione chiede un nuovo sì di Mara.
 
 - **Schermata del titolo:** un solo pulsante bianco "ENTRA" per tutti. Niente tappeto arrotolato, niente `hasPlayed`, la chiave `title-continue` è tolta.
 - **Capelli e accessori:** cappellino e cuffie più grandi per i ricci; corti con ciuffo sulla fronte e inclinati; lunghi con due ciocche ai lati; la coda resta com'era. Gli abitanti restano identici (fornaio ricci con cappellino, fioraia con la coda, pizzaiolo a punta con cappellino, Ines caschetto con occhiali), i test dei triangoli reggono.
@@ -75,7 +79,7 @@ Piano: `docs/superpowers/plans/2026-12-31-character-phase-1.md`; disegno: `docs/
 - **Inquadratura del creatore:** `CREATOR_FIGURE` in `src/scene/camera.ts` è larga 1,65 e alta 1,9, con centro a 1,85. Larghezza 1,15 e 1,5 tagliavano la visiera del cappellino a 90 gradi. Il test di `camera.test.ts` ora controlla tutti gli otto giri e conta gli scarti a fine ciclo, perché una verifica per ogni vertice rendeva il file lento (60 secondi invece di 13) e a pieno carico andava in timeout.
 - **Da dire a Mara:** il cappellino del fornaio cambia a vista; il look di partenza (ricci e cuffie) ha cuffie più grandi; il banner fisso in alto copre un po' le spalle di cappellino e fascia; i pulsanti di rotazione stanno fuori dal pannello, quindi tastiera e gamepad non li raggiungono col fuoco.
 - **Lasciati stare, solo su ordine di Mara:** la gonna che nasconde le scarpe, il colore dei capelli che vira al viola, il testo che si seleziona trascinando sul pannello.
-- **Manca:** che Mara guardi rotazione e capelli; la prova di velocità sul telefono con `?fps` (soglia p95 34 ms), che richiede la pubblicazione e quindi un suo sì.
+- **Prova di velocità:** la prova sul telefono con `?fps` non serve per la fase 1, perché non aggiunge carico 3D. Si chiede solo quando una modifica lo aumenta (soglia p95 34 ms).
 
 ## Stato della F4 (30 dicembre 2026)
 
