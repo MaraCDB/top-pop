@@ -145,7 +145,7 @@ export type Animal = (typeof ANIMALS)[number];
 export const PIECE_PLACES = ['head', 'body', 'back'] as const;
 export type PiecePlace = (typeof PIECE_PLACES)[number];
 
-export const HOUSE_VARIANTS =['plain', 'school', 'pizzeria', 'newsstand', 'bakery', 'flower-shop'] as const;
+export const HOUSE_VARIANTS = ['plain', 'school', 'pizzeria', 'newsstand', 'bakery', 'flower-shop'] as const;
 
 export const VARIANT_NAMES: Partial<Record<ShapeName, readonly string[]>> = {
   house: HOUSE_VARIANTS,
