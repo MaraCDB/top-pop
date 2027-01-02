@@ -263,7 +263,7 @@ describe('the rooms', () => {
     const [room, balcony] = listZones(places.home);
 
     expect(places.home).toMatchObject({ opens: {}, shape: 'television' });
-    expect(room.nodes.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-picture', 'home-stairs']);
+    expect(room.nodes.map(({ id }) => id)).toEqual(['wardrobe', 'home-television', 'home-desk', 'home-picture', 'home-stairs']);
     expect(balcony).toMatchObject({ id: 'home-balcony', nodes: [{ id: 'home-stairs-down', leadsTo: 'home' }] });
   });
 

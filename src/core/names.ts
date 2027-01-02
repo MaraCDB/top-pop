@@ -81,6 +81,7 @@ export const SHAPE_NAMES = [
   'extension-lead',
   'directors-chair',
   'picture-frame',
+  'desk',
 ] as const;
 
 export const SLOT_NAMES = [

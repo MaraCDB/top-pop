@@ -104,6 +104,14 @@ describe('shapes', () => {
     expect(max.z).toBeLessThan(-2);
   });
 
+  it('keeps the desk narrow enough for its piece of wall, with its back against it', () => {
+    const { min, max } = boundsOf(shapes.desk({ crown: 'green' }));
+
+    expect(max.x - min.x).toBeLessThanOrEqual(2.31);
+    expect(min.z).toBeGreaterThanOrEqual(-0.75);
+    expect(min.z).toBeLessThan(-0.6);
+  });
+
   it('lights the windows of a friend house only when somebody lives there', () => {
     const livedIn = shapes['friend-house']({ crown: 'green', variant: 'lived-in', label: 'Nilo' });
 

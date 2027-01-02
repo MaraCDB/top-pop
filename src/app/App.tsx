@@ -5,6 +5,7 @@ import type { AvatarLook, GuestName, Point } from '../core/sheets';
 import type { Sign } from '../core/signs';
 import type { Visitable } from '../core/spots';
 import type { GameState } from '../core/state';
+import { buyPiece } from '../core/tickets';
 import { DEFAULT_LOOK } from '../scene/avatar';
 import type { World } from '../scene/world';
 import { openStorage } from '../save/storage';
@@ -23,6 +24,7 @@ import { GuestGame } from '../ui/GuestGame';
 import { HintLine } from '../ui/HintLine';
 import { Hud } from '../ui/Hud';
 import { Joystick } from '../ui/Joystick';
+import { Laptop } from '../ui/Laptop';
 import { LoadingScreen } from '../ui/LoadingScreen';
 import { NoteButton } from '../ui/MissionNote';
 import { Notice } from '../ui/Notice';
@@ -75,6 +77,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
   const hasPlayer = useGameValue(game, ({ state }) => state.player !== null);
   const isRiding = useGameValue(game, ({ state }) => state.riding);
   const picture = useGameValue(game, ({ state }) => state.picture);
+  const wardrobe = useGameValue(game, ({ state }) => state.wardrobe);
   const time = useGameValue(game, ({ state }) => state.time);
   const isStale = useGameValue(game, ({ saveStatus }) => saveStatus === 'stale');
   const { isUnrolling, hasNews } = useUnrolling(world);
@@ -102,6 +105,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
   const answerInstall = useInstallInvite({ game, world, installer, story, isTouch, isFree: screen === 'playing' && !isCovered, hasNews });
   const isAtCityPanel = screen === 'fishing' || screen === 'catches' || screen === 'flower-bench' || screen === 'pictures' || screen === 'laptop';
   const isCreating = screen === 'creator';
+  const isPreviewing = isCreating || screen === 'laptop';
   const isTitled = screen === 'title';
   const isRunning = screen === 'playing' || screen === 'unrolling' || screen === 'visiting' || screen === 'story' || isAtCityPanel;
   const hint = hasNews ? { goal: texts['new-piece'], hint: texts['new-piece-forever'] } : story.followed;
@@ -124,6 +128,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
     settle(() => {
       game.change((state) => (state.picture === picked ? state : { ...state, picture: picked }));
     })();
+  const takePiece = (id: string) => settle(() => game.change((state) => buyPiece(state, id)))();
   const startFromTitle = settle(() => setIsTitleOpen(false));
   const finishCreator = (player: NonNullable<GameState['player']>) =>
     settle(() => {
@@ -159,10 +164,10 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
   useEffect(() => onBrowserBarsChange(setHasBars), []);
 
   useLayoutEffect(() => {
-    if (!isCreating || !world) return;
+    if (!isPreviewing || !world) return;
     world.previewPlayer(game.state.player?.look ?? DEFAULT_LOOK);
     return () => world.previewPlayer(null);
-  }, [isCreating, world]);
+  }, [isPreviewing, world]);
 
   useEffect(() => (world ? onCity?.(world, canvas.current!) : undefined), [world]);
 
@@ -225,6 +230,7 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
         {screen === 'creator' && <Creator texts={texts} controls={controls} initial={game.state.player} onPreview={previewLook} onTurn={turnLook} onDone={finishCreator} onCancel={cancelCreator} />}
         {screen === 'flower-bench' && <FlowerBenchPanel texts={texts} controls={controls} onPlay={playFlowers} onRestart={restartFlowers} onClose={closeCityPanel} />}
         {screen === 'pictures' && <Pictures texts={texts} controls={controls} current={picture} onPick={pickPicture} onClose={closeCityPanel} />}
+        {screen === 'laptop' && <Laptop texts={texts} controls={controls} wardrobe={wardrobe} look={game.state.player?.look ?? DEFAULT_LOOK} onPreview={previewLook} onBuy={takePiece} onClose={closeCityPanel} />}
         {screen === 'guest' && <GuestGame texts={texts} container={container} />}
         {screen === 'guest-failed' && <Notice text={texts['guest-failed']} action={texts['close-panel']} onAction={wakeUp} />}
         {screen === 'stale' && <Notice text={texts['stale-notice']} action={texts['continue-here']} onAction={continueHere} />}

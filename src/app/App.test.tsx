@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog, Spot, Step } from '../core/sheets';
 import { listVisitables, visitPlace } from '../core/spots';
 import { newGame } from '../core/state';
+import { romeDayKey } from '../core/tickets';
 import { previewStorage } from '../preview/session';
 import { DEFAULT_LOOK } from '../scene/avatar';
 import { createWorld, type World, type WorldEvent } from '../scene/world';
@@ -1605,6 +1606,53 @@ describe('App', () => {
     expect(panel()).toBeNull();
     expect(picturesButton()).toBeTruthy();
     expect(leaveButton()).toBeTruthy();
+  });
+
+  describe('the laptop', () => {
+    const deskButton = () => visitButton('Apri il portatile');
+    const laptop = () => screen.queryByRole('dialog', { name: texts['laptop-title'] });
+
+    async function openFromDesk() {
+      const front = frontOfId('home-desk');
+      game.change((state) => ({ ...state, where: front }));
+      world.status.where = front;
+      await play();
+      fireEvent.click(deskButton()!);
+    }
+
+    it('opens the laptop from the desk, previews the player and clears the preview on close', async () => {
+      await openFromDesk();
+      const before = game.state;
+
+      expect(laptop()).toBeTruthy();
+      expect(world.previewPlayer).toHaveBeenCalledExactlyOnceWith(PLAYER.look);
+      wait();
+      fireEvent.click(screen.getByRole('button', { name: texts['piece-cat-head'] }));
+      expect(world.previewPlayer).toHaveBeenLastCalledWith({ ...PLAYER.look, headPiece: 'cat' });
+      expect(game.state).toBe(before);
+
+      pressKey('Escape');
+      wait();
+      expect(laptop()).toBeNull();
+      expect(world.previewPlayer).toHaveBeenLastCalledWith(null);
+      expect(deskButton()).toBeTruthy();
+    });
+
+    it('takes a piece for two tickets, not with a tap that comes too early, and shows it as taken', async () => {
+      game.change((state) => ({ ...state, wardrobe: { ...state.wardrobe, tickets: 3, lastTicketDay: romeDayKey(new Date()) } }));
+      await openFromDesk();
+      const firstTake = () => screen.getAllByRole('button', { name: texts['laptop-take'] })[0];
+
+      fireEvent.click(firstTake());
+      expect(game.state.wardrobe.pieces).toEqual([]);
+      wait();
+      fireEvent.click(firstTake());
+
+      expect(game.state.wardrobe).toMatchObject({ tickets: 1, pieces: ['cat-head'] });
+      expect(screen.getByText(`${texts['laptop-tickets']}: 1`)).toBeTruthy();
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: texts['laptop-owned'] }).disabled).toBe(true);
+      expect(createGame(catalog, storage, () => new Date()).state.wardrobe.pieces).toEqual(['cat-head']);
+    });
   });
 
   describe('the character panel', () => {

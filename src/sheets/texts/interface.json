@@ -150,5 +150,20 @@
   "picture-wood": "Bosco",
   "picture-beach": "Spiaggia",
   "picture-city": "Città",
-  "ticket-arrived": "È arrivato un biglietto!"
+  "ticket-arrived": "È arrivato un biglietto!",
+  "laptop-title": "Portatile",
+  "laptop-tickets": "Biglietti",
+  "laptop-take": "Prendi",
+  "laptop-owned": "Preso",
+  "laptop-cost": "2 biglietti",
+  "animal-cat": "Gattino",
+  "piece-cat-head": "Orecchie da gattino",
+  "piece-cat-body": "Tuta da gattino",
+  "piece-cat-back": "Coda da gattino",
+  "head-piece-none": "Niente",
+  "head-piece-cat": "Orecchie da gattino",
+  "body-piece-none": "Niente",
+  "body-piece-cat": "Tuta da gattino",
+  "back-piece-none": "Niente",
+  "back-piece-cat": "Coda da gattino"
 }

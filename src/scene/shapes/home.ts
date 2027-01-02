@@ -110,6 +110,25 @@ export const houseDoor: ShapeBuilder = () =>
     placement([0, 0, -0.6]),
   );
 
+const laptopLid = (): Part[] => [
+  part(slab(1.2, 0.8, 0.07, 0.08), 'white', [0, 0.4, 0]),
+  part(box(1.04, 0.64, 0.03, 0.01, 1), 'screen', [0, 0.4, 0.045], { flat: true }),
+];
+
+export const desk: ShapeBuilder = () =>
+  placeParts(
+    [
+      ...SIDES.flatMap((side) => [0.04, 0.68].map((z) => part(tube(0.08, 0.06, 1.05, 8), 'wood', [side * 0.98, 0.525, z]))),
+      part(box(2.3, 0.16, 0.9, 0.06), 'orange', [0, 1.11, 0.36]),
+      part(box(0.7, 0.44, 0.72, 0.06), 'butter', [0.6, 0.81, 0.36]),
+      part(knob(0.08), 'ink', [0.6, 0.81, 0.76], { flat: true }),
+      part(box(1.2, 0.07, 0.6, 0.03, 1), 'white', [-0.25, 1.22, 0.46]),
+      part(box(0.96, 0.02, 0.3, 0.01, 1), 'ink', [-0.25, 1.26, 0.44], { flat: true }),
+      ...placeParts(laptopLid(), placement([-0.25, 1.24, 0.19], [-0.22, 0, 0])),
+    ],
+    placement([0, 0, -0.6]),
+  );
+
 const PICTURE_LAYER = 0.01;
 const PICTURE_SCALE = 2.1;
 const STREET = -0.35;

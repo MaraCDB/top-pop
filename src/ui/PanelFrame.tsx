@@ -31,7 +31,7 @@ export function PanelFrame({ controls, title, closeLabel, describedBy, isScrolle
   latestClose.current = onClose;
 
   function moveFocus(shift: 1 | -1): void {
-    const buttons = [...dialog.current!.querySelectorAll('button')];
+    const buttons = [...dialog.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
     const index = buttons.findIndex((button) => button === document.activeElement);
     const next = index < 0 ? 0 : (index + shift + buttons.length) % buttons.length;
     buttons[next]?.focus();

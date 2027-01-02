@@ -172,7 +172,7 @@ describe('the balcony of the home', () => {
 
   it('has its own obstacles', () => {
     expect(balcony.obstacles).toEqual([{ x: 6.2, z: -2.6, radius: 1.4 }]);
-    expect(buildRoomArea(realHome).obstacles).toHaveLength(3);
+    expect(buildRoomArea(realHome).obstacles).toHaveLength(4);
   });
 
   it('stops the player at the railing and at the walls', () => {

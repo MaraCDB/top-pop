@@ -602,6 +602,7 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `home-television`, frase: Il programma più visto è quello di cucina: il cuoco brucia sempre le frittelle.
 - `home-television`, frase (dopo la storia ines): Il nastro arriva fino al mare, poi ricomincia dai tetti. Non ci si stanca mai.
 - `home-television`, frase (di notte): A quest’ora il televisore sbadiglia. Anche la sigla si è messa il pigiama.
+- `home-desk`, nome: Scrivania
 - `home-picture`, nome: Quadro
 - `home-stairs`, nome: Sali sulla balconata
 - `home-stairs-down`, nome: Scendi in salotto
@@ -889,3 +890,18 @@ Pagina creata da `npm run texts`. Le correzioni vanno nelle schede di `src/sheet
 - `picture-beach`: Spiaggia
 - `picture-city`: Città
 - `ticket-arrived`: È arrivato un biglietto!
+- `laptop-title`: Portatile
+- `laptop-tickets`: Biglietti
+- `laptop-take`: Prendi
+- `laptop-owned`: Preso
+- `laptop-cost`: 2 biglietti
+- `animal-cat`: Gattino
+- `piece-cat-head`: Orecchie da gattino
+- `piece-cat-body`: Tuta da gattino
+- `piece-cat-back`: Coda da gattino
+- `head-piece-none`: Niente
+- `head-piece-cat`: Orecchie da gattino
+- `body-piece-none`: Niente
+- `body-piece-cat`: Tuta da gattino
+- `back-piece-none`: Niente
+- `back-piece-cat`: Coda da gattino

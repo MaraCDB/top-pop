@@ -6,7 +6,7 @@ import { friendHouse, house, tower } from './buildings';
 import { cinemaChairs, extensionLead, projector, screen } from './cinema';
 import { fishingRod, fishingShop } from './fishing';
 import { flowerBench, flowerBuckets, flowerShelf, leafyPlant, wateringCan } from './flower-shop';
-import { houseDoor, pictureFrame, staircase, stairsDown, tvSet, wardrobe } from './home';
+import { desk, houseDoor, pictureFrame, staircase, stairsDown, tvSet, wardrobe } from './home';
 import { bush, flower, hill, pine, pond, tree } from './nature';
 import { blackboard, fountain, freezer, kiosk } from './park';
 import { cityPoster, directorsChair, flavourPoster, iceCreamLamp, leafRug, miniKiosk, smallLantern, tapeStack, towerModel } from './prizes';
@@ -101,6 +101,7 @@ const builders: Record<ShapeName, ShapeBuilder> = {
   'extension-lead': extensionLead,
   'directors-chair': directorsChair,
   'picture-frame': pictureFrame,
+  desk,
 };
 
 const hideable =
