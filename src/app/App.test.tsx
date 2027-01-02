@@ -1588,6 +1588,8 @@ describe('App', () => {
     expect(leaveButton()).toBeTruthy();
 
     fireEvent.click(picturesButton()!);
+    fireEvent.click(screen.getByRole('button', { name: 'Spiaggia' }));
+    expect(game.state.picture).toBe('wood');
     wait();
     expect(screen.getByRole('dialog', { name: 'Quadri' })).toBeTruthy();
     expect(picturesButton()).toBeNull();

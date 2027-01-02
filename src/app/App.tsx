@@ -117,7 +117,10 @@ export function App({ game, storage = openStorage(), installer = null, onCity, w
   const reload = settle(reloadPage);
   const wakeUp = settle(dismissFailure);
   const closeCityPanel = settle(() => setCityPanel(null));
-  const pickPicture = (picked: GameState['picture']) => game.change((state) => (state.picture === picked ? state : { ...state, picture: picked }));
+  const pickPicture = (picked: GameState['picture']) =>
+    settle(() => {
+      game.change((state) => (state.picture === picked ? state : { ...state, picture: picked }));
+    })();
   const startFromTitle = settle(() => setIsTitleOpen(false));
   const finishCreator = (player: NonNullable<GameState['player']>) =>
     settle(() => {
