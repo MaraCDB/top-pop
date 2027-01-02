@@ -362,6 +362,94 @@ describe('createFigure', () => {
   });
 });
 
+describe('the costume pieces on the player', () => {
+  const CAT_ORANGE = '#f28c28';
+  const HAIR_PURPLE = '#c39bff';
+  const WHOLE_CAT = { ...DEFAULT_LOOK, headPiece: 'cat', bodyPiece: 'cat', backPiece: 'cat' } as const;
+  const countOf = (look: Partial<AvatarLook>) => trianglesOf(createFigure({ ...DEFAULT_LOOK, ...look }));
+
+  it('draws different figures with a head, a body and a back piece', () => {
+    const plain = trianglesOf(createAvatar(DEFAULT_LOOK).root);
+    const dressed = (['headPiece', 'bodyPiece', 'backPiece'] as const).map((place) => trianglesOf(createAvatar({ ...DEFAULT_LOOK, [place]: 'cat' }).root));
+
+    expect(new Set([plain, ...dressed]).size).toBe(4);
+  });
+
+  it('hides the cap and the headphones under a head piece but keeps the glasses', () => {
+    const bare = countOf({ headPiece: 'cat', accessory: 'none' });
+
+    expect(countOf({ headPiece: 'cat', accessory: 'headphones' })).toBe(bare);
+    expect(countOf({ headPiece: 'cat', accessory: 'cap' })).toBe(bare);
+    expect(countOf({ headPiece: 'cat', accessory: 'glasses' }) - bare).toBe(countOf({ accessory: 'glasses' }) - countOf({ accessory: 'none' }));
+    expect(countOf({ headPiece: 'cat', accessory: 'glasses' })).toBeGreaterThan(bare);
+  });
+
+  it('paints the suit over top and bottom', () => {
+    const look = { ...DEFAULT_LOOK, top: '#6a48b8', bottom: '#16918d', accessory: 'none', bodyPiece: 'cat' } as const;
+
+    for (const topShape of AVATAR_OPTIONS.topShape) {
+      for (const bottomShape of AVATAR_OPTIONS.bottomShape) {
+        const colors = colorsOf(createFigure({ ...look, topShape, bottomShape }));
+
+        expect(colors).toContain(CAT_ORANGE);
+        expect(colors).not.toContain(look.top);
+        expect(colors).not.toContain(look.bottom);
+      }
+    }
+  });
+
+  it('draws the same suit for every top and bottom shape', () => {
+    const counts = AVATAR_OPTIONS.topShape.flatMap((topShape) => AVATAR_OPTIONS.bottomShape.map((bottomShape) => countOf({ topShape, bottomShape, bodyPiece: 'cat' })));
+
+    expect(new Set(counts).size).toBe(1);
+  });
+
+  it.each(AVATAR_OPTIONS.hairStyle)('keeps the %s hair under ears that stick out of it', (hairStyle) => {
+    const look = { ...DEFAULT_LOOK, hairStyle, hairColor: HAIR_PURPLE, accessory: 'none' } as const;
+    const withEars = createFigure({ ...look, headPiece: 'cat' });
+    const hair = verticesOfColor(withEars, HAIR_PURPLE);
+
+    expect(hair.length).toBeGreaterThanOrEqual(verticesOfColor(createFigure(look), HAIR_PURPLE).length);
+    expect(Math.max(...verticesOfColor(withEars, CAT_ORANGE).map(({ y }) => y))).toBeGreaterThan(Math.max(...hair.map(({ y }) => y)));
+  });
+
+  it('follows the scooter with the back piece', () => {
+    const look = { ...DEFAULT_LOOK, accessory: 'none' } as const;
+    const bodyBox = (bodyLook: AvatarLook, riding: boolean) => {
+      const avatar = createAvatar(bodyLook);
+      avatar.update({ at: { x: 0, z: 0 }, heading: null, riding }, 0);
+      return new Box3().setFromObject(avatar.root.children[0].children[1], true);
+    };
+    const walking = bodyBox({ ...look, backPiece: 'cat' }, false);
+    const riding = bodyBox({ ...look, backPiece: 'cat' }, true);
+
+    expect(walking.min.z).toBeLessThan(bodyBox(look, false).min.z);
+    expect(riding.min.y - walking.min.y).toBeCloseTo(0.36);
+    expect(riding.min.z).toBeCloseTo(walking.min.z);
+  });
+
+  it('rebuilds with setLook and frees the old geometry', () => {
+    const avatar = createAvatar(WHOLE_CAT);
+    const bodyMeshes = meshesOf(avatar.root.children[0].children[1] as Group);
+    const dispose = vi.spyOn(BufferGeometry.prototype, 'dispose');
+    avatar.setLook(DEFAULT_LOOK);
+    const disposed = dispose.mock.calls.length;
+    dispose.mockRestore();
+
+    expect(disposed).toBe(bodyMeshes);
+    expect(trianglesOf(avatar.root)).toBe(DEFAULT_LOOK_VERTICES);
+    expect(colorsOf(avatar.root)).not.toContain(CAT_ORANGE);
+    avatar.setLook(WHOLE_CAT);
+    expect(trianglesOf(avatar.root)).toBe(trianglesOf(createAvatar(WHOLE_CAT).root));
+  });
+
+  it('draws the pieces in the same place every time', () => {
+    const first = new Box3().setFromObject(createFigure(WHOLE_CAT), true);
+
+    expect(new Box3().setFromObject(createFigure(WHOLE_CAT), true)).toEqual(first);
+  });
+});
+
 describe('the size of the avatar', () => {
   it('is bigger in a room', () => {
     const avatar = createAvatar(DEFAULT_LOOK);

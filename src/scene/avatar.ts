@@ -1,9 +1,10 @@
 import { BufferAttribute, CapsuleGeometry, Color, ConeGeometry, Group, Mesh, MeshToonMaterial, SphereGeometry, type BufferGeometry } from 'three';
 import { DAY_COLORS } from '../core/look';
-import { DEFAULT_BOTTOM_SHAPE, DEFAULT_TOP_SHAPE } from '../core/names';
+import { DEFAULT_BOTTOM_SHAPE, DEFAULT_PIECE, DEFAULT_TOP_SHAPE } from '../core/names';
 import type { AvatarLook, Point } from '../core/sheets';
 import { bakeParts } from './bake';
-import { ball, box, part, placement, placeParts, ring, SIDES, tube, type Part, type Triple } from './kit';
+import { backPieceParts, COVERS_HAIR, headPieceParts, SUIT_COLORS } from './costumes';
+import { ball, box, paint, placement, placeParts, ring, SIDES, tube, type ColoredPart, type Triple } from './kit';
 import { createPersonShadow } from './lights';
 import { outlineMaterial, toonGradient } from './palette';
 
@@ -21,9 +22,6 @@ export interface Avatar {
   setFacing(angle: number): void;
   update(pose: AvatarPose, seconds: number): void;
 }
-
-type ColoredPart = Part & { color: string };
-type Limb = (color: string, geometry: BufferGeometry, position?: Triple, options?: Parameters<typeof part>[3]) => ColoredPart;
 
 export const CITY_AVATAR_SCALE = 0.72;
 export const ROOM_AVATAR_SCALE = 1;
@@ -51,47 +49,47 @@ const CHEEKS = '#ef7a6b';
 const CAP = '#2f6fd0';
 const ACROSS: Triple = [0, 0, Math.PI / 2];
 
-const paint: Limb = (color, geometry, position, options) => ({ ...part(geometry, 'white', position, options), color });
+type Outfit = Omit<AvatarLook, 'top' | 'bottom'> & { top: string; bottom: string };
 
 const SLEEVE_CUFF_Y = -0.46;
 const NECK_Y = 1.52;
 const TORSO_SLOPE = 0.175;
 
-const leg = ({ bottom }: AvatarLook): ColoredPart[] => [
+const leg = ({ bottom }: Outfit): ColoredPart[] => [
   paint(bottom, box(0.36, 0.7, 0.4, 0.14), [0, -0.3, 0]),
   paint(WHITE, box(0.4, 0.24, 0.6, 0.11), [0, -0.63, 0.08]),
 ];
 
-const bareLeg = ({ skin }: AvatarLook): ColoredPart[] => [
+const bareLeg = ({ skin }: Outfit): ColoredPart[] => [
   paint(skin, box(0.36, 0.7, 0.4, 0.14), [0, -0.3, 0]),
   paint(WHITE, box(0.4, 0.24, 0.6, 0.11), [0, -0.63, 0.08]),
 ];
 
-const arm = ({ top, skin }: AvatarLook): ColoredPart[] => [
+const arm = ({ top, skin }: Outfit): ColoredPart[] => [
   paint(top, new CapsuleGeometry(0.14, 0.42, 6, 12), [0, -0.24, 0]),
   paint(skin, ball(0.16), [0, -0.58, 0]),
 ];
 
-const shortSleeveArm = ({ top, skin }: AvatarLook): ColoredPart[] => [
+const shortSleeveArm = ({ top, skin }: Outfit): ColoredPart[] => [
   paint(top, new CapsuleGeometry(0.15, 0.04, 6, 12), [0, -0.045, 0]),
   paint(skin, new CapsuleGeometry(0.115, 0.19, 6, 12), [0, -0.37, 0]),
   paint(skin, ball(0.16), [0, -0.58, 0]),
 ];
 
-const plainTorso =({ top }: AvatarLook): ColoredPart[] => [paint(top, tube(0.4, 0.55, 0.85), [0, 1.1, 0])];
+const plainTorso =({ top }: Outfit): ColoredPart[] => [paint(top, tube(0.4, 0.55, 0.85), [0, 1.1, 0])];
 
-const plainHips = ({ bottom }: AvatarLook): ColoredPart[] => [paint(bottom, tube(0.555, 0.57, 0.28), [0, 0.79, 0])];
+const plainHips = ({ bottom }: Outfit): ColoredPart[] => [paint(bottom, tube(0.555, 0.57, 0.28), [0, 0.79, 0])];
 
 const torsoRadiusAt = (height: number): number => 0.55 - (height - 0.675) * TORSO_SLOPE;
 
 interface TopShape {
-  torso: (look: AvatarLook) => ColoredPart[];
-  arm: (look: AvatarLook) => ColoredPart[];
+  torso: (look: Outfit) => ColoredPart[];
+  arm: (look: Outfit) => ColoredPart[];
 }
 
 interface BottomShape {
-  hips: (look: AvatarLook) => ColoredPart[];
-  leg: (look: AvatarLook) => ColoredPart[];
+  hips: (look: Outfit) => ColoredPart[];
+  leg: (look: Outfit) => ColoredPart[];
 }
 
 const TOPS: Record<NonNullable<AvatarLook['topShape']>, TopShape> = {
@@ -135,16 +133,31 @@ const BOTTOMS: Record<NonNullable<AvatarLook['bottomShape']>, BottomShape> = {
   },
 };
 
-const shapesOf = ({ topShape = DEFAULT_TOP_SHAPE, bottomShape = DEFAULT_BOTTOM_SHAPE }: AvatarLook) => ({ top: TOPS[topShape], bottom: BOTTOMS[bottomShape] });
+function clothesOf(look: AvatarLook) {
+  const { topShape = DEFAULT_TOP_SHAPE, bottomShape = DEFAULT_BOTTOM_SHAPE, bodyPiece = DEFAULT_PIECE } = look;
+  if (bodyPiece === DEFAULT_PIECE) return { top: TOPS[topShape], bottom: BOTTOMS[bottomShape], torsoLook: look, armLook: look, legLook: look };
+  const colors = SUIT_COLORS[bodyPiece];
+  const suit: Outfit = { ...look, bottomShape: 'trousers', bottom: colors.legs };
+  return { top: TOPS.sweatshirt, bottom: BOTTOMS.trousers, torsoLook: { ...suit, top: colors.torso }, armLook: { ...suit, top: colors.arms }, legLook: suit };
+}
+
+const copyOf = (parts: ColoredPart[]): ColoredPart[] => parts.map((piece) => ({ ...piece, geometry: piece.geometry.clone() }));
 
 const torso = (look: AvatarLook): ColoredPart[] => {
-  const { top, bottom } = shapesOf(look);
-  return [...top.torso(look), ...bottom.hips(look)];
+  const { top, bottom, torsoLook, legLook } = clothesOf(look);
+  const { backPiece = DEFAULT_PIECE } = look;
+  return [...top.torso(torsoLook), ...bottom.hips(legLook), ...(backPiece === DEFAULT_PIECE ? [] : copyOf(backPieceParts[backPiece]))];
 };
 
-const armOf = (look: AvatarLook): ColoredPart[] => shapesOf(look).top.arm(look);
+const armOf = (look: AvatarLook): ColoredPart[] => {
+  const { top, armLook } = clothesOf(look);
+  return top.arm(armLook);
+};
 
-const legOf = (look: AvatarLook): ColoredPart[] => shapesOf(look).bottom.leg(look);
+const legOf = (look: AvatarLook): ColoredPart[] => {
+  const { bottom, legLook } = clothesOf(look);
+  return bottom.leg(legLook);
+};
 
 const HAIR_TILT = -0.32;
 const SHORT_HAIR_TILT = -0.55;
@@ -219,17 +232,23 @@ const ACCESSORIES: Record<AvatarLook['accessory'], (hairStyle: AvatarLook['hairS
   none: () => [],
 };
 
-const head = ({ skin, hairStyle, hairColor, top, accessory }: AvatarLook): ColoredPart[] => [
-  paint(skin, new SphereGeometry(0.82, 24, 18), [0, 0, 0], { scale: [1.06, 0.96, 0.98] }),
+function headwearOf({ hairStyle, hairColor, top, accessory, headPiece = DEFAULT_PIECE }: AvatarLook): ColoredPart[] {
+  const hair = () => HAIR[hairStyle](hairColor, top);
+  const worn = () => ACCESSORIES[accessory](hairStyle);
+  if (headPiece === DEFAULT_PIECE) return [...hair(), ...worn()];
+  return [...(COVERS_HAIR[headPiece] ? [] : hair()), ...(accessory === 'glasses' ? worn() : []), ...copyOf(headPieceParts[headPiece])];
+}
+
+const head = (look: AvatarLook): ColoredPart[] => [
+  paint(look.skin, new SphereGeometry(0.82, 24, 18), [0, 0, 0], { scale: [1.06, 0.96, 0.98] }),
   ...SIDES.flatMap((side) => [
     paint(INK, ball(0.11), [side * 0.3, -0.03, 0.75], { scale: [1, 1.35, 0.5], flat: true }),
     paint(WHITE, ball(0.035), [side * 0.3 + 0.035, 0.05, 0.81], { flat: true }),
     paint(CHEEKS, ball(0.12), [side * 0.5, -0.27, 0.63], { scale: [1.1, 0.7, 0.35], flat: true }),
-    paint(skin, ball(0.15), [side * 0.86, -0.05, 0]),
+    paint(look.skin, ball(0.15), [side * 0.86, -0.05, 0]),
   ]),
   paint(INK, ring(0.15, 0.028, Math.PI), [0, -0.24, 0.765], { rotation: [0.25, 0, Math.PI], flat: true }),
-  ...HAIR[hairStyle](hairColor, top),
-  ...ACCESSORIES[accessory](hairStyle),
+  ...headwearOf(look),
 ];
 
 const scooterParts = (): ColoredPart[] => [

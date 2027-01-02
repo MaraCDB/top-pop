@@ -33,7 +33,9 @@ export interface Part {
   sign?: Sign;
 }
 
-export type ShapeBuilder = (options: { color?: SlotName; label?: string; variant?: string; crown: Crown }) => Part[];
+export type ColoredPart = Part & { color: string };
+
+export type ShapeBuilder =(options: { color?: SlotName; label?: string; variant?: string; crown: Crown }) => Part[];
 
 interface RoundedSize {
   width: number;
@@ -65,6 +67,13 @@ export function placement(position: Triple, rotation: Triple = [0, 0, 0], scale:
  */
 export function part(geometry: BufferGeometry, slot: SlotName, position: Triple = [0, 0, 0], options: PartOptions = {}): Part {
   return { geometry: geometry.applyMatrix4(placement(position, options.rotation, options.scale)), slot, outline: !options.flat };
+}
+
+/**
+ * Places a geometry like `part`, but gives it its own colour instead of a palette slot, for the people and what they wear.
+ */
+export function paint(color: string, geometry: BufferGeometry, position?: Triple, options?: PartOptions): ColoredPart {
+  return { ...part(geometry, 'white', position, options), color };
 }
 
 /**
