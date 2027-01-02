@@ -95,8 +95,9 @@ describe('shapes', () => {
   it.each(PICTURE_NAMES)('hangs the %s picture big, in front of the upper wall, over the balcony', (variant) => {
     const { min, max } = boundsOf(shapes['picture-frame']({ crown: 'green', variant }));
 
-    expect((min.y + max.y) / 2).toBeCloseTo(7.2, 1);
-    expect(min.y).toBeGreaterThan(5.5);
+    expect((min.y + max.y) / 2).toBeCloseTo(7, 1);
+    expect(min.y).toBeGreaterThan(5.8);
+    expect(max.y).toBeLessThan(8.1);
     expect(max.x - min.x).toBeGreaterThanOrEqual(2.2);
     expect(Math.abs(min.x + max.x)).toBeLessThan(0.01);
     expect(min.z).toBeGreaterThan(-2.55);
